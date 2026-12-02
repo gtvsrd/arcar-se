@@ -45,7 +45,7 @@ const metaHTML = (p, short = false, withViews = true) =>
 /** HTML de um card de artigo (usado na grade e no carrossel de destaques). */
 function cardHTML(p, hero = false) {
   return `
-   <article class="card">${coverHTML(p)}
+   <article class="card"><a class="cover-link" href="${postUrl(p)}" tabindex="-1" aria-hidden="true">${coverHTML(p)}</a>
    <div class="cb"><h2><a href="${postUrl(p)}">${esc(p.title)}</a>${badgeHTML(p)}</h2>
    ${metaHTML(p, !hero, false)}<p>${esc(p.excerpt)}</p>
    <div class="card-foot"><a class="more" href="${postUrl(p)}">Ler artigo</a>${viewsHTML(p)}</div></div></article>`;
