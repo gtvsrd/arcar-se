@@ -9,6 +9,11 @@
   flex-direction: column;
 }
 /* Faixa do topo do card e do artigo: cor da categoria ou imagem de capa */
+/* a capa do card também leva ao artigo (o título e "Ler artigo" continuam sendo os links para teclado e leitores de tela) */
+.cover-link {
+  display: block;
+  color: inherit;
+}
 .cover {
   position: relative;
   height: 130px;

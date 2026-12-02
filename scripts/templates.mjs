@@ -77,7 +77,7 @@ export function cardHTML(p, { root, site, hero = false }) {
   const { esc, fmt, fmtShort } = site.helpers;
   const href = `${root}post/${p.slug}/`;
   return `
-   <article class="card">${coverHTML(p, { root, site })}
+   <article class="card"><a class="cover-link" href="${href}" tabindex="-1" aria-hidden="true">${coverHTML(p, { root, site })}</a>
    <div class="cb"><h2><a href="${href}">${esc(p.title)}</a></h2>
    <div class="meta">${bylineHTML(p, site)}<span>${hero ? fmt(p.date) : fmtShort(p.date)}</span></div><p>${esc(p.excerpt)}</p>
    <div class="card-foot"><a class="more" href="${href}">Ler artigo</a></div></div></article>`;
