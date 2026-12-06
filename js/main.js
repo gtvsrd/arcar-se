@@ -69,7 +69,7 @@ function esqueletoHTML() {
       <div class="esq-abas">${'<span class="esq esq-linha"></span>'.repeat(5)}</div>
       <div class="esq-cards">${'<span class="esq esq-card"></span>'.repeat(5)}</div>
       <div class="box">${linhas(6)}</div></div>`;
-  if (a === 'novo' || a === 'editar' || a === 'post' || a === 'pagina')
+  if (a === 'novo' || a === 'editar' || a === 'post' || a === 'pagina' || a === 'testes')
     return `<div class="art esq-tela" aria-busy="true" aria-label="Carregando"><span class="esq esq-titulo"></span>${linhas(8)}</div>`;
   return `<div class="esq-tela" aria-busy="true" aria-label="Carregando"><span class="esq esq-titulo"></span><div class="grid">${'<div class="card"><span class="esq esq-capa"></span><div class="cb">' + linhas(3) + '</div></div>'}${'<div class="card"><span class="esq esq-capa"></span><div class="cb">' + linhas(3) + '</div></div>'}</div></div>`;
 }

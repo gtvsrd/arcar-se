@@ -154,3 +154,14 @@ Rode `supabase/painel-e-criadores.sql` uma vez no SQL Editor (banco já existent
 - Principal: **arcar.se** (sem www), publicado pelo GitHub Pages. DNS na Hostinger: 4 registros A e 4 AAAA no `@` apontando para o GitHub Pages e `www` como CNAME para `gtvsrd.github.io` (o GitHub redireciona o www para o endereço sem www).
 - **arcarse.com**, **arcarse.org** e **arcarse.online** redirecionam (301) para `https://arcar.se`, pelo recurso de redirecionamento da Hostinger.
 - O build usa o endereço que o GitHub Pages informa (`configure-pages`), então segue o domínio configurado em Settings › Pages; `siteUrl` em `site.config.json` é só a reserva para builds locais.
+
+## Testes de autoconhecimento (#/testes)
+
+Testes Big Five gratuitos e anônimos: tudo roda no navegador e nada é enviado ao servidor.
+- `js/testes/big-five.js`: traços, escala de resposta, textos provisórios e pontuação;
+- `js/testes/rapido-itens.js`: os 50 marcadores do IPIP (domínio público) traduzidos (versão preliminar);
+- `js/testes/rapido-normas.js`: percentis provisórios, **gerados** por `scripts/normas/rapido.mjs`;
+- `js/views/testes-views.js`: página de lista, perguntas e resultado. A lista de testes (e a caixa "Testes" da lateral) fica em `TESTES`, em `js/utils/helpers.js`.
+
+Para refazer os percentis do teste rápido: baixe `IPIP-FFM-data-8Nov2018.zip` em https://openpsychometrics.org/_rawdata/,
+descompacte e rode `node scripts/normas/rapido.mjs caminho/para/data-final.csv`.

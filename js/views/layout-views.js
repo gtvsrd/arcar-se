@@ -97,6 +97,7 @@ function sideBoxesHTML(boxes = db.boxesOn ? db.boxes : null) {
        .map(([href, label]) => `<li><a href="${href}">${esc(label)}</a></li>`)
        .join('')}</ul>`,
    )}
+   ${testesBoxHTML()}
    ${livresHTML(boxes || [])}`;
 }
 

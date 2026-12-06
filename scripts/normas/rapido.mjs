@@ -1,0 +1,116 @@
+/**
+ * Gera os percentis provisórios do teste rápido (50 marcadores do IPIP).
+ *
+ * Base: Open-Source Psychometrics Project, arquivo IPIP-FFM-data-8Nov2018 (respostas em inglês, 2016–2018).
+ * Baixe em https://openpsychometrics.org/_rawdata/ (IPIP-FFM-data-8Nov2018.zip), descompacte e rode:
+ *
+ *   node scripts/normas/rapido.mjs caminho/para/data-final.csv
+ *
+ * Grava js/testes/rapido-normas.js. A base não tem idade nem sexo, então a norma é uma só, geral.
+ *
+ * Filtros de qualidade (para não comparar ninguém com respostas descuidadas):
+ *   - IPC = 1 (só um registro por endereço IP, como recomenda o próprio codebook);
+ *   - as 50 respostas preenchidas (1 a 5);
+ *   - pelo menos 75 segundos na página das perguntas (1,5 s por item);
+ *   - no máximo 14 respostas iguais seguidas, na ordem em que apareciam.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import readline from 'node:readline';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const arquivo = process.argv[2];
+if (!arquivo) {
+  console.error('Uso: node scripts/normas/rapido.mjs caminho/para/data-final.csv');
+  process.exit(1);
+}
+
+// itens e chaves vêm do próprio site, para a norma usar exatamente a mesma pontuação
+const { TESTE_RAPIDO_ITENS } = vm.runInNewContext(
+  fs.readFileSync(path.join(raiz, 'js/testes/rapido-itens.js'), 'utf8') + '\n({ TESTE_RAPIDO_ITENS })',
+);
+const TRACOS = ['O', 'C', 'E', 'A', 'N'];
+// ordem em que os itens apareciam no site de origem: EXT1, AGR1, CSN1, EST1, OPN1, EXT2…
+const ordemOriginal = [];
+for (let i = 1; i <= 10; i++) for (const p of ['EXT', 'AGR', 'CSN', 'EST', 'OPN']) ordemOriginal.push(p + i);
+
+const contagem = Object.fromEntries(TRACOS.map((t) => [t, new Array(51).fill(0)])); // soma de 10 a 50
+let lidas = 0,
+  validas = 0;
+let col = null;
+
+const rl = readline.createInterface({ input: fs.createReadStream(arquivo), crlfDelay: Infinity });
+for await (const linha of rl) {
+  const c = linha.split('\t');
+  if (!col) {
+    col = Object.fromEntries(c.map((nome, i) => [nome, i]));
+    continue;
+  }
+  lidas++;
+  if (c[col.IPC] !== '1') continue;
+  if (!(Number(c[col.testelapse]) >= 75)) continue;
+  const resp = {};
+  let ok = true;
+  for (const id of ordemOriginal) {
+    const v = Number(c[col[id]]);
+    if (!(v >= 1 && v <= 5)) {
+      ok = false;
+      break;
+    }
+    resp[id] = v;
+  }
+  if (!ok) continue;
+  let seq = 1,
+    maior = 1;
+  for (let i = 1; i < ordemOriginal.length; i++) {
+    seq = resp[ordemOriginal[i]] === resp[ordemOriginal[i - 1]] ? seq + 1 : 1;
+    if (seq > maior) maior = seq;
+  }
+  if (maior > 14) continue;
+  const soma = Object.fromEntries(TRACOS.map((t) => [t, 0]));
+  for (const it of TESTE_RAPIDO_ITENS) soma[it.t] += it.k === 1 ? resp[it.id] : 6 - resp[it.id];
+  for (const t of TRACOS) contagem[t][soma[t]]++;
+  validas++;
+}
+
+// percentil de cada soma possível: % abaixo + metade dos empatados (percentil de posição média), de 1 a 99
+const percentis = {};
+const resumo = {};
+for (const t of TRACOS) {
+  const n = contagem[t].reduce((a, b) => a + b, 0);
+  let abaixo = 0,
+    s1 = 0,
+    s2 = 0;
+  percentis[t] = [];
+  for (let s = 10; s <= 50; s++) {
+    const f = contagem[t][s];
+    percentis[t].push(Math.min(99, Math.max(1, Math.round(((abaixo + f / 2) / n) * 100))));
+    abaixo += f;
+    s1 += s * f;
+    s2 += s * s * f;
+  }
+  const media = s1 / n;
+  resumo[t] = { media: +(media / 10).toFixed(2), dp: +(Math.sqrt(s2 / n - media * media) / 10).toFixed(2) };
+}
+
+const saida = `/**
+ * Percentis provisórios do teste rápido. Arquivo GERADO por scripts/normas/rapido.mjs: não edite à mão.
+ * Base: Open-Source Psychometrics Project, IPIP-FFM-data-8Nov2018 (respostas em inglês, 2016–2018).
+ * ${validas.toLocaleString('pt-BR')} respostas válidas de ${lidas.toLocaleString('pt-BR')} (filtros no script). Norma geral, sem idade nem sexo.
+ * percentis[traço][soma - 10] = percentil da soma (10 a 50) dos 10 itens do traço.
+ */
+const TESTE_RAPIDO_NORMAS = {
+  fonte: 'Open-Source Psychometrics Project (IPIP-FFM-data-8Nov2018)',
+  n: ${validas},
+  // média e desvio-padrão por item (escala de 1 a 5), só para referência
+  resumo: ${JSON.stringify(resumo)},
+  percentis: {
+${TRACOS.map((t) => `    ${t}: ${JSON.stringify(percentis[t])},`).join('\n')}
+  },
+};
+`;
+fs.writeFileSync(path.join(raiz, 'js/testes/rapido-normas.js'), saida);
+console.log(`Lidas: ${lidas} · válidas: ${validas}`);
+console.table(resumo);

@@ -136,6 +136,7 @@ export function sideHTML(site, root) {
        .map(([href, label]) => `<li><a href="${href}">${esc(label)}</a></li>`)
        .join('')}</ul>`,
    )}
+   ${site.helpers.testesBoxHTML(root)}
    ${site.helpers.livresHTML(site.boxes || [])}`;
 }
 
