@@ -101,6 +101,7 @@ function trInicio(s) {
     s.inicio = Date.now();
     trSalvar(s);
     trPagina(s);
+    window.scrollTo(0, 0);
   };
 }
 
