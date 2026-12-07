@@ -410,7 +410,7 @@
 /* painel do cálculo ao vivo: no topo da coluna lateral, acompanhando a rolagem (no celular, barra no rodapé) */
 #tr-vivo {
   position: sticky;
-  top: 16px;
+  top: 64px; /* abaixo da faixa fixa do progresso */
   z-index: 5;
   margin-bottom: 20px;
 }
@@ -512,4 +512,91 @@
   body:has(#tr-vivo) #main {
     padding-bottom: 80px;
   }
+}
+
+/* ---------- Faixa fixa no topo durante as perguntas (como o título flutuante dos artigos) ---------- */
+.tr-faixa {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 45;
+  background: var(--hd);
+  color: var(--hd-ink);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+  transform: translateY(-105%);
+  transition: transform 0.28s cubic-bezier(0.2, 0.7, 0.2, 1);
+  pointer-events: none;
+}
+.tr-faixa.visivel {
+  transform: none;
+}
+.tr-faixa-in {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 11px max(var(--gutter), 14px) 13px;
+}
+.tr-faixa-nome {
+  font-family: Fraunces, Georgia, serif;
+  font-size-adjust: 0.52;
+  font-weight: 700;
+  font-size: 0.98rem;
+  white-space: nowrap;
+}
+.tr-faixa-n {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+.tr-faixa-prog {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 100%;
+  background: var(--warm);
+  transform-origin: left;
+  transform: scaleX(var(--feito, 0));
+  transition: transform 0.25s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tr-faixa,
+  .tr-faixa-prog {
+    transition: none;
+  }
+}
+
+/* ---------- Celular: uma frase por tela ---------- */
+.tr-uma .tr-item {
+  border: 0;
+  padding: 6px 0 0;
+  margin-bottom: 8px;
+}
+.tr-uma .tr-item legend {
+  font-size: 21px;
+  line-height: 1.35;
+  margin-bottom: 18px;
+  min-height: 3.2em; /* frases curtas e longas deixam as opções quase no mesmo lugar */
+}
+.tr-uma .tr-num {
+  display: block;
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+.tr-uma .tr-opcoes {
+  gap: 10px;
+}
+.tr-uma .tr-op span {
+  min-height: 52px;
+  font-size: 16.5px;
+  padding: 10px 16px;
+}
+.tr-uma .tr-acts {
+  justify-content: space-between;
+}
+.tr-uma .tr-acts .btn:only-child {
+  margin-left: auto;
 }

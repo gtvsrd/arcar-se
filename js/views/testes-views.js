@@ -4,15 +4,24 @@
  */
 
 const TR_CHAVE = 'arcarse-teste-rapido';
-const TR_POR_PAGINA = 10;
+/** Celular: uma frase por tela. Telas maiores: páginas de 10. */
+const TR_CELULAR = window.matchMedia('(max-width: 640px)');
+const trPorTela = () => (TR_CELULAR.matches ? 1 : 10);
 
-/** Estado do teste rápido: respostas (0 = sem resposta), página atual, se terminou e quando começou. */
+/**
+ * Estado do teste rápido: respostas (0 = sem resposta), `item` = primeira frase da tela atual (-1 = ainda nas
+ * instruções), se terminou e quando começou. Guardar a frase (e não a página) deixa trocar entre celular e
+ * computador no meio do teste sem perder o lugar.
+ */
 function trCarregar() {
   try {
     const s = JSON.parse(sessionStorage.getItem(TR_CHAVE) || 'null');
-    if (s && s.versao === TESTE_RAPIDO_VERSAO && Array.isArray(s.respostas) && s.respostas.length === TESTE_RAPIDO_ITENS.length) return s;
+    if (s && s.versao === TESTE_RAPIDO_VERSAO && Array.isArray(s.respostas) && s.respostas.length === TESTE_RAPIDO_ITENS.length) {
+      if (s.item === undefined) s.item = s.pagina >= 0 ? s.pagina * 10 : -1; // estado salvo pela versão com páginas
+      return s;
+    }
   } catch (e) {}
-  return { versao: TESTE_RAPIDO_VERSAO, respostas: new Array(TESTE_RAPIDO_ITENS.length).fill(0), pagina: -1, fim: false, inicio: 0 };
+  return { versao: TESTE_RAPIDO_VERSAO, respostas: new Array(TESTE_RAPIDO_ITENS.length).fill(0), item: -1, fim: false, inicio: 0 };
 }
 function trSalvar(s) {
   try {
@@ -70,16 +79,17 @@ function testeEmBreve(t) {
   );
 }
 
-/** Teste rápido: instruções, perguntas em páginas de 10 e resultado. */
+/** Teste rápido: instruções, perguntas (uma por tela no celular, 10 por tela no computador) e resultado. */
 function testeRapido() {
   const s = trCarregar();
   if (s.fim) return trResultado(s);
-  if (s.pagina < 0) return trInicio(s);
+  if (s.item < 0) return trInicio(s);
   trPagina(s);
 }
 
 function trInicio(s) {
   trPainelColocar('');
+  trFaixaSumir();
   trocar(
     '#main',
     `<article class="art testes">
@@ -98,7 +108,7 @@ function trInicio(s) {
     </article>`,
   );
   $('#tr-comecar').onclick = () => {
-    s.pagina = 0;
+    s.item = 0;
     s.inicio = Date.now();
     trSalvar(s);
     trPagina(s);
@@ -108,11 +118,16 @@ function trInicio(s) {
 
 function trPagina(s) {
   const total = TESTE_RAPIDO_ITENS.length,
-    paginas = Math.ceil(total / TR_POR_PAGINA),
-    de = s.pagina * TR_POR_PAGINA,
-    ate = Math.min(de + TR_POR_PAGINA, total),
+    porTela = trPorTela(),
+    uma = porTela === 1, // celular: uma frase por tela
+    de = Math.floor(Math.max(0, Math.min(s.item, total - 1)) / porTela) * porTela,
+    ate = Math.min(de + porTela, total),
+    ultima = ate >= total,
     respondidas = s.respostas.filter((v) => v > 0).length,
     anal = trAnaliseLigada(); // modo de análise (só administradores): js/views/testes-analise.js
+  s.item = de;
+  const contagem = (n) =>
+    uma ? `Frase ${de + 1} de ${total} · ${n} ${n === 1 ? 'respondida' : 'respondidas'}` : `Página ${de / porTela + 1} de ${Math.ceil(total / porTela)} · ${n} de ${total} frases respondidas`;
   const itens = TESTE_RAPIDO_ITENS.slice(de, ate)
     .map((it, j) => {
       const i = de + j;
@@ -126,23 +141,23 @@ function trPagina(s) {
       </fieldset>`;
     })
     .join('');
-  // data-k próprio de cada página: a troca de tela cria campos novos em vez de reaproveitar os da página anterior
+  // data-k próprio de cada tela: a troca cria campos novos em vez de reaproveitar os da tela anterior
   // (reaproveitados, os botões de opção levariam a marcação antiga e um clique na mesma opção não contaria)
   trocar(
     '#main',
-    `<article class="art testes" data-k="teste-rapido-p${s.pagina}${anal ? '-analise' : ''}">
+    `<article class="art testes${uma ? ' tr-uma' : ''}" data-k="teste-rapido-${porTela}-${de}${anal ? '-analise' : ''}">
       <p class="testes-volta"><a href="#/testes">← Testes</a></p>
       <h1>Big Five rápido</h1>
       <div class="tr-progresso" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${respondidas}" aria-label="Frases respondidas">
         <span style="width:${(respondidas / total) * 100}%"></span>
       </div>
-      <p class="hint tr-contagem">Página ${s.pagina + 1} de ${paginas} · ${respondidas} de ${total} frases respondidas</p>
+      <p class="hint tr-contagem">${contagem(respondidas)}</p>
       ${trAnaliseInterruptorHTML()}
       <form id="tr-form">${itens}
         <p class="err" id="tr-err" role="status"></p>
         <div class="acts tr-acts">
-          ${s.pagina > 0 ? '<button class="btn alt" type="button" id="tr-voltar">Voltar</button>' : ''}
-          <button class="btn" type="submit">${s.pagina === paginas - 1 ? 'Ver meu resultado' : 'Próxima'}</button>
+          ${de > 0 ? '<button class="btn alt" type="button" id="tr-voltar">Voltar</button>' : ''}
+          <button class="btn" type="submit">${ultima ? 'Ver meu resultado' : 'Próxima'}</button>
         </div>
       </form>
       <p class="hint"><button class="linkbtn" type="button" id="tr-reiniciar">Recomeçar do zero</button></p>
@@ -150,7 +165,9 @@ function trPagina(s) {
   );
   trPainelColocar(anal ? trPainelAoVivoHTML(s.respostas) : '');
   trAnaliseInterruptorLigar(() => trPagina(s));
+  trFaixaAtualizar();
   const form = $('#tr-form');
+  let avanco = 0;
   form.onchange = (e) => {
     const f = e.target.closest('.tr-item');
     if (!f) return;
@@ -169,40 +186,120 @@ function trPagina(s) {
     const n = s.respostas.filter((v) => v > 0).length;
     $('.tr-progresso').setAttribute('aria-valuenow', n);
     $('.tr-progresso span').style.width = (n / total) * 100 + '%';
-    $('.tr-contagem').textContent = `Página ${s.pagina + 1} de ${paginas} · ${n} de ${total} frases respondidas`;
+    $('.tr-contagem').textContent = contagem(n);
+    trFaixaAtualizar();
+    // celular: depois de escolher, passa sozinho para a próxima frase (menos na última, e não no modo de análise,
+    // em que o administrador quer ler o que mudou)
+    if (uma && !anal && !ultima) {
+      clearTimeout(avanco);
+      avanco = setTimeout(() => form.requestSubmit(), 320);
+    }
   };
   form.onsubmit = (e) => {
     e.preventDefault();
+    clearTimeout(avanco);
     const faltam = [];
     for (let i = de; i < ate; i++) if (!s.respostas[i]) faltam.push(i);
     form.querySelectorAll('.tr-item').forEach((f) => f.classList.toggle('tr-falta', faltam.includes(+f.dataset.i)));
     if (faltam.length) {
-      $('#tr-err').textContent = faltam.length === 1 ? 'Falta responder 1 frase nesta página.' : `Faltam responder ${faltam.length} frases nesta página.`;
+      $('#tr-err').textContent = uma
+        ? 'Escolha uma opção para continuar.'
+        : faltam.length === 1
+          ? 'Falta responder 1 frase nesta página.'
+          : `Faltam responder ${faltam.length} frases nesta página.`;
       form.querySelector(`.tr-item[data-i="${faltam[0]}"]`).scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
-    if (s.pagina === paginas - 1) {
+    if (ultima) {
+      // antes de terminar, confere se ficou alguma frase sem resposta (por exemplo, ao trocar de tela no meio)
+      const vazia = s.respostas.findIndex((v) => !v);
+      if (vazia >= 0) {
+        s.item = vazia;
+        trSalvar(s);
+        trPagina(s);
+        trRolarParaFrase();
+        return;
+      }
       s.fim = true;
       s.segundos = s.inicio ? Math.round((Date.now() - s.inicio) / 1000) : 0;
       trSalvar(s);
       trResultado(s);
-    } else {
-      s.pagina++;
-      trSalvar(s);
-      trPagina(s);
+      window.scrollTo(0, 0);
+      return;
     }
-    window.scrollTo(0, 0);
+    s.item = ate;
+    trSalvar(s);
+    trPagina(s);
+    trRolarParaFrase();
   };
   const voltar = $('#tr-voltar');
   if (voltar)
     voltar.onclick = () => {
-      s.pagina--;
+      clearTimeout(avanco);
+      s.item = de - porTela;
       trSalvar(s);
       trPagina(s);
-      window.scrollTo(0, 0);
+      trRolarParaFrase();
     };
   $('#tr-reiniciar').onclick = trReiniciar;
 }
+
+/**
+ * Depois de trocar de tela: no computador, volta ao topo; no celular, deixa a barra de progresso no alto da tela
+ * e a frase logo abaixo, sem o cabeçalho do site no caminho.
+ */
+function trRolarParaFrase() {
+  const pr = $('.tr-progresso');
+  if (!pr || !TR_CELULAR.matches) return window.scrollTo(0, 0);
+  window.scrollTo(0, Math.max(0, pr.getBoundingClientRect().top + window.scrollY - 16));
+}
+
+/* Trocar entre celular e computador no meio do teste redesenha a tela com o novo número de frases. */
+TR_CELULAR.addEventListener('change', () => {
+  if (document.querySelector('#tr-form')) trPagina(trCarregar());
+});
+
+/*
+ * Faixa fixa no topo durante as perguntas, como o título flutuante dos artigos: aparece quando a barra de
+ * progresso sai da tela ao rolar, com o nome do teste, a contagem e um filete do progresso.
+ * Visual em css/testes.css (procure por "Faixa fixa").
+ */
+let trFaixa = null;
+function trFaixaAtualizar() {
+  const pr = document.querySelector('#main .tr-progresso');
+  if (!pr) {
+    if (trFaixa) trFaixa.classList.remove('visivel');
+    return;
+  }
+  if (!trFaixa) {
+    trFaixa = document.createElement('div');
+    trFaixa.className = 'tr-faixa';
+    trFaixa.setAttribute('aria-hidden', 'true'); // a barra de progresso da página já informa leitores de tela
+    trFaixa.innerHTML = '<div class="tr-faixa-in"><span class="tr-faixa-nome">Big Five rápido</span><span class="tr-faixa-n"></span></div><span class="tr-faixa-prog"></span>';
+    document.body.appendChild(trFaixa);
+  }
+  const n = +pr.getAttribute('aria-valuenow'),
+    total = +pr.getAttribute('aria-valuemax');
+  trFaixa.querySelector('.tr-faixa-n').textContent = `${n} de ${total}`;
+  trFaixa.style.setProperty('--feito', n / total);
+  trFaixa.classList.toggle('visivel', pr.getBoundingClientRect().bottom < 0);
+}
+/** Fora das perguntas (instruções, resultado), a faixa some. */
+function trFaixaSumir() {
+  if (trFaixa) trFaixa.classList.remove('visivel');
+}
+let trFaixaAgendada = false;
+const trFaixaAgendar = () => {
+  if (trFaixaAgendada) return;
+  trFaixaAgendada = true;
+  requestAnimationFrame(() => {
+    trFaixaAgendada = false;
+    trFaixaAtualizar();
+  });
+};
+window.addEventListener('scroll', trFaixaAgendar, { passive: true });
+window.addEventListener('resize', trFaixaAgendar);
+window.addEventListener('hashchange', () => setTimeout(trFaixaAtualizar, 0));
 
 /** Apaga as respostas e volta para as instruções. */
 function trReiniciar() {
@@ -254,5 +351,6 @@ function trResultado(s) {
   );
   $('#tr-refazer').onclick = trReiniciar;
   trPainelColocar('');
+  trFaixaSumir();
   trAnaliseInterruptorLigar(() => trResultado(s));
 }
