@@ -737,14 +737,15 @@
   background: var(--sf);
   transition:
     border-color 0.2s,
-    box-shadow 0.2s;
+    background 0.2s;
 }
 .cx-icone:hover > span[aria-hidden] {
   border-color: var(--warm);
 }
 .cx-icone input:checked + span {
+  /* selecionado: borda laranja-amarela e fundo levemente tingido (sem barra embaixo) */
   border-color: var(--warm);
-  box-shadow: inset 0 -3px 0 var(--warm);
+  background: color-mix(in srgb, var(--warm) 16%, var(--sf));
 }
 .cx-icone input:focus-visible + span {
   outline: 3px solid var(--ac);

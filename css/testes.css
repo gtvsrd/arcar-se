@@ -28,9 +28,8 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
-  border: 1px solid var(--ln);
-  border-top: 3px solid var(--warm);
-  border-radius: 0 0 6px 6px; /* barra de cima reta, com as pontas em ângulo */
+  border: 1px solid var(--warm);
+  border-radius: 6px;
   padding: 18px;
 }
 .teste-card h2 {
@@ -43,7 +42,7 @@
   flex: 1;
 }
 .teste-card--breve {
-  border-top-color: var(--ln);
+  border-color: var(--ln); /* teste ainda não disponível: borda neutra */
 }
 .teste-breve {
   background: var(--chip);
@@ -417,9 +416,8 @@
 }
 .tr-vivo {
   padding: 10px 14px;
-  border: 1px solid var(--ln);
-  border-top: 3px solid var(--warm);
-  border-radius: 0 0 8px 8px; /* barra de cima reta, com as pontas em ângulo */
+  border: 1px solid var(--warm);
+  border-radius: 8px;
   background: var(--sf);
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
   font-size: 14px;
