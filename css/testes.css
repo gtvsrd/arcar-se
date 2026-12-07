@@ -30,7 +30,7 @@
   gap: 4px;
   border: 1px solid var(--ln);
   border-top: 3px solid var(--warm);
-  border-radius: 6px;
+  border-radius: 0 0 6px 6px; /* barra de cima reta, com as pontas em ângulo */
   padding: 18px;
 }
 .teste-card h2 {
@@ -419,7 +419,7 @@
   padding: 10px 14px;
   border: 1px solid var(--ln);
   border-top: 3px solid var(--warm);
-  border-radius: 8px;
+  border-radius: 0 0 8px 8px; /* barra de cima reta, com as pontas em ângulo */
   background: var(--sf);
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
   font-size: 14px;
