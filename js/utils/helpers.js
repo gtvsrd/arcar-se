@@ -137,6 +137,33 @@ function livresHTML(boxes) {
     .join('');
 }
 
+/**
+ * Testes de autoconhecimento (js/views/testes-views.js). A caixa "Testes" da lateral e a página #/testes leem esta
+ * lista. `pronto: false` aparece como "em breve", sem link.
+ *
+ * TESTES_PUBLICOS: false = testes fechados para o público ("em breve" para visitantes e escritores); só o
+ * administrador logado entra. Para lançar, troque para true.
+ */
+const TESTES_PUBLICOS = false;
+/** Pode entrar nos testes? Sempre, se já foram lançados; antes disso, só o administrador (escritores não). */
+const testesLiberados = () => TESTES_PUBLICOS || (typeof admin !== 'undefined' && admin === true);
+/** O teste aparece com link para quem está vendo? */
+const testeDisponivel = (t) => t.pronto && testesLiberados();
+const TESTES = [
+  { slug: 'rapido', titulo: 'Big Five rápido', resumo: '50 frases, cerca de 5 minutos. Os cinco grandes traços de personalidade.', pronto: true },
+  { slug: 'completo', titulo: 'Big Five completo', resumo: '120 frases, cerca de 15 a 20 minutos. Os cinco traços e as 30 facetas.', pronto: false },
+];
+/** Caixa "Testes" da lateral. `prefixo`: '' no app; nas páginas geradas, o caminho até a raiz (os links vão para o app). */
+function testesBoxHTML(prefixo = '') {
+  return sideBox(
+    'testes',
+    'Testes',
+    `<ul>${TESTES.map((t) =>
+      testeDisponivel(t) ? `<li><a href="${prefixo}#/testes/${t.slug}">${esc(t.titulo)}</a></li>` : `<li>${esc(t.titulo)}<span>em breve</span></li>`,
+    ).join('')}<li><a href="${prefixo}#/testes">Sobre os testes</a></li></ul>`,
+  );
+}
+
 /* ---------- Coluna lateral e modo leitura (js/utils/lateral.js) ---------- */
 const SIDE_SVG = (d) =>
   `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -150,6 +177,8 @@ const SIDE_ICONS = {
   categorias: SIDE_SVG('<path d="M3.5 12.5V4.5a1 1 0 0 1 1-1h8l8 8-9 9z"/><circle cx="8.5" cy="8.5" r="1.5"/>'),
   recentes: SIDE_SVG('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
   paginas: SIDE_SVG('<path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4M9 12h6M9 16h6"/>'),
+  // prancheta com um visto: os testes de autoconhecimento
+  testes: SIDE_SVG('<rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 3h6v3H9zM8.8 13.2l2.2 2.2 4.3-4.6"/>'),
   // o arco da logomarca: os dois braços e a corda
   arco: SIDE_SVG(
     '<path d="M1.8 16c1.7 0 2.4-.8 3.1-2.1C6.8 10.3 9.4 8 12 7.4M22.2 16c-1.7 0-2.4-.8-3.1-2.1C17.2 10.3 14.6 8 12 7.4"/><path d="M2.4 16h19.2" stroke-width="1.4"/>',

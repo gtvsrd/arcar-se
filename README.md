@@ -107,6 +107,7 @@ A versão aparece no rodapé (ex.: `v1.0.1`) e fica em `site.config.json`, no ca
 
 Histórico:
 
+- `1.5.0` — testes de personalidade Big Five (ainda fechados para o público): caixa "Testes" na lateral, página #/testes e teste rápido de 50 frases (uma por tela no celular), com percentis provisórios e faixa de progresso fixa no topo; só o administrador entra enquanto `TESTES_PUBLICOS` for `false`, e ele vê o modo de análise (original em inglês, pontos, fórmulas e dados da base). Também: bordas finas na cor de destaque no lugar das barras grossas, bolinha de notificação do Painel centralizada e `netlify.toml` para endereços de teste.
 - `1.4.2` — a imagem de capa dos cards também é link para o artigo (grade, categorias, busca e destaques).
 - `1.4.1` — editor de artigo no modo leitura centralizado: uma borda igual de cada lado e o texto escrito centralizado na caixa (clicar nas laterais leva o cursor ao texto).
 - `1.4.0` — título flutuante no celular: ao rolar um artigo, uma faixa fixa no topo mostra o título (numa linha) e um filete de progresso da leitura; tocar nela volta ao começo. Só em telas de até 820px.
@@ -154,3 +155,14 @@ Rode `supabase/painel-e-criadores.sql` uma vez no SQL Editor (banco já existent
 - Principal: **arcar.se** (sem www), publicado pelo GitHub Pages. DNS na Hostinger: 4 registros A e 4 AAAA no `@` apontando para o GitHub Pages e `www` como CNAME para `gtvsrd.github.io` (o GitHub redireciona o www para o endereço sem www).
 - **arcarse.com**, **arcarse.org** e **arcarse.online** redirecionam (301) para `https://arcar.se`, pelo recurso de redirecionamento da Hostinger.
 - O build usa o endereço que o GitHub Pages informa (`configure-pages`), então segue o domínio configurado em Settings › Pages; `siteUrl` em `site.config.json` é só a reserva para builds locais.
+
+## Testes de autoconhecimento (#/testes)
+
+Testes Big Five gratuitos e anônimos: tudo roda no navegador e nada é enviado ao servidor.
+- `js/testes/big-five.js`: traços, escala de resposta, textos provisórios e pontuação;
+- `js/testes/rapido-itens.js`: os 50 marcadores do IPIP (domínio público) traduzidos (versão preliminar);
+- `js/testes/rapido-normas.js`: percentis provisórios, **gerados** por `scripts/normas/rapido.mjs`;
+- `js/views/testes-views.js`: página de lista, perguntas e resultado. A lista de testes (e a caixa "Testes" da lateral) fica em `TESTES`, em `js/utils/helpers.js`.
+
+Para refazer os percentis do teste rápido: baixe `IPIP-FFM-data-8Nov2018.zip` em https://openpsychometrics.org/_rawdata/,
+descompacte e rode `node scripts/normas/rapido.mjs caminho/para/data-final.csv`.

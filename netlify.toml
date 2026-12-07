@@ -1,0 +1,18 @@
+# Endereço de teste na Netlify: gera o site do mesmo jeito que o GitHub Pages (scripts/build.mjs),
+# mas num endereço separado, para mostrar uma branch antes de ela entrar na main.
+# O site oficial continua no GitHub Pages: nada aqui muda o arcar.se.
+
+[build]
+  # sharp gera as imagens de prévia dos artigos, como no workflow do GitHub;
+  # DEPLOY_PRIME_URL é o endereço desta publicação de teste (vira o SITE_URL do build)
+  command = "npm install --no-save --no-package-lock --no-audit --no-fund sharp@0.33.5 && SITE_URL=$DEPLOY_PRIME_URL node scripts/build.mjs"
+  publish = "_site"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# endereços de teste não devem aparecer no Google
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"

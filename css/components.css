@@ -586,16 +586,26 @@ dialog [hidden] {
   padding-left: 18px;
 }
 .pill {
-  display: inline-block;
+  /* número centrado na bolinha (flex) e a bolinha centrada na altura do texto ao lado (vertical-align) */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
   min-width: 18px;
+  height: 18px;
   padding: 0 5px;
   border-radius: 9px;
   background: var(--warm);
   color: #1e2b2a;
   font-size: 12px;
   font-weight: 700;
-  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
   text-align: center;
+  text-decoration: none;
+  vertical-align: middle;
+  position: relative;
+  top: -1px;
 }
 .linkbtn {
   background: none;

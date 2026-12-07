@@ -121,8 +121,7 @@ header.top :focus-visible {
   gap: 8px 24px;
   padding: 8px 18px;
   background: var(--sf);
-  border: 1px solid var(--ln);
-  border-bottom: 3px solid var(--warm);
+  border: 1px solid var(--warm);
   border-radius: 6px;
   animation: surgir 0.42s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
@@ -408,9 +407,6 @@ footer {
   html.lado-recolhido .pagina-artigo #side .box.aberta .side-btn {
     border-color: var(--warm);
   }
-  html.lado-recolhido .pagina-artigo #side .box.aberta .side-btn {
-    box-shadow: inset 0 -3px 0 var(--warm);
-  }
   /* caixa aberta: aparece ao lado do botão, por cima do conteúdo */
   html.lado-recolhido .pagina-artigo #side .box.aberta .box-conteudo {
     display: block;
@@ -423,8 +419,7 @@ footer {
     overflow: auto;
     padding: 18px;
     background: var(--sf);
-    border: 1px solid var(--ln);
-    border-bottom: 3px solid var(--warm);
+    border: 1px solid var(--warm);
     border-radius: 6px;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
     animation: surgir 0.2s ease-out both;
