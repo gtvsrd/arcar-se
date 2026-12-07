@@ -107,6 +107,7 @@ A versão aparece no rodapé (ex.: `v1.0.1`) e fica em `site.config.json`, no ca
 
 Histórico:
 
+- `1.5.0` — testes de personalidade Big Five (ainda fechados para o público): caixa "Testes" na lateral, página #/testes e teste rápido de 50 frases (uma por tela no celular), com percentis provisórios e faixa de progresso fixa no topo; só o administrador entra enquanto `TESTES_PUBLICOS` for `false`, e ele vê o modo de análise (original em inglês, pontos, fórmulas e dados da base). Também: bordas finas na cor de destaque no lugar das barras grossas, bolinha de notificação do Painel centralizada e `netlify.toml` para endereços de teste.
 - `1.4.2` — a imagem de capa dos cards também é link para o artigo (grade, categorias, busca e destaques).
 - `1.4.1` — editor de artigo no modo leitura centralizado: uma borda igual de cada lado e o texto escrito centralizado na caixa (clicar nas laterais leva o cursor ao texto).
 - `1.4.0` — título flutuante no celular: ao rolar um artigo, uma faixa fixa no topo mostra o título (numa linha) e um filete de progresso da leitura; tocar nela volta ao começo. Só em telas de até 820px.
