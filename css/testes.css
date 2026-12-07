@@ -93,14 +93,20 @@
 .tr-item.tr-falta {
   border-color: var(--err);
 }
+/* as opções se ajustam à largura da coluna do teste (não da tela): 5 lado a lado quando cabem, senão empilhadas */
+#tr-form {
+  container-type: inline-size;
+}
 .tr-opcoes {
   clear: both;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
 }
 .tr-op {
   position: relative;
+  margin: 0; /* sem a margem e o negrito do estilo geral de label */
+  font-weight: 400;
   cursor: pointer;
 }
 .tr-op input {
@@ -231,7 +237,7 @@
   font-size: 15px;
 }
 
-@media (max-width: 640px) {
+@container (max-width: 600px) {
   .tr-opcoes {
     grid-template-columns: 1fr;
     gap: 6px;
@@ -242,6 +248,8 @@
     padding: 8px 14px;
     text-align: left;
   }
+}
+@media (max-width: 640px) {
   .tr-item legend {
     font-size: 17px;
   }
@@ -587,10 +595,10 @@
   margin-bottom: 4px;
 }
 .tr-uma .tr-opcoes {
-  gap: 10px;
+  gap: 8px;
 }
 .tr-uma .tr-op span {
-  min-height: 52px;
+  min-height: 50px;
   font-size: 16.5px;
   padding: 10px 16px;
 }
