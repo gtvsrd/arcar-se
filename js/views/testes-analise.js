@@ -85,7 +85,7 @@ const trPercentil = (t, soma) => TESTE_RAPIDO_NORMAS.percentis[t][Math.min(50, M
  * (exato quando as 10 frases do traço estão respondidas; senão, a faixa ainda possível).
  * `ultima`: descrição da última mudança, se houver.
  */
-function trPainelAoVivoHTML(respostas, ultima) {
+function trPainelAoVivoHTML(respostas, ultima, tracoUltimo) {
   const linhas = BIG5_ORDEM.map((t) => {
     const itens = TESTE_RAPIDO_ITENS.map((it, i) => [it, i]).filter(([it]) => it.t === t);
     let soma = 0,
@@ -100,6 +100,7 @@ function trPainelAoVivoHTML(respostas, ultima) {
     <summary>Cálculo ao vivo</summary>
     <table><thead><tr><th>Traço</th><th>Resp.</th><th>Soma</th><th>Percentil</th></tr></thead><tbody>${linhas}</tbody></table>
     <p class="tr-vivo-nota">${ultima || 'Com frases faltando, o percentil mostra a faixa ainda possível (todas em 1 ponto até todas em 5).'}</p>
+    ${tracoUltimo ? `<div class="tr-vivo-formula">${trFormulaSomaHTML(tracoUltimo, respostas)}</div>` : ''}
   </details>`;
 }
 
@@ -125,13 +126,68 @@ function trUltimaMudanca(respostas, i, antes) {
   return `Última mudança: <code>${it.id}</code> ${antes || '—'} → ${v}: ${esc(nome)} ${delta >= 0 ? '+' : '−'}${Math.abs(delta)} (soma ${soma}).`;
 }
 
+/**
+ * Fórmula da soma de um traço com os números das respostas, na ordem do questionário:
+ * resposta (chave +) ou (6 − resposta) (chave −); "?" para frase ainda sem resposta.
+ */
+function trFormulaSomaHTML(t, respostas) {
+  let soma = 0,
+    faltam = 0;
+  const termos = TESTE_RAPIDO_ITENS.map((it, i) => [it, i])
+    .filter(([it]) => it.t === t)
+    .map(([it, i]) => {
+      const v = respostas[i];
+      if (!v) {
+        faltam++;
+        return `<span class="tr-f-falta" title="${it.id}: sem resposta">?</span>`;
+      }
+      soma += trPontos(it, v);
+      return `<span title="${it.id}">${it.k === 1 ? v : `(6 − ${v})`}</span>`;
+    });
+  const fim = faltam ? `= ${soma} até agora (${faltam === 1 ? 'falta 1 frase' : `faltam ${faltam} frases`})` : `= <b>${soma}</b>`;
+  return `<p class="tr-an-formula"><b>${esc(BIG5_TRACOS[t].nome)}</b> = ${termos.join(' + ')} ${fim}</p>`;
+}
+
+/** Fórmula do percentil de uma soma, com as contagens reais da base. */
+function trFormulaPercentilHTML(t, soma) {
+  const k = TESTE_RAPIDO_NORMAS.contagem[t],
+    n = k.reduce((a, b) => a + b, 0),
+    abaixo = k.slice(0, soma - 10).reduce((a, b) => a + b, 0),
+    iguais = k[soma - 10],
+    bruto = ((abaixo + iguais / 2) / n) * 100,
+    p = trPercentil(t, soma),
+    f = big5Faixa(p),
+    int = (x) => x.toLocaleString('pt-BR');
+  const limite = Math.round(bruto) !== p ? ` (limitado a ${p}: o percentil vai de 1 a 99)` : '';
+  return `<p class="tr-an-formula">Percentil = (pessoas com soma menor + metade das com soma igual) ÷ total × 100<br>
+    = (${int(abaixo)} + ${int(iguais)} ÷ 2) ÷ ${int(n)} × 100 = ${trNum(bruto, 1)} → <b>${p}</b>${limite}</p>
+    <p class="tr-an-formula">Faixa: abaixo de 30 = mais baixo · 30 a 70 = na média · acima de 70 = mais alto → <b>${BIG5_FAIXAS[f].toLowerCase()}</b></p>`;
+}
+
+/** Explicação geral do cálculo, no topo do resultado. */
+function trFormulaGeralHTML() {
+  return `<div class="tr-an-geral">
+    <h2>Como o resultado é calculado</h2>
+    <ol>
+      <li><b>Pontos de cada frase:</b> a resposta (de 1 a 5) se a chave é +; <b>6 − resposta</b> se a chave é − (frase invertida).</li>
+      <li><b>Soma do traço:</b> os pontos das 10 frases do traço, de 10 a 50.</li>
+      <li><b>Percentil:</b> (pessoas da base com soma menor + metade das com soma igual) ÷ total da base × 100, arredondado e limitado de 1 a 99.</li>
+      <li><b>Faixa:</b> percentil abaixo de 30 = mais baixo; de 30 a 70 = na média; acima de 70 = mais alto.</li>
+    </ol>
+    <p class="hint">Base: ${TESTE_RAPIDO_NORMAS.n.toLocaleString('pt-BR')} respostas da ${esc(TESTE_RAPIDO_NORMAS.fonte)}.</p>
+  </div>`;
+}
+
 /** Linha extra de cada traço no resultado: soma, comparação com a base e sensibilidade do percentil. */
-function trResultadoTracoAnaliseHTML(t, g) {
+function trResultadoTracoAnaliseHTML(t, g, respostas) {
   const b = TESTE_RAPIDO_NORMAS.resumo[t];
   const menos = g.soma > 10 ? `1 ponto a menos: p${trPercentil(t, g.soma - 1)}` : 'já é a soma mínima';
   const mais = g.soma < 50 ? `1 ponto a mais: p${trPercentil(t, g.soma + 1)}` : 'já é a soma máxima';
-  return `<p class="tr-an-res">Soma <b>${g.soma}</b> (de 10 a 50) · média ${trNum(g.media)} por frase ·
-    base: média ${trNum(b.media)} (desvio ${trNum(b.dp)}), α = ${trNum(b.alfa)} · ${menos} · ${mais}</p>`;
+  return `<div class="tr-an-res">
+    ${trFormulaSomaHTML(t, respostas)}
+    ${trFormulaPercentilHTML(t, g.soma)}
+    <p>Média ${trNum(g.media)} por frase · base: média ${trNum(b.media)} (desvio ${trNum(b.dp)}), α = ${trNum(b.alfa)} · ${menos} · ${mais}</p>
+  </div>`;
 }
 
 /** Tabela com todas as respostas, agrupadas por traço. */

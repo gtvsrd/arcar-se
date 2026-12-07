@@ -155,6 +155,10 @@ ${TESTE_RAPIDO_ITENS.map((it) => `    ${it.id}: ${JSON.stringify(itens[it.id])},
   percentis: {
 ${TRACOS.map((t) => `    ${t}: ${JSON.stringify(percentis[t])},`).join('\n')}
   },
+  // contagem[traço][soma - 10] = quantas pessoas da base tiveram cada soma (mostrado na fórmula do modo de análise)
+  contagem: {
+${TRACOS.map((t) => `    ${t}: ${JSON.stringify(contagem[t].slice(10))},`).join('\n')}
+  },
 };
 `;
 fs.writeFileSync(path.join(raiz, 'js/testes/rapido-normas.js'), saida);

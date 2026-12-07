@@ -160,7 +160,7 @@ function trPagina(s) {
     if (anal) {
       $(`#tr-an-${i}`).innerHTML = trItemAnaliseHTML(i, s.respostas[i]);
       const aberto = $('#tr-vivo details').open;
-      $('#tr-vivo').innerHTML = trPainelAoVivoHTML(s.respostas, trUltimaMudanca(s.respostas, i, antes));
+      $('#tr-vivo').innerHTML = trPainelAoVivoHTML(s.respostas, trUltimaMudanca(s.respostas, i, antes), TESTE_RAPIDO_ITENS[i].t);
       $('#tr-vivo details').open = aberto;
     }
     f.classList.remove('tr-falta');
@@ -229,7 +229,7 @@ function trResultado(s) {
       <div class="tr-escala" aria-hidden="true"><span>Mais baixo</span><span>Na média</span><span>Mais alto</span></div>
       <p class="tr-percentil"><b>Percentil ${p}</b>: ${p >= 50 ? `mais alto que ${p}% das pessoas` : `mais baixo que ${100 - p}% das pessoas`} da base de comparação.</p>
       <p>${esc(tr.faixas[f])}</p>
-      ${anal ? trResultadoTracoAnaliseHTML(t, g) : ''}
+      ${anal ? trResultadoTracoAnaliseHTML(t, g, s.respostas) : ''}
     </section>`;
   }).join('');
   trocar(
@@ -239,6 +239,7 @@ function trResultado(s) {
       <h1>Seu resultado</h1>
       <p class="testes-lead">Big Five rápido. Cada barra mostra onde você ficou em relação a outras pessoas que fizeram o teste.</p>
       ${trAnaliseInterruptorHTML()}
+      ${anal ? trFormulaGeralHTML() : ''}
       ${blocos}
       ${anal ? trResultadoTabelaHTML(s.respostas) : ''}
       <div class="notice tr-aviso">
