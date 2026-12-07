@@ -140,7 +140,15 @@ function livresHTML(boxes) {
 /**
  * Testes de autoconhecimento (js/views/testes-views.js). A caixa "Testes" da lateral e a página #/testes leem esta
  * lista. `pronto: false` aparece como "em breve", sem link.
+ *
+ * TESTES_PUBLICOS: false = testes fechados para o público ("em breve" para visitantes e escritores); só o
+ * administrador logado entra. Para lançar, troque para true.
  */
+const TESTES_PUBLICOS = false;
+/** Pode entrar nos testes? Sempre, se já foram lançados; antes disso, só o administrador (escritores não). */
+const testesLiberados = () => TESTES_PUBLICOS || (typeof admin !== 'undefined' && admin === true);
+/** O teste aparece com link para quem está vendo? */
+const testeDisponivel = (t) => t.pronto && testesLiberados();
 const TESTES = [
   { slug: 'rapido', titulo: 'Big Five rápido', resumo: '50 frases, cerca de 5 minutos. Os cinco grandes traços de personalidade.', pronto: true },
   { slug: 'completo', titulo: 'Big Five completo', resumo: '120 frases, cerca de 15 a 20 minutos. Os cinco traços e as 30 facetas.', pronto: false },
@@ -151,7 +159,7 @@ function testesBoxHTML(prefixo = '') {
     'testes',
     'Testes',
     `<ul>${TESTES.map((t) =>
-      t.pronto ? `<li><a href="${prefixo}#/testes/${t.slug}">${esc(t.titulo)}</a></li>` : `<li>${esc(t.titulo)}<span>em breve</span></li>`,
+      testeDisponivel(t) ? `<li><a href="${prefixo}#/testes/${t.slug}">${esc(t.titulo)}</a></li>` : `<li>${esc(t.titulo)}<span>em breve</span></li>`,
     ).join('')}<li><a href="${prefixo}#/testes">Sobre os testes</a></li></ul>`,
   );
 }

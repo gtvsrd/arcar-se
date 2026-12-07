@@ -31,9 +31,11 @@ function trSalvar(s) {
 
 /** Rotas: #/testes (lista), #/testes/rapido, #/testes/completo (em breve). */
 function testes(v) {
+  const t = TESTES.find((x) => x.slug === v);
+  if (!t) return testesLista();
+  if (!testeDisponivel(t)) return testeEmBreve(t); // ainda não lançado (ou fechado para quem não é administrador)
   if (v === 'rapido') return testeRapido();
-  if (v === 'completo') return testeEmBreve(TESTES.find((t) => t.slug === 'completo'));
-  testesLista();
+  testeEmBreve(t);
 }
 
 /** Página com a lista de testes e o que é preciso saber antes de fazer. */
@@ -42,15 +44,17 @@ function testesLista() {
     '#main',
     `<article class="art testes">
       <h1>Testes</h1>
-      <p class="testes-lead">Testes gratuitos de personalidade para se conhecer melhor e refletir sobre o seu jeito de ser.</p>
+      <p class="testes-lead">Testes gratuitos de personalidade para se conhecer melhor e refletir sobre o seu jeito de ser.${TESTES_PUBLICOS ? '' : ' <b>Em breve no Arcar.se.</b>'}</p>
+      ${!TESTES_PUBLICOS && testesLiberados() ? '<p class="notice testes-fechado">Os testes estão <b>fechados para o público</b>: visitantes e escritores veem "em breve". Só administradores conseguem abrir e fazer os testes.</p>' : ''}
       <div class="testes-lista">
-        ${TESTES.map(
-          (t) => `<div class="teste-card${t.pronto ? '' : ' teste-card--breve'}">
+        ${TESTES.map((t) => {
+          const ok = testeDisponivel(t);
+          return `<div class="teste-card${ok ? '' : ' teste-card--breve'}">
             <h2>${esc(t.titulo)}</h2>
             <p>${esc(t.resumo)}</p>
-            ${t.pronto ? `<a class="btn" href="#/testes/${t.slug}">Fazer o teste</a>` : '<span class="pill teste-breve">Em breve</span>'}
-          </div>`,
-        ).join('')}
+            ${ok ? `<a class="btn" href="#/testes/${t.slug}">Fazer o teste</a>` : '<span class="pill teste-breve">Em breve</span>'}
+          </div>`;
+        }).join('')}
       </div>
       <h2>Sobre os testes</h2>
       <div class="body">
@@ -71,11 +75,16 @@ function testesLista() {
 
 /** Teste ainda não disponível. */
 function testeEmBreve(t) {
+  const rapido = TESTES.find((x) => x.slug === 'rapido');
+  trPainelColocar('');
+  trFaixaSumir();
   trocar(
     '#main',
     `<article class="art testes"><h1>${esc(t ? t.titulo : 'Teste')}</h1>
-     <p>Este teste ainda está sendo preparado. Enquanto isso, você pode fazer o <a href="#/testes/rapido">teste rápido</a>.</p>
-     <p><a href="#/testes">Ver todos os testes</a></p></article>`,
+     <p>Este teste ainda está sendo preparado e será lançado em breve.${
+       t !== rapido && testeDisponivel(rapido) ? ' Enquanto isso, você pode fazer o <a href="#/testes/rapido">teste rápido</a>.' : ''
+     }</p>
+     <p><a href="#/testes">Ver os testes</a></p></article>`,
   );
 }
 
