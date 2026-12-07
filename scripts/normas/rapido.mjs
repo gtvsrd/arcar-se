@@ -37,6 +37,9 @@ const ordemOriginal = [];
 for (let i = 1; i <= 10; i++) for (const p of ['EXT', 'AGR', 'CSN', 'EST', 'OPN']) ordemOriginal.push(p + i);
 
 const contagem = Object.fromEntries(TRACOS.map((t) => [t, new Array(51).fill(0)])); // soma de 10 a 50
+// estatísticas de cada frase (para o modo de análise do administrador):
+// dist = quantas vezes cada resposta (1 a 5) foi marcada; sx… = somas para média, desvio e correlação com o resto do traço
+const est = Object.fromEntries(TESTE_RAPIDO_ITENS.map((it) => [it.id, { dist: [0, 0, 0, 0, 0], sx: 0, sxx: 0, sr: 0, srr: 0, sxr: 0 }]));
 let lidas = 0,
   validas = 0;
 let col = null;
@@ -72,6 +75,17 @@ for await (const linha of rl) {
   const soma = Object.fromEntries(TRACOS.map((t) => [t, 0]));
   for (const it of TESTE_RAPIDO_ITENS) soma[it.t] += it.k === 1 ? resp[it.id] : 6 - resp[it.id];
   for (const t of TRACOS) contagem[t][soma[t]]++;
+  for (const it of TESTE_RAPIDO_ITENS) {
+    const e = est[it.id],
+      x = it.k === 1 ? resp[it.id] : 6 - resp[it.id], // pontos da frase (já invertidos)
+      r = soma[it.t] - x; // resto do traço sem esta frase
+    e.dist[resp[it.id] - 1]++;
+    e.sx += x;
+    e.sxx += x * x;
+    e.sr += r;
+    e.srr += r * r;
+    e.sxr += x * r;
+  }
   validas++;
 }
 
@@ -91,8 +105,35 @@ for (const t of TRACOS) {
     s1 += s * f;
     s2 += s * s * f;
   }
-  const media = s1 / n;
-  resumo[t] = { media: +(media / 10).toFixed(2), dp: +(Math.sqrt(s2 / n - media * media) / 10).toFixed(2) };
+  const media = s1 / n,
+    varTotal = s2 / n - media * media;
+  // alfa de Cronbach do traço na base: k/(k-1) × (1 − soma das variâncias das frases / variância da soma)
+  const doTraco = TESTE_RAPIDO_ITENS.filter((it) => it.t === t),
+    somaVar = doTraco.reduce((a, it) => a + (est[it.id].sxx / n - (est[it.id].sx / n) ** 2), 0),
+    k = doTraco.length;
+  resumo[t] = {
+    media: +(media / 10).toFixed(2),
+    dp: +(Math.sqrt(varTotal) / 10).toFixed(2),
+    alfa: +((k / (k - 1)) * (1 - somaVar / varTotal)).toFixed(2),
+  };
+}
+
+// por frase: % de cada resposta como marcada (1 a 5), média e desvio dos pontos (já invertidos)
+// e correlação dos pontos com o resto do traço (r: abaixo de ~0,30 indica frase fraca)
+const itens = {};
+for (const it of TESTE_RAPIDO_ITENS) {
+  const e = est[it.id],
+    n = validas,
+    mx = e.sx / n,
+    mr = e.sr / n,
+    vx = e.sxx / n - mx * mx,
+    vr = e.srr / n - mr * mr;
+  itens[it.id] = {
+    dist: e.dist.map((c) => +((c / n) * 100).toFixed(1)),
+    media: +mx.toFixed(2),
+    dp: +Math.sqrt(vx).toFixed(2),
+    r: +((e.sxr / n - mx * mr) / Math.sqrt(vx * vr)).toFixed(2),
+  };
 }
 
 const saida = `/**
@@ -104,8 +145,13 @@ const saida = `/**
 const TESTE_RAPIDO_NORMAS = {
   fonte: 'Open-Source Psychometrics Project (IPIP-FFM-data-8Nov2018)',
   n: ${validas},
-  // média e desvio-padrão por item (escala de 1 a 5), só para referência
+  // por traço: média e desvio-padrão por item (escala de 1 a 5) e alfa de Cronbach na base
   resumo: ${JSON.stringify(resumo)},
+  // por frase: dist = % de cada resposta como marcada (1 a 5); media e dp dos pontos já invertidos;
+  // r = correlação com o resto do traço
+  itens: {
+${TESTE_RAPIDO_ITENS.map((it) => `    ${it.id}: ${JSON.stringify(itens[it.id])},`).join('\n')}
+  },
   percentis: {
 ${TRACOS.map((t) => `    ${t}: ${JSON.stringify(percentis[t])},`).join('\n')}
   },

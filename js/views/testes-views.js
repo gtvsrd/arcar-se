@@ -79,6 +79,7 @@ function testeRapido() {
 }
 
 function trInicio(s) {
+  trPainelColocar('');
   trocar(
     '#main',
     `<article class="art testes">
@@ -110,7 +111,8 @@ function trPagina(s) {
     paginas = Math.ceil(total / TR_POR_PAGINA),
     de = s.pagina * TR_POR_PAGINA,
     ate = Math.min(de + TR_POR_PAGINA, total),
-    respondidas = s.respostas.filter((v) => v > 0).length;
+    respondidas = s.respostas.filter((v) => v > 0).length,
+    anal = trAnaliseLigada(); // modo de análise (só administradores): js/views/testes-analise.js
   const itens = TESTE_RAPIDO_ITENS.slice(de, ate)
     .map((it, j) => {
       const i = de + j;
@@ -120,6 +122,7 @@ function trPagina(s) {
           (rot, v) =>
             `<label class="tr-op"><input type="radio" name="tr${i}" value="${v + 1}"${s.respostas[i] === v + 1 ? ' checked' : ''}><span>${esc(rot)}</span></label>`,
         ).join('')}</div>
+        ${anal ? `<div class="tr-an" id="tr-an-${i}">${trItemAnaliseHTML(i, s.respostas[i])}</div>` : ''}
       </fieldset>`;
     })
     .join('');
@@ -127,13 +130,14 @@ function trPagina(s) {
   // (reaproveitados, os botões de opção levariam a marcação antiga e um clique na mesma opção não contaria)
   trocar(
     '#main',
-    `<article class="art testes" data-k="teste-rapido-p${s.pagina}">
+    `<article class="art testes" data-k="teste-rapido-p${s.pagina}${anal ? '-analise' : ''}">
       <p class="testes-volta"><a href="#/testes">← Testes</a></p>
       <h1>Big Five rápido</h1>
       <div class="tr-progresso" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${respondidas}" aria-label="Frases respondidas">
         <span style="width:${(respondidas / total) * 100}%"></span>
       </div>
       <p class="hint tr-contagem">Página ${s.pagina + 1} de ${paginas} · ${respondidas} de ${total} frases respondidas</p>
+      ${trAnaliseInterruptorHTML()}
       <form id="tr-form">${itens}
         <p class="err" id="tr-err" role="status"></p>
         <div class="acts tr-acts">
@@ -144,11 +148,21 @@ function trPagina(s) {
       <p class="hint"><button class="linkbtn" type="button" id="tr-reiniciar">Recomeçar do zero</button></p>
     </article>`,
   );
+  trPainelColocar(anal ? trPainelAoVivoHTML(s.respostas) : '');
+  trAnaliseInterruptorLigar(() => trPagina(s));
   const form = $('#tr-form');
   form.onchange = (e) => {
     const f = e.target.closest('.tr-item');
     if (!f) return;
-    s.respostas[+f.dataset.i] = +e.target.value;
+    const i = +f.dataset.i,
+      antes = s.respostas[i];
+    s.respostas[i] = +e.target.value;
+    if (anal) {
+      $(`#tr-an-${i}`).innerHTML = trItemAnaliseHTML(i, s.respostas[i]);
+      const aberto = $('#tr-vivo details').open;
+      $('#tr-vivo').innerHTML = trPainelAoVivoHTML(s.respostas, trUltimaMudanca(s.respostas, i, antes));
+      $('#tr-vivo details').open = aberto;
+    }
     f.classList.remove('tr-falta');
     if (!form.querySelector('.tr-falta')) $('#tr-err').textContent = '';
     trSalvar(s);
@@ -200,7 +214,8 @@ function trReiniciar() {
 }
 
 function trResultado(s) {
-  const pts = big5Pontuar(TESTE_RAPIDO_ITENS, s.respostas);
+  const pts = big5Pontuar(TESTE_RAPIDO_ITENS, s.respostas),
+    anal = trAnaliseLigada();
   const blocos = BIG5_ORDEM.map((t) => {
     const tr = BIG5_TRACOS[t],
       g = pts[t];
@@ -214,15 +229,18 @@ function trResultado(s) {
       <div class="tr-escala" aria-hidden="true"><span>Mais baixo</span><span>Na média</span><span>Mais alto</span></div>
       <p class="tr-percentil"><b>Percentil ${p}</b>: ${p >= 50 ? `mais alto que ${p}% das pessoas` : `mais baixo que ${100 - p}% das pessoas`} da base de comparação.</p>
       <p>${esc(tr.faixas[f])}</p>
+      ${anal ? trResultadoTracoAnaliseHTML(t, g) : ''}
     </section>`;
   }).join('');
   trocar(
     '#main',
-    `<article class="art testes" data-k="teste-rapido-resultado">
+    `<article class="art testes" data-k="teste-rapido-resultado${anal ? '-analise' : ''}">
       <p class="testes-volta"><a href="#/testes">← Testes</a></p>
       <h1>Seu resultado</h1>
       <p class="testes-lead">Big Five rápido. Cada barra mostra onde você ficou em relação a outras pessoas que fizeram o teste.</p>
+      ${trAnaliseInterruptorHTML()}
       ${blocos}
+      ${anal ? trResultadoTabelaHTML(s.respostas) : ''}
       <div class="notice tr-aviso">
         <p><b>Leia com carinho.</b> Este resultado é um retrato de como você se descreveu hoje. Personalidade muda ao longo da vida, e nenhum traço é melhor ou pior: cada um tem vantagens e desafios.</p>
         <p>Os percentis são provisórios: a comparação usa ${TESTE_RAPIDO_NORMAS.n.toLocaleString('pt-BR')} respostas dadas em inglês, principalmente nos Estados Unidos. Isto não é uma avaliação psicológica.</p>
@@ -234,4 +252,6 @@ function trResultado(s) {
     </article>`,
   );
   $('#tr-refazer').onclick = trReiniciar;
+  trPainelColocar('');
+  trAnaliseInterruptorLigar(() => trResultado(s));
 }
