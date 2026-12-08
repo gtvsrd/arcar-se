@@ -8,7 +8,7 @@
 }
 
 .hero {
-  --k: 1.2; /* altura mínima do destaque = esta escala x a altura de um card comum */
+  --k: 1.26; /* altura do destaque = esta escala x a altura de um card comum (fixa: o resumo se ajusta ao que sobra) */
   --side: 76px; /* espaço lateral do texto, para as setas não cobrirem o conteúdo */
   margin-bottom: 30px;
 }
@@ -28,7 +28,7 @@
 .hero-slide {
   flex: 0 0 100%;
   min-width: 0;
-  min-height: calc(var(--card-h) * var(--k));
+  height: calc(var(--card-h) * var(--k));
 }
 .hero .card {
   height: 100%;
@@ -57,9 +57,9 @@
   font-size: 30px;
   line-height: 1.22;
   margin-bottom: 8px;
-  /* no máximo 2 linhas: assim o destaque não cresce com títulos longos */
+  /* o título tem prioridade: até 3 linhas; o resumo fica com o que sobrar (ajustarResumos, em featured-views.js) */
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -72,14 +72,21 @@
   font-size: 13px;
 }
 .hero .cb p {
-  flex: 0 0 auto; /* a altura é a das 2 linhas: com flex:1 a caixa crescia e deixava aparecer o texto depois das reticências */
+  flex: 0 0 auto; /* altura = número de linhas que cabem (--linhas); com flex:1 a caixa crescia e deixava aparecer o texto depois das reticências */
   font-size: 17px;
   line-height: 1.55;
   margin: 10px 0 14px;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: var(--linhas, 2);
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+/* só durante a medida: a caixa ocupa tudo que sobra, para ver quantas linhas cabem */
+.hero .cb p.medindo {
+  flex: 1 1 0;
+  min-height: 0;
+  display: block;
+  -webkit-line-clamp: unset;
 }
 .hero .card-foot .more {
   font-size: 16.5px;
