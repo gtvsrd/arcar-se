@@ -1164,6 +1164,7 @@ dialog [hidden] {
 }
 .writers {
   display: grid;
+  grid-auto-rows: 1fr; /* todos os cards com a mesma altura: a do maior (a apresentação tem no máximo 250 caracteres, BIO_MAX) */
   gap: 20px;
 }
 .writer {
@@ -1202,6 +1203,8 @@ dialog [hidden] {
   flex: 1;
   min-width: 0;
   padding: 18px 22px 20px;
+  display: flex;
+  flex-direction: column;
 }
 .writer-body h2 {
   margin: 0 0 8px;
@@ -1216,7 +1219,7 @@ dialog [hidden] {
   flex-wrap: wrap;
   gap: 6px 16px;
   list-style: none;
-  margin: 12px 0 0;
+  margin: auto 0 0; /* redes sempre no pé do card, alinhadas entre os escritores */
   padding: 12px 0 0;
   border-top: 1px solid var(--ln);
   font-family: 'Source Sans 3', system-ui, sans-serif;

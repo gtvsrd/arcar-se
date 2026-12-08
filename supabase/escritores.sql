@@ -8,7 +8,7 @@ alter table public.profiles add column if not exists links jsonb not null defaul
 alter table public.profiles add column if not exists sort integer not null default 0;
 alter table public.profiles add column if not exists hidden boolean not null default false;
 alter table public.profiles drop constraint if exists profiles_bio_len;
-alter table public.profiles add constraint profiles_bio_len check (char_length(bio) <= 1200);
+alter table public.profiles add constraint profiles_bio_len check (char_length(bio) <= 250);
 alter table public.profiles drop constraint if exists profiles_links_obj;
 alter table public.profiles add constraint profiles_links_obj check (jsonb_typeof(links) = 'object');
 
