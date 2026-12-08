@@ -127,7 +127,7 @@ function post(key) {
    <h1>${esc(p.title)}</h1><div class="body">${hyphenateJustified(md(p.body))}</div>
    ${p.pub ? postActionsHTML({ id: p.id, slug: p.slug, url: shareUrl(p), title: p.title }) : ''}
    ${autorCardHTML(p)}
-   <p><a href="#/">← Voltar aos artigos</a></p></article>`,
+   <p><a class="voltar" href="#/">← Voltar aos artigos</a></p></article>`,
   );
   initEditBar(document.querySelector('#main .editbar'), p, {
     onChange: () => post(key),

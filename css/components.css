@@ -1491,36 +1491,12 @@ dialog [hidden] {
   }
 }
 
-/* Botão de voltar (topo das páginas de teste): seta + destino, com a mesma estética do botão de tema
-   (contorno fino, cantos redondos, fundo ao passar o mouse) */
-.btn-voltar {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 30px;
-  padding: 0 12px 0 9px;
-  font-weight: 600;
-  font-size: 13.5px;
-  border: 1.5px solid var(--mut);
-  border-radius: 999px;
-  color: var(--ink);
+/* Links de voltar ("← Voltar aos artigos", "← Testes"…): sem sublinhado */
+a.voltar {
   text-decoration: none;
-  transition:
-    background 0.2s,
-    border-color 0.2s;
 }
-.btn-voltar svg {
-  flex: none;
-  /* centraliza a seta na altura das maiúsculas do texto (o centro da caixa da fonte fica um pouco abaixo) */
-  transform: translateY(-0.055em);
-}
-.btn-voltar:hover {
-  background: color-mix(in srgb, var(--ink) 8%, transparent);
-  border-color: var(--ink);
-}
-.btn-voltar:focus-visible {
-  outline: 3px solid var(--ac);
-  outline-offset: 2px;
+a.voltar:hover {
+  color: var(--ink);
 }
 
 /* Links das caixas laterais (categorias, recentes, páginas, avisos e caixas livres): sem sublinhado */

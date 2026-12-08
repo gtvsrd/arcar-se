@@ -256,7 +256,7 @@ async function resetPassword() {
   const { data } = await sb.auth.getSession();
   if (!data.session || AUTH_LINK.error) {
     $('#main').innerHTML =
-      '<div class="art"><h1>Link inválido ou expirado</h1><p>O link para criar uma nova senha vale por pouco tempo e só pode ser usado uma vez. Clique em <b>Entrar</b> › <b>Esqueci a senha</b> para receber outro.</p><p><a href="#/">← Voltar aos artigos</a></p></div>';
+      '<div class="art"><h1>Link inválido ou expirado</h1><p>O link para criar uma nova senha vale por pouco tempo e só pode ser usado uma vez. Clique em <b>Entrar</b> › <b>Esqueci a senha</b> para receber outro.</p><p><a class="voltar" href="#/">← Voltar aos artigos</a></p></div>';
     return;
   }
   $('#main').innerHTML = `<div class="art"><h1>Criar nova senha</h1><form id="f"><label for="np">Nova senha (mínimo 6 caracteres)</label><input type="password" id="np" minlength="6" required autocomplete="new-password"><label for="np2">Repita a nova senha</label><input type="password" id="np2" minlength="6" required autocomplete="new-password"><div class="err" id="rerr" role="alert"></div><div class="acts" style="margin-top:18px"><button class="btn acts-dir" type="submit">Salvar nova senha</button></div></form></div>`;
