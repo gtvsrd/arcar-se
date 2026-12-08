@@ -1176,7 +1176,7 @@ dialog [hidden] {
   border-radius: 8px;
 }
 .writer-photo {
-  flex: 0 0 25%;
+  flex: 0 0 clamp(92px, 25%, 220px); /* a foto estreita junto com a tela, sem virar uma tira fina nem tomar o card */
   min-height: 150px;
   background: var(--ac);
   display: flex;
@@ -1213,6 +1213,23 @@ dialog [hidden] {
 .writer-bio p {
   margin: 0 0 0.7em;
   line-height: 1.6;
+}
+/* Página Escritores: no máximo 5 linhas de apresentação, com reticências, para os cards não crescerem quando a
+   janela estreita (cabe a apresentação inteira no computador; em telas menores aparece menos texto) */
+.writers .writer:not(.writer--autor) .writer-bio {
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.6;
+  margin-bottom: 0.7em;
+}
+.writers .writer:not(.writer--autor) .writer-bio p {
+  display: inline;
+  margin: 0;
+}
+.writers .writer:not(.writer--autor) .writer-bio p + p::before {
+  content: ' ';
 }
 .writer-links {
   display: flex;
@@ -1251,17 +1268,20 @@ dialog [hidden] {
   color: var(--mut);
 }
 @media (max-width: 520px) {
-  .writer {
-    flex-direction: column;
-  }
+  /* no celular a foto continua ao lado do texto (antes ia para cima e o card ficava muito alto) */
   .writer-photo,
   .writer-photo img {
-    flex-basis: auto;
-    aspect-ratio: 3 / 2;
     min-height: 0;
   }
   .writer-body {
-    padding: 16px 16px 18px;
+    padding: 14px 14px 16px;
+  }
+  .writer-body h2 {
+    font-size: 1.2rem;
+  }
+  .writers .writer:not(.writer--autor) .writer-bio {
+    font-size: 15px;
+    line-height: 1.5;
   }
 }
 
