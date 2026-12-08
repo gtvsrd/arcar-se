@@ -1409,6 +1409,14 @@ dialog [hidden] {
   height: 130px;
   border-radius: 0;
 }
+/* editor: campo do título e caixa do texto */
+.esq-campo {
+  height: 64px;
+  margin: 0 0 26px;
+}
+.esq-texto {
+  height: 340px;
+}
 .esq-abas {
   display: flex;
   gap: 28px;
@@ -1989,17 +1997,17 @@ a.voltar:hover {
   background: color-mix(in srgb, var(--ac) 8%, transparent);
 }
 
-/* Editor: caixa Avisos do painel (dicas de uso do editor) */
-.ed-avisos p,
-.ed-avisos li {
+/* Editor: caixa Atalhos do painel (dicas de uso do editor) */
+.ed-atalhos p,
+.ed-atalhos li {
   font-size: 14px;
   line-height: 1.5;
   color: var(--mut);
 }
-.ed-avisos p {
+.ed-atalhos p {
   margin: 0 0 8px;
 }
-.ed-avisos p:last-child {
+.ed-atalhos p:last-child {
   margin-bottom: 0;
 }
 .ed-dicas {
@@ -2007,12 +2015,12 @@ a.voltar:hover {
   margin: 0 0 10px;
   padding: 0;
 }
-.ed-avisos .ed-dicas li {
+.ed-atalhos .ed-dicas li {
   margin: 0 0 5px;
   padding: 0;
   border: 0;
 }
-.ed-avisos kbd {
+.ed-atalhos kbd {
   display: inline-block;
   min-width: 1.5em;
   padding: 0 5px;

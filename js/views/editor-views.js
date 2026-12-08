@@ -230,8 +230,8 @@ function editor(kind, id, rasc) {
         // prévia do card (fechada até a pessoa abrir): o mesmo card da página inicial, com o que está no formulário agora
         '<details class="box ed-box ed-previa" id="edprevia"><summary>Prévia do card</summary><div class="previa-card" id="previacard" inert></div></details>'
   }${caixa(
-    'ed-avisos',
-    'Avisos',
+    'ed-atalhos',
+    'Atalhos',
     // dicas de uso do editor (antes ficavam embaixo do texto)
     `<p>No começo da linha, digite:</p>
      <ul class="ed-dicas">

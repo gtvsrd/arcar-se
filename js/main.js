@@ -24,11 +24,12 @@ async function start() {
     return;
   }
   // o build deixa a lista de artigos pronta na home; em outras rotas (busca, categoria, painel…) ela não deve piscar
-  // na tela: enquanto os dados chegam, a tela já fica com o formato certo (sem a lateral no painel, editor recolhido)
-  // e um esqueleto do conteúdo, em vez de "Carregando…"
+  // na tela: enquanto os dados chegam, a tela já fica com o formato certo (sem a lateral no painel; no editor, o
+  // painel do artigo no lugar das caixas da lateral) e um esqueleto do conteúdo, em vez de "Carregando…"
   const onHome = !location.hash || location.hash === '#/';
   prepararTela();
   if (!onHome || !$('#main').children.length) $('#main').innerHTML = esqueletoHTML();
+  if (document.body.classList.contains('editando')) $('#side').innerHTML = esqueletoPainelHTML(); // sem as caixas da lateral
   mostrarTela();
   try {
     // papel do usuário e dados ao mesmo tempo (antes era um depois do outro: uma ida ao servidor a mais)
@@ -49,10 +50,11 @@ async function start() {
 /** Formato da tela da rota atual antes de os dados chegarem (o route() confirma depois). */
 function prepararTela() {
   const a = location.hash.replace(/^#\/?/, '').split('/')[0];
-  const editando = a === 'novo' || a === 'editar';
+  const editando = a === 'novo' || a === 'editar' || a === 'editarpagina';
   document.body.classList.toggle('on-panel', a === 'painel');
-  document.body.classList.toggle('pagina-artigo', a === 'post' || editando);
-  document.documentElement.classList.toggle('lado-recolhido', editando);
+  document.body.classList.toggle('pagina-artigo', a === 'post');
+  document.body.classList.toggle('editando', editando); // editor: a lateral é o painel do artigo (ver router.js)
+  document.documentElement.classList.remove('lado-recolhido');
   // quem tem sessão neste navegador: no lugar do "Entrar", já aparece a barra da equipe (o nome chega com os dados)
   let logado = false;
   try {
@@ -77,9 +79,21 @@ function esqueletoHTML() {
       <div class="esq-abas">${'<span class="esq esq-linha"></span>'.repeat(5)}</div>
       <div class="esq-cards">${'<span class="esq esq-card"></span>'.repeat(5)}</div>
       <div class="box">${linhas(6)}</div></div>`;
-  if (a === 'novo' || a === 'editar' || a === 'post' || a === 'pagina' || a === 'testes')
+  if (a === 'novo' || a === 'editar' || a === 'editarpagina')
+    // editor: nome da tela, campo do título e a caixa do texto
+    return `<div class="art art--edit esq-tela" aria-busy="true" aria-label="Carregando o editor"><span class="esq esq-titulo"></span>
+      <span class="esq esq-linha" style="width:70px"></span><span class="esq esq-campo"></span>
+      <span class="esq esq-linha" style="width:100px"></span><span class="esq esq-texto"></span></div>`;
+  if (a === 'post' || a === 'pagina' || a === 'testes')
     return `<div class="art esq-tela" aria-busy="true" aria-label="Carregando"><span class="esq esq-titulo"></span>${linhas(8)}</div>`;
   return `<div class="esq-tela" aria-busy="true" aria-label="Carregando"><span class="esq esq-titulo"></span><div class="grid">${'<div class="card"><span class="esq esq-capa"></span><div class="cb">' + linhas(3) + '</div></div>'}${'<div class="card"><span class="esq esq-capa"></span><div class="cb">' + linhas(3) + '</div></div>'}</div></div>`;
+}
+
+/** Esqueleto do painel do editor (Categorias, Resumo, Capa, Publicação), no lugar das caixas da lateral. */
+function esqueletoPainelHTML() {
+  const caixa = (linhas) =>
+    `<div class="box ed-box"><span class="esq esq-linha" style="width:45%;height:18px"></span>${linhas.map((w) => `<span class="esq esq-linha" style="width:${w}%"></span>`).join('')}</div>`;
+  return `<div class="ed-painel" aria-hidden="true">${caixa([100])}${caixa([100, 100, 70])}${caixa([100, 60])}${caixa([80, 55, 100])}</div>`;
 }
 
 start();
