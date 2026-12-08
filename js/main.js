@@ -7,7 +7,11 @@ let ready = false; // só roteia depois que os dados chegaram
 $('#yr').textContent = new Date().getFullYear();
 initAuth();
 initThemeToggle();
-window.addEventListener('hashchange', () => ready && route());
+window.addEventListener('hashchange', () => {
+  if (!ready) return;
+  if (!sairDoEditor()) return; // editor com alterações não salvas: pergunta antes de trocar de tela (editor-views.js)
+  route();
+});
 
 /** Carrega artigos e páginas e mostra a tela da URL atual. */
 async function start() {

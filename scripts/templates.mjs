@@ -86,7 +86,7 @@ export function cardHTML(p, { root, site, hero = false }) {
    <article class="card"><a class="cover-link" href="${href}" tabindex="-1" aria-hidden="true">${coverHTML(p, { root, site })}</a>
    <div class="cb"><h2><a href="${href}">${esc(p.title)}</a></h2>
    <div class="meta">${bylineHTML(p, site)}<span>${hero ? fmt(p.date) : fmtShort(p.date)}</span></div><p>${esc(p.excerpt)}</p>
-   <div class="card-foot"><a class="more" href="${href}">Ler artigo</a></div></div></article>`;
+   <div class="card-foot">${site.helpers.tempoLeituraHTML(p.body)}<a class="more" href="${href}">Ler artigo</a></div></div></article>`;
 }
 
 /** Páginas do menu e da lista "Páginas": as fixas (Sobre…) e Escritores (a antiga Contato virou Escritores). */
@@ -259,7 +259,7 @@ export function postPage(p, site) {
     },
   }).concat(`\n    <meta property="article:published_time" content="${esc(p.date)}" />`)
     .concat(site.helpers.catsOf(p).map((c) => `\n    <meta property="article:section" content="${esc(c)}" />`).join(''));
-  const main = `<article class="art">${coverHTML(p, { large: true, root, site })}<div class="meta">${bylineHTML(p, site)}<span>${fmt(p.date)}</span><span class="views" id="views" hidden></span></div>
+  const main = `<article class="art">${coverHTML(p, { large: true, root, site })}<div class="meta">${bylineHTML(p, site)}<span>${fmt(p.date)}</span>${site.helpers.tempoLeituraHTML(p.body)}<span class="views" id="views" hidden></span></div>
    <h1>${esc(p.title)}</h1><div class="body">${site.helpers.hyphenateJustified(md(p.body))}</div>
    ${site.postActions({ id: p.id, slug: p.slug, url, title: p.title })}
    ${autorCard(p, site)}
