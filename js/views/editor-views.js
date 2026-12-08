@@ -32,10 +32,11 @@ function editor(kind, id) {
       : '';
   $('#main').innerHTML = `<div class="art art--edit"><h1>${isPage ? 'Editar página' : id ? 'Editar artigo' : 'Novo artigo'}</h1>${note}${noName}
   <form id="f">
-   <label for="t">Título${isPage ? '' : ` <span class="mut">(até ${TITLE_MAX} caracteres: é o que cabe em duas linhas no destaque)</span>`}</label>${
+   <label for="t">Título</label>${
      isPage
        ? '<input type="text" id="t" required value="' + esc(it.title) + '">'
-       : `<div class="tl-wrap"><input type="text" id="t" required maxlength="${TITLE_MAX}" value="${esc(it.title)}" aria-describedby="slhint">
+       : // limite = o que cabe em duas linhas no destaque (TITLE_MAX, helpers.js); a rodinha mostra o quanto já foi usado
+         `<div class="tl-wrap"><input type="text" id="t" required maxlength="${TITLE_MAX}" value="${esc(it.title)}" aria-describedby="slhint">
         <span class="tl" id="tl" role="img"><span class="tl-num" id="tlnum"></span><svg viewBox="0 0 28 28" aria-hidden="true"><circle class="tl-bg" cx="14" cy="14" r="11"/><circle class="tl-fg" id="tlfg" cx="14" cy="14" r="11"/></svg></span></div>
        <div class="hint" id="tlhint" role="status" hidden>O título passa do limite: no destaque ele será cortado com reticências. Encurte para caber.</div>`
    }
