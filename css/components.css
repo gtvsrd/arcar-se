@@ -1409,6 +1409,14 @@ dialog [hidden] {
   height: 130px;
   border-radius: 0;
 }
+/* editor: campo do título e caixa do texto */
+.esq-campo {
+  height: 64px;
+  margin: 0 0 26px;
+}
+.esq-texto {
+  height: 340px;
+}
 .esq-abas {
   display: flex;
   gap: 28px;
