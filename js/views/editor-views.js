@@ -232,8 +232,9 @@ function editor(kind, id, rasc) {
      <input type="text" id="imgurl" form="f" placeholder="https://exemplo.com/foto.jpg" value="${esc(/^https?:/.test(v.img) ? v.img : '')}">
      <div class="hint">Opcional. Aparece no topo do card e do artigo.</div>
    </div>`,
-        )
-  
+        ) +
+        // prévia do card (fechada até a pessoa abrir): o mesmo card da página inicial, com o que está no formulário agora
+        '<details class="box ed-box ed-previa" id="edprevia"><summary>Prévia do card</summary><div class="previa-card" id="previacard" inert></div></details>'
   }${caixa(
     'ed-pub',
     'Publicação',
@@ -284,7 +285,7 @@ function editor(kind, id, rasc) {
           img = '';
           url.value = '';
           showPreview();
-          agendar();
+          mudou();
         })
         .catch(() => toast('Não foi possível ler essa imagem'));
     };
@@ -293,7 +294,7 @@ function editor(kind, id, rasc) {
       pending = null;
       url.value = file.value = '';
       showPreview();
-      agendar();
+      mudou();
     };
     showPreview();
   }
@@ -388,11 +389,44 @@ function editor(kind, id, rasc) {
     clearTimeout(espera);
     espera = setTimeout(guardar, 1500);
   };
+  // prévia do card: redesenhada um instante depois de cada mudança, só enquanto está aberta
+  let previaEspera = 0,
+    capaNova = null; // endereço temporário da capa ainda não enviada: [arquivo, endereço]
+  const previa = () => {
+    const box = $('#edprevia');
+    if (!box || !box.open || !form.isConnected) return;
+    if (pending && (!capaNova || capaNova[0] !== pending)) capaNova = [pending, URL.createObjectURL(pending)];
+    const texto = rte.getDraft();
+    const resumo = $('#e').value.replace(/\s+/g, ' ').trim() || plainText(texto).slice(0, 130).trim();
+    $('#previacard').innerHTML = cardHTML({
+      ...it,
+      id: it.id || 'previa',
+      slug: it.slug || 'previa',
+      title: $('#t').value.trim() || 'Título do artigo',
+      excerpt: resumo ? resumo + ($('#e').value.trim() ? '' : '…') : 'O resumo aparece aqui.',
+      cat: picked[0] || '',
+      cats: picked,
+      img: pending ? capaNova[1] : img,
+      body: texto,
+      date: it.date || new Date().toISOString(),
+      author_id: it.author_id || (me && me.id),
+      pub: true,
+    });
+  };
+  const previaDepois = () => {
+    clearTimeout(previaEspera);
+    previaEspera = setTimeout(previa, 300);
+  };
+  if ($('#edprevia')) $('#edprevia').addEventListener('toggle', previa);
+  const mudou = () => {
+    agendar();
+    previaDepois();
+  };
   [form, $('#edpainel')].forEach((el) => {
-    el.addEventListener('input', agendar);
-    el.addEventListener('change', agendar);
+    el.addEventListener('input', mudou);
+    el.addEventListener('change', mudou);
   });
-  new MutationObserver(agendar).observe($('#b'), { childList: true, subtree: true, characterData: true, attributes: true });
+  new MutationObserver(mudou).observe($('#b'), { childList: true, subtree: true, characterData: true, attributes: true });
   editorGuard = { hash: location.hash, form, sujo, guardar, descartar: () => rascunhoApagar(chave) };
   if (rasc) {
     $('#rascst').textContent =

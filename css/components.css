@@ -1842,3 +1842,45 @@ a.voltar:hover {
 .rte > p:empty {
   min-height: 1.7em;
 }
+
+/* Editor: prévia do card, no painel (abre e fecha ao clicar no título) */
+.ed-previa summary {
+  cursor: pointer;
+  font-family: 'Fraunces', Georgia, serif;
+  font-weight: 600;
+  font-size: 17px;
+}
+.ed-previa[open] summary {
+  margin-bottom: 14px;
+}
+.previa-card .card {
+  margin: 0;
+}
+
+/* Editor no celular: a barra de formatação fica numa linha só, que rola para os lados (em vez de quebrar em 4 linhas) */
+@media (max-width: 820px) {
+  .rte-tools {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    gap: 4px;
+    /* a ponta direita esmaece: mostra que há mais botões */
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    padding-right: 28px;
+  }
+  .rte-tools::-webkit-scrollbar {
+    display: none;
+  }
+  .rte-tools > * {
+    flex: none;
+  }
+  .rte-tools select {
+    padding: 6px 4px;
+    font-size: 14px;
+  }
+  .rte-btn {
+    width: 36px;
+    height: 38px;
+  }
+}
