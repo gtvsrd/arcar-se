@@ -174,9 +174,9 @@ function editor(kind, id, rasc) {
   // botões de salvar (os mesmos no atalho do topo e na caixa Publicação, no fim do painel)
   const salvarHTML = (dir) =>
     isPage || admin
-      ? `<button class="btn sm${dir}" type="submit" form="f">${isPage ? 'Salvar página' : 'Salvar artigo'}</button>`
+      ? `<button class="btn sm${dir}" type="submit" form="f">Salvar</button>`
       : it.pub
-        ? `<button class="btn sm${dir}" type="submit" form="f" data-act="save">Salvar alterações</button>`
+        ? `<button class="btn sm${dir}" type="submit" form="f" data-act="save">Salvar</button>`
         : `<button class="btn sm alt${dir}" type="submit" form="f" data-act="draft">Salvar rascunho</button><button class="btn sm" type="submit" form="f" data-act="review">Enviar para revisão</button>`;
   // Coluna principal: só o título e o texto. O resto (publicação, categorias, resumo, capa) fica no painel ao lado,
   // no lugar das caixas da lateral; os campos de lá pertencem ao mesmo formulário (form="f").
