@@ -581,9 +581,28 @@ dialog [hidden] {
 .card-foot .more:hover {
   color: var(--ink);
 }
+/* tempo de leitura e número de leituras, lado a lado, separados por um ponto */
+.card-foot .tleitura,
 .card-foot .views {
   font-size: 13.5px;
   color: var(--mut);
+  white-space: nowrap;
+}
+.card-foot .tleitura + .views {
+  margin-left: -6px; /* com o espaço entre os itens do rodapé, o ponto fica a 6px de cada lado */
+}
+.card-foot .tleitura + .views::before {
+  content: '·';
+  margin-right: 6px;
+}
+/* card estreito: fica só "4 min", para caber na linha com as leituras e o "Ler artigo" */
+.card-foot {
+  container-type: inline-size;
+}
+@container (max-width: 300px) {
+  .card-foot .tl-resto {
+    display: none;
+  }
 }
 .card-foot .acts {
   margin: 0 0 0 auto;
@@ -1583,4 +1602,13 @@ a.voltar:hover {
     padding: 8px 10px;
     font-size: 14px;
   }
+}
+
+/* Editor: contagem de palavras e tempo de leitura, embaixo do texto */
+.rte-conta {
+  min-height: 1.4em;
+  margin-top: 6px;
+  text-align: right;
+  font-size: 13.5px;
+  color: var(--mut);
 }

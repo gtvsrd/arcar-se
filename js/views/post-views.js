@@ -42,11 +42,11 @@ function autorCardHTML(p) {
   return a && !a.hidden && typeof writerCardHTML === 'function' ? writerCardHTML(a, true) : '';
 }
 
-/** Linha de informações do artigo: autor, data e leituras. */
+/** Linha de informações do artigo: autor, data, tempo de leitura e leituras. */
 const viewsHTML = (p) =>
   p.pub && db.viewsOn ? `<span class="views" data-views="${p.id}">${viewsLabel(viewsOf(p))}</span>` : '';
 const metaHTML = (p, short = false, withViews = true) =>
-  `<div class="meta">${bylineHTML(p)}<span>${short ? fmtShort(p.date) : fmt(p.date)}</span>${withViews ? viewsHTML(p) : ''}</div>`;
+  `<div class="meta">${bylineHTML(p)}<span>${short ? fmtShort(p.date) : fmt(p.date)}</span>${withViews ? tempoLeituraHTML(p.body) + viewsHTML(p) : ''}</div>`;
 
 /** HTML de um card de artigo (usado na grade e no carrossel de destaques). */
 function cardHTML(p, hero = false) {
@@ -54,7 +54,7 @@ function cardHTML(p, hero = false) {
    <article class="card"><a class="cover-link" href="${postUrl(p)}" tabindex="-1" aria-hidden="true">${coverHTML(p)}</a>
    <div class="cb"><h2><a href="${postUrl(p)}">${esc(p.title)}</a>${badgeHTML(p)}</h2>
    ${metaHTML(p, !hero, false)}<p>${esc(p.excerpt)}</p>
-   <div class="card-foot">${viewsHTML(p)}<a class="more" href="${postUrl(p)}">Ler artigo</a></div></div></article>`;
+   <div class="card-foot">${tempoLeituraHTML(p.body)}${viewsHTML(p)}<a class="more" href="${postUrl(p)}">Ler artigo</a></div></div></article>`;
 }
 
 /** Desenha a grade de cards (home, categoria e busca). `prefix` é o HTML mostrado acima (destaques). */

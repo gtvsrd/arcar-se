@@ -105,6 +105,36 @@ addEventListener('beforeunload', (e) => {
 });
 document.addEventListener('visibilitychange', () => document.hidden && editorAberto() && editorGuard.guardar());
 
+/** Máximo de caracteres do resumo (o que aparece no card). */
+const EXCERPT_MAX = 160;
+
+/** HTML da rodinha de limite de um campo (ids: `pre`, `pre`num e `pre`fg). Visual em components.css (.tl). */
+const rodinhaHTML = (pre) =>
+  `<span class="tl" id="${pre}" role="img"><span class="tl-num" id="${pre}num"></span><svg viewBox="0 0 28 28" aria-hidden="true"><circle class="tl-bg" cx="14" cy="14" r="11"/><circle class="tl-fg" id="${pre}fg" cx="14" cy="14" r="11"/></svg></span>`;
+
+/**
+ * Rodinha de limite do campo #`campo`: enche conforme se escreve; nos últimos `perto` caracteres fica ocre e mostra
+ * quantos faltam; acima do limite (texto antigo) fica vermelha e mostra o aviso #`pre`hint, se houver.
+ */
+function ligarRodinha(campo, pre, max, perto) {
+  const CIRC = 2 * Math.PI * 11;
+  const input = $('#' + campo);
+  const atualizar = () => {
+    const n = [...input.value].length,
+      resta = max - n,
+      tl = $('#' + pre);
+    $(`#${pre}fg`).style.strokeDasharray = CIRC;
+    $(`#${pre}fg`).style.strokeDashoffset = CIRC * (1 - Math.min(1, n / max));
+    tl.classList.toggle('perto', resta <= perto && resta >= 0);
+    tl.classList.toggle('passou', resta < 0);
+    $(`#${pre}num`).textContent = resta <= perto ? String(resta) : '';
+    tl.setAttribute('aria-label', resta < 0 ? `${-resta} caracteres acima do limite de ${max}` : `${n} de ${max} caracteres`);
+    if ($(`#${pre}hint`)) $(`#${pre}hint`).hidden = resta >= 0;
+  };
+  input.addEventListener('input', atualizar);
+  atualizar();
+}
+
 /** Formulário de criação/edição de artigo ou página. `rasc`: rascunho guardado neste navegador, ao restaurar. */
 function editor(kind, id, rasc) {
   const isPage = kind === 'page';
@@ -141,7 +171,7 @@ function editor(kind, id, rasc) {
        ? '<input type="text" id="t" required value="' + esc(v.title) + '">'
        : // limite = o que cabe em duas linhas no destaque (TITLE_MAX, helpers.js); a rodinha mostra o quanto já foi usado
          `<div class="tl-wrap"><input type="text" id="t" required maxlength="${TITLE_MAX}" value="${esc(v.title)}" aria-describedby="slhint">
-        <span class="tl" id="tl" role="img"><span class="tl-num" id="tlnum"></span><svg viewBox="0 0 28 28" aria-hidden="true"><circle class="tl-bg" cx="14" cy="14" r="11"/><circle class="tl-fg" id="tlfg" cx="14" cy="14" r="11"/></svg></span></div>
+        ${rodinhaHTML('tl')}</div>
        <div class="hint" id="tlhint" role="status" hidden>O título passa do limite: no destaque ele será cortado com reticências. Encurte para caber.</div>`
    }
    ${isPage ? '' : '<div class="hint" id="slhint" role="status"></div>'}
@@ -158,7 +188,7 @@ function editor(kind, id, rasc) {
                  .join('')}</div><div class="hint" id="cathint" role="status"></div>`
              : `<div class="hint">Nenhuma categoria cadastrada.${admin ? ' Crie em <a href="#/painel/categorias">Painel › Categorias</a>.' : ' Peça ao administrador para criar.'}</div>`
          }</fieldset>
-   <label for="e">Resumo (aparece no card)</label><input type="text" id="e" maxlength="160" value="${esc(v.excerpt)}">
+   <label for="e">Resumo (aparece no card)</label><div class="tl-wrap"><input type="text" id="e" maxlength="${EXCERPT_MAX}" value="${esc(v.excerpt)}">${rodinhaHTML('el')}</div>
    <label for="imgfile">Imagem de capa (opcional)</label>
    <div class="img-field">
      <div class="img-row"><input type="file" id="imgfile" accept="image/*"><button type="button" class="btn sm del" id="imgrm" hidden>Remover imagem</button></div>
@@ -170,6 +200,7 @@ function editor(kind, id, rasc) {
    }
    <label id="blabel">Conteúdo</label>
    <div class="rte-wrap" id="rte"></div>
+   ${isPage ? '' : '<div class="rte-conta" id="rteconta" role="status"></div>'}
    <div class="hint">No começo da linha, digite "- " para lista, "1. " para lista numerada, "## " para título, "### " para subtítulo e "> " para citação.</div>
    <div class="hint">Tab insere uma tabulação (Shift+Tab remove). Para sair do texto só pelo teclado, aperte Esc e depois Tab.</div>
    ${
@@ -247,22 +278,22 @@ function editor(kind, id, rasc) {
       ($('#slhint').textContent = `Endereço: ${location.host}/post/${slugFinal()}/` + (slugFixo ? ' (fixo desde a publicação, para não quebrar links)' : ' (gerado do título)'));
     $('#t').addEventListener('input', mostrar);
     mostrar();
-    // rodinha do limite do título: enche conforme se escreve (amarela perto do limite, vermelha ao passar)
-    const CIRC = 2 * Math.PI * 11;
-    const rodinha = () => {
-      const n = [...$('#t').value].length,
-        resta = TITLE_MAX - n,
-        tl = $('#tl');
-      $('#tlfg').style.strokeDasharray = CIRC;
-      $('#tlfg').style.strokeDashoffset = CIRC * (1 - Math.min(1, n / TITLE_MAX));
-      tl.classList.toggle('perto', resta <= 12 && resta >= 0);
-      tl.classList.toggle('passou', resta < 0);
-      $('#tlnum').textContent = resta <= 12 ? String(resta) : '';
-      tl.setAttribute('aria-label', resta < 0 ? `${-resta} caracteres acima do limite de ${TITLE_MAX}` : `${n} de ${TITLE_MAX} caracteres`);
-      $('#tlhint').hidden = resta >= 0;
+    ligarRodinha('t', 'tl', TITLE_MAX, 12); // limite do título
+    ligarRodinha('e', 'el', EXCERPT_MAX, 20); // limite do resumo
+    // contagem de palavras e tempo de leitura, embaixo do texto (atualiza um instante depois de cada mudança)
+    let contaEspera = 0;
+    const conta = $('#rteconta');
+    const contar = () => {
+      if (!conta.isConnected) return; // a pessoa já saiu do editor
+      const texto = rte.getDraft(),
+        n = contarPalavras(texto);
+      conta.textContent = n ? `${n.toLocaleString('pt-BR')} ${n === 1 ? 'palavra' : 'palavras'} · ${tempoLeitura(texto)} min de leitura` : '';
     };
-    $('#t').addEventListener('input', rodinha);
-    rodinha();
+    new MutationObserver(() => {
+      clearTimeout(contaEspera);
+      contaEspera = setTimeout(contar, 300);
+    }).observe($('#b'), { childList: true, subtree: true, characterData: true });
+    contar();
   }
   if (!isPage && $('#catpick .chips')) {
     // categorias: até MAX_CATS; a primeira escolhida é a principal (mostrada em destaque na capa)

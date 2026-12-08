@@ -134,6 +134,19 @@ function md(t) {
     .replace(/\t/g, '<span class="tab">\t</span>'); // Tab: um caractere com largura de 5 espaços (ver .tab no CSS)
 }
 
+/** Quantas palavras o texto do artigo tem (sem contar a formatação do Markdown). */
+const contarPalavras = (body) => (plainText(body || '').match(/\S+/g) || []).length;
+
+/** Tempo de leitura em minutos: 200 palavras por minuto (leitura comum em português), no mínimo 1. Calculado do texto,
+ *  então vale para qualquer artigo, novo ou antigo. */
+const tempoLeitura = (body) => Math.max(1, Math.round(contarPalavras(body) / 200));
+
+/** "4 min de leitura". Nos cards estreitos o " de leitura" some por CSS (.tl-resto, em components.css). */
+const tempoLeituraHTML = (body) => {
+  const m = tempoLeitura(body);
+  return `<span class="tleitura" title="Tempo de leitura: ${m} ${m === 1 ? 'minuto' : 'minutos'}">${m} min<span class="tl-resto"> de leitura</span></span>`;
+};
+
 /** Tira a formatação do Markdown e devolve só o texto (usado em resumos e descrições). */
 function plainText(t) {
   return String(t)
