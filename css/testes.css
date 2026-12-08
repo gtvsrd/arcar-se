@@ -608,3 +608,15 @@
 .tr-uma .tr-acts .btn:only-child {
   margin-left: auto;
 }
+
+/* créditos e referências (#/testes) */
+.testes-refs {
+  padding-left: 20px;
+  font-size: 14px;
+}
+.testes-refs li {
+  margin-bottom: 4px;
+}
+.tr-credito {
+  margin-top: 14px;
+}

@@ -149,9 +149,11 @@ const TESTES_PUBLICOS = false;
 const testesLiberados = () => TESTES_PUBLICOS || (typeof admin !== 'undefined' && admin === true);
 /** O teste aparece com link para quem está vendo? */
 const testeDisponivel = (t) => t.pronto && testesLiberados();
+/** Nome dos testes no site. Eles medem o modelo Big Five (Cinco Grandes Fatores). */
+const TESTES_NOME = 'Mapa da Personalidade';
 const TESTES = [
-  { slug: 'rapido', titulo: 'Big Five rápido', resumo: '50 frases, cerca de 5 minutos. Os cinco grandes traços de personalidade.', pronto: true },
-  { slug: 'completo', titulo: 'Big Five completo', resumo: '120 frases, cerca de 15 a 20 minutos. Os cinco traços e as 30 facetas.', pronto: false },
+  { slug: 'rapido', titulo: `${TESTES_NOME} · rápido`, resumo: '50 frases, cerca de 5 minutos. Os cinco grandes traços de personalidade.', pronto: true },
+  { slug: 'completo', titulo: `${TESTES_NOME} · completo`, resumo: '120 frases, cerca de 15 a 20 minutos. Os cinco traços e as 30 facetas.', pronto: false },
 ];
 /** Caixa "Testes" da lateral. `prefixo`: '' no app; nas páginas geradas, o caminho até a raiz (os links vão para o app). */
 function testesBoxHTML(prefixo = '') {
