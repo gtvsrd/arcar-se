@@ -183,8 +183,7 @@ function trPagina(s) {
       <form id="tr-form">${itens}
         <p class="err" id="tr-err" role="status"></p>
         <div class="acts tr-acts">
-          ${voltarHTML('#/testes', 'Testes')}
-          ${de > 0 ? '<button class="btn alt" type="button" id="tr-voltar">Voltar</button>' : ''}
+          <button class="btn alt" type="button" id="tr-voltar">Voltar</button>
           <button class="btn acts-dir" type="submit">${ultima ? 'Ver meu resultado' : 'Próxima'}</button>
         </div>
       </form>
@@ -260,15 +259,19 @@ function trPagina(s) {
     trPagina(s);
     trRolarParaFrase();
   };
-  const voltar = $('#tr-voltar');
-  if (voltar)
-    voltar.onclick = () => {
-      clearTimeout(avanco);
-      s.item = de - porTela;
+  // Voltar: tela anterior de perguntas; na primeira, volta às instruções (as respostas continuam guardadas)
+  $('#tr-voltar').onclick = () => {
+    clearTimeout(avanco);
+    if (de === 0) {
+      s.item = -1;
       trSalvar(s);
-      trPagina(s);
-      trRolarParaFrase();
-    };
+      return trInicio(s);
+    }
+    s.item = de - porTela;
+    trSalvar(s);
+    trPagina(s);
+    trRolarParaFrase();
+  };
   $('#tr-reiniciar').onclick = trReiniciar;
 }
 
