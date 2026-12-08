@@ -1265,6 +1265,50 @@ dialog [hidden] {
   }
 }
 
+/* Card de quem escreveu, no fim do artigo: o mesmo da página Escritores, mais baixo (foto estreita, textos menores) */
+.art .writer--autor {
+  margin: 28px 0 22px;
+}
+.writer--autor .writer-photo {
+  flex: 0 0 18%;
+  min-height: 0;
+}
+.writer--autor .writer-photo img {
+  min-height: 0;
+}
+.writer--autor .writer-photo span {
+  font-size: 34px;
+}
+.writer--autor .writer-body {
+  padding: 12px 18px 12px;
+}
+.art .writer--autor .writer-body h2 {
+  margin: 0 0 4px;
+  font-size: 1.12rem;
+  border: 0;
+  padding: 0;
+}
+.writer--autor .writer-bio p {
+  margin: 0 0 0.4em;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.art .writer--autor .writer-links {
+  margin-top: auto;
+  padding-top: 8px;
+  font-size: 14px;
+}
+@media (max-width: 520px) {
+  .writer--autor {
+    flex-direction: row;
+  }
+  .writer--autor .writer-photo,
+  .writer--autor .writer-photo img {
+    flex: 0 0 84px;
+    aspect-ratio: auto;
+  }
+}
+
 /* ---------- Esqueleto de carregamento (js/main.js) ----------
    Blocos cinza no formato da tela que vai abrir, pulsando de leve, enquanto os dados chegam. */
 .esq {

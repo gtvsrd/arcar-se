@@ -36,6 +36,12 @@ function bylineHTML(p) {
   return `<span class="byline">${av}<span>Por <strong>${esc(a.display_name)}</strong></span></span>`;
 }
 
+/** Card de quem escreveu (o mesmo da página Escritores, mais baixo), no fim do artigo. Nada se o perfil estiver oculto ou sem nome. */
+function autorCardHTML(p) {
+  const a = authorOf(p);
+  return a && !a.hidden && typeof writerCardHTML === 'function' ? writerCardHTML(a, true) : '';
+}
+
 /** Linha de informações do artigo: autor, data e leituras. */
 const viewsHTML = (p) =>
   p.pub && db.viewsOn ? `<span class="views" data-views="${p.id}">${viewsLabel(viewsOf(p))}</span>` : '';
@@ -120,6 +126,7 @@ function post(key) {
       `<article class="art">${coverHTML(p, true)}${metaHTML(p).replace('</div>', badgeHTML(p) + '</div>')}
    <h1>${esc(p.title)}</h1><div class="body">${hyphenateJustified(md(p.body))}</div>
    ${p.pub ? postActionsHTML({ id: p.id, slug: p.slug, url: shareUrl(p), title: p.title }) : ''}
+   ${autorCardHTML(p)}
    <p><a href="#/">← Voltar aos artigos</a></p></article>`,
   );
   initEditBar(document.querySelector('#main .editbar'), p, {

@@ -129,9 +129,10 @@ site.featured = { HERO_MAX: featCtx.HERO_MAX, html: (list) => featCtx.featuredHT
 // cards de Escritores: mesmo writers-views.js do app
 const wrCtx = { URL };
 vm.createContext(wrCtx);
-vm.runInContext(fs.readFileSync(path.join(ROOT, 'js/views/writers-views.js'), 'utf8') + '\n;this.writersPageHTML = writersPageHTML;', wrCtx);
+vm.runInContext(fs.readFileSync(path.join(ROOT, 'js/views/writers-views.js'), 'utf8') + '\n;this.writersPageHTML = writersPageHTML; this.writerCardHTML = writerCardHTML;', wrCtx);
 site.writers = writers;
 site.writersHTML = wrCtx.writersPageHTML;
+site.writerCard = (w, autor) => wrCtx.writerCardHTML(w, autor); // card de quem escreveu, no fim dos artigos
 
 // ---------- saída ----------
 fs.rmSync(OUT, { recursive: true, force: true });

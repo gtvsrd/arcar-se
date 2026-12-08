@@ -40,8 +40,8 @@ function writerLinkText(k, url) {
   return (WRITER_NETS.find((n) => n.k === k) || {}).label || k;
 }
 
-/** HTML de um card. */
-function writerCardHTML(w) {
+/** HTML de um card. `autor`: versão mais baixa, no fim dos artigos que a pessoa escreveu. */
+function writerCardHTML(w, autor = false) {
   const e = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const name = w.display_name || '';
   const photo = /^https?:\/\//.test(w.avatar_url || '') ? w.avatar_url : '';
@@ -57,7 +57,7 @@ function writerCardHTML(w) {
     .filter(Boolean)
     .map((p) => `<p>${e(p).replace(/\n/g, '<br>')}</p>`)
     .join('');
-  return `<article class="writer">
+  return `<article class="writer${autor ? ' writer--autor' : ''}"${autor ? ` aria-label="Sobre quem escreveu: ${e(name)}"` : ''}>
    <div class="writer-photo">${photo ? `<img src="${e(photo)}" alt="Foto de ${e(name)}" loading="lazy">` : `<span aria-hidden="true">${e([...name][0] || '?').toUpperCase()}</span>`}</div>
    <div class="writer-body">
      <h2>${e(name)}</h2>

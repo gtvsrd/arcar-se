@@ -72,6 +72,12 @@ export function bylineHTML(p, site) {
   return `<span class="byline">${av}<span>Por <strong>${esc(a.display_name)}</strong></span></span>`;
 }
 
+/** Card de quem escreveu, no fim do artigo (mesmo writerCardHTML do app; nada se o perfil estiver oculto ou sem nome). */
+function autorCard(p, site) {
+  const a = p.author_id && site.profiles && site.profiles[p.author_id];
+  return a && a.display_name && !a.hidden && site.writerCard ? site.writerCard(a, true) : '';
+}
+
 /** Card de artigo (mesmo HTML do app, sem os botões de administrador). */
 export function cardHTML(p, { root, site, hero = false }) {
   const { esc, fmt, fmtShort } = site.helpers;
@@ -254,6 +260,7 @@ export function postPage(p, site) {
   const main = `<article class="art">${coverHTML(p, { large: true, root, site })}<div class="meta">${bylineHTML(p, site)}<span>${fmt(p.date)}</span><span class="views" id="views" hidden></span></div>
    <h1>${esc(p.title)}</h1><div class="body">${site.helpers.hyphenateJustified(md(p.body))}</div>
    ${site.postActions({ id: p.id, slug: p.slug, url, title: p.title })}
+   ${autorCard(p, site)}
    <p><a href="${root}">← Voltar aos artigos</a></p></article>`;
   return pageShell({
     site,
