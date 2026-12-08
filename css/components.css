@@ -1158,18 +1158,23 @@ dialog [hidden] {
   }
 }
 
-/* ---------- Página Escritores: um card retangular por escritor (foto à esquerda, 25%; em telas estreitas, por cima) ---------- */
+/* ---------- Cards dos escritores (página Escritores e, mais baixo, no fim dos artigos) ----------
+   Altura fixa em qualquer tela: o nome e as redes ocupam sempre uma linha (o que não cabe vira "…", e em cards
+   estreitos as redes ficam só com o ícone), e a apresentação tem um número fixo de linhas, cortada com "…".
+   Assim nada empurra o card para baixo quando a janela estreita. */
 .art--writers h1 {
   margin-bottom: 22px;
 }
 .writers {
   display: grid;
-  grid-auto-rows: 1fr; /* todos os cards com a mesma altura: a do maior (a apresentação tem no máximo 250 caracteres, BIO_MAX) */
   gap: 20px;
 }
 .writer {
+  --wr-h: 248px; /* altura do card */
+  --wr-linhas: 5; /* linhas da apresentação */
   display: flex;
   align-items: stretch;
+  height: var(--wr-h);
   overflow: hidden;
   background: var(--sf);
   border: 1px solid var(--ln);
@@ -1177,7 +1182,6 @@ dialog [hidden] {
 }
 .writer-photo {
   flex: 0 0 clamp(92px, 25%, 220px); /* a foto estreita junto com a tela, sem virar uma tira fina nem tomar o card */
-  min-height: 150px;
   background: var(--ac);
   display: flex;
   align-items: center;
@@ -1187,7 +1191,6 @@ dialog [hidden] {
   display: block;
   width: 100%;
   height: 100%;
-  min-height: 150px;
   object-fit: cover;
   object-position: center 30%;
   margin: 0;
@@ -1202,54 +1205,85 @@ dialog [hidden] {
 .writer-body {
   flex: 1;
   min-width: 0;
-  padding: 18px 22px 20px;
+  padding: 18px 22px 16px;
   display: flex;
   flex-direction: column;
+  container-type: inline-size; /* as redes ficam só com o ícone quando o card é estreito (abaixo) */
 }
+.art .writer-body h2,
 .writer-body h2 {
+  flex: none;
   margin: 0 0 8px;
+  padding: 0;
+  border: 0;
   font-size: 1.35rem;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.writer-bio p {
-  margin: 0 0 0.7em;
-  line-height: 1.6;
-}
-/* Página Escritores: no máximo 5 linhas de apresentação, com reticências, para os cards não crescerem quando a
-   janela estreita (cabe a apresentação inteira no computador; em telas menores aparece menos texto) */
-.writers .writer:not(.writer--autor) .writer-bio {
+.writer-bio {
   display: -webkit-box;
-  -webkit-line-clamp: 5;
+  -webkit-line-clamp: var(--wr-linhas);
   -webkit-box-orient: vertical;
   overflow: hidden;
   line-height: 1.6;
-  margin-bottom: 0.7em;
 }
-.writers .writer:not(.writer--autor) .writer-bio p {
+/* os parágrafos viram um texto corrido, para o corte com "…" funcionar */
+.writer-bio p {
   display: inline;
   margin: 0;
 }
-.writers .writer:not(.writer--autor) .writer-bio p + p::before {
+.writer-bio p + p::before {
   content: ' ';
 }
+.art .writer-links,
 .writer-links {
+  flex: none;
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px 16px;
+  flex-wrap: nowrap;
+  gap: 16px;
   list-style: none;
-  margin: auto 0 0; /* redes sempre no pé do card, alinhadas entre os escritores */
-  padding: 12px 0 0;
+  margin: auto 0 0; /* sempre no pé do card */
+  padding: 10px 0 0;
   border-top: 1px solid var(--ln);
   font-family: 'Source Sans 3', system-ui, sans-serif;
   font-size: 15px;
+  line-height: 1.4;
+  min-width: 0;
 }
 .writer-links li {
   margin: 0;
+  min-width: 0;
+  flex: 0 1 auto;
 }
 .writer-links a {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 6px;
-  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.wr-txt {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* com 3 redes ou mais, só os ícones (o nome de cada rede aparece ao passar o mouse); com até 2, só em cards estreitos */
+.writer-links:has(li:nth-child(3)) .wr-txt {
+  display: none;
+}
+@container (max-width: 300px) {
+  .wr-txt {
+    display: none;
+  }
+  .writer-links {
+    gap: 14px;
+  }
+  .wr-ico {
+    width: 20px;
+    height: 20px;
+  }
 }
 .wr-ico {
   flex: none;
@@ -1268,77 +1302,55 @@ dialog [hidden] {
   color: var(--mut);
 }
 @media (max-width: 520px) {
-  /* no celular a foto continua ao lado do texto (antes ia para cima e o card ficava muito alto) */
-  .writer-photo,
-  .writer-photo img {
-    min-height: 0;
+  .writer {
+    --wr-linhas: 6; /* mesma altura do card; com a letra menor cabe uma linha a mais */
   }
   .writer-body {
-    padding: 14px 14px 16px;
+    padding: 14px 14px 12px;
   }
+  .art .writer-body h2,
   .writer-body h2 {
     font-size: 1.2rem;
   }
-  .writers .writer:not(.writer--autor) .writer-bio {
+  .writer-bio {
     font-size: 15px;
     line-height: 1.5;
   }
 }
 
-/* Card de quem escreveu, no fim do artigo: o mesmo da página Escritores, mais baixo (foto estreita, textos menores) */
+/* Card de quem escreveu, no fim do artigo: o mesmo, mais baixo (foto estreita, textos menores, 4 linhas) */
 .art .writer--autor {
+  --wr-h: 178px;
+  --wr-linhas: 4;
   margin: 28px 0 22px;
 }
 .writer--autor .writer-photo {
-  flex: 0 0 18%;
-  min-height: 0;
-}
-.writer--autor .writer-photo img {
-  min-height: 0;
+  flex: 0 0 clamp(84px, 18%, 140px);
 }
 .writer--autor .writer-photo span {
   font-size: 34px;
 }
 .writer--autor .writer-body {
-  padding: 12px 18px 12px;
+  padding: 12px 18px 10px;
 }
 .art .writer--autor .writer-body h2 {
   margin: 0 0 4px;
   font-size: 1.12rem;
-  border: 0;
-  padding: 0;
 }
-/* no máximo 4 linhas de apresentação, com reticências: quanto mais estreita a tela, menos texto aparece,
-   e o card fica sempre baixo (os parágrafos viram um texto corrido para o corte funcionar) */
-.writer--autor .writer-bio {
-  display: -webkit-box;
-  -webkit-line-clamp: 4;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  margin-bottom: 0.4em;
+.art .writer--autor .writer-bio {
   font-size: 15px;
   line-height: 1.5;
 }
-.writer--autor .writer-bio p {
-  display: inline;
-  margin: 0;
-}
-.writer--autor .writer-bio p + p::before {
-  content: ' ';
-}
 .art .writer--autor .writer-links {
-  margin-top: auto;
-  padding-top: 8px;
+  padding-top: 7px;
   font-size: 14px;
 }
 @media (max-width: 520px) {
-  .writer--autor {
-    flex-direction: row;
+  .art .writer--autor {
+    --wr-h: 178px;
   }
-  .writer--autor .writer-photo,
-  .writer--autor .writer-photo img {
-    flex: 0 0 84px;
-    aspect-ratio: auto;
+  .writer--autor .writer-body {
+    padding: 12px 12px 10px;
   }
 }
 

@@ -49,7 +49,7 @@ function writerCardHTML(w, autor = false) {
     const url = writerLinkUrl(n.k, (w.links || {})[n.k]);
     if (!url) return '';
     const ext = n.k !== 'email';
-    return `<li><a href="${e(url)}"${ext ? ' target="_blank" rel="noopener me"' : ''}><span class="wr-ico wr-ico--${n.k}" aria-hidden="true"></span>${e(writerLinkText(n.k, url))}</a></li>`;
+    return `<li><a href="${e(url)}" title="${e(writerLinkText(n.k, url))}"${ext ? ' target="_blank" rel="noopener me"' : ''}><span class="wr-ico wr-ico--${n.k}" aria-hidden="true"></span><span class="wr-txt">${e(writerLinkText(n.k, url))}</span></a></li>`;
   }).join('');
   const bio = String(w.bio || '')
     .trim()
@@ -70,7 +70,7 @@ function writerCardHTML(w, autor = false) {
 /** Lista de cards (ou aviso, se ninguém preencheu o perfil ainda). */
 function writersHTML(list) {
   return list && list.length
-    ? `<div class="writers">${list.map(writerCardHTML).join('')}</div>`
+    ? `<div class="writers">${list.map((w) => writerCardHTML(w)).join('')}</div>`
     : '<p class="writers-empty">Em breve, os escritores do blog aparecem aqui.</p>';
 }
 
