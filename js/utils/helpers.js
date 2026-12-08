@@ -159,7 +159,7 @@ const testeDisponivel = (t) => t.pronto && testesLiberados();
 /** Nome dos testes no site. Eles medem o modelo Big Five (Cinco Grandes Fatores). */
 const TESTES_NOME = 'Mapa da Personalidade';
 const TESTES = [
-  { slug: 'rapido', titulo: `${TESTES_NOME} · rápido`, resumo: '50 frases, cerca de 5 minutos. Os cinco grandes traços de personalidade.', pronto: true },
+  { slug: 'rapido', titulo: TESTES_NOME, resumo: '50 frases, cerca de 5 minutos. Os cinco grandes traços de personalidade.', pronto: true },
   { slug: 'completo', titulo: `${TESTES_NOME} · completo`, resumo: '120 frases, cerca de 15 a 20 minutos. Os cinco traços e as 30 facetas.', pronto: false },
 ];
 /** Caixa "Testes" da lateral. `prefixo`: '' no app; nas páginas geradas, o caminho até a raiz (os links vão para o app). */
@@ -168,7 +168,7 @@ function testesBoxHTML(prefixo = '') {
     'testes',
     'Testes',
     `<ul>${TESTES.map((t) =>
-      testeDisponivel(t) ? `<li><a href="${prefixo}#/testes/${t.slug}">${esc(t.titulo)}</a></li>` : `<li>${esc(t.titulo)}<span>em breve</span></li>`,
+      testeDisponivel(t) ? `<li><a href="${prefixo}#/testes/${t.slug}">${esc(t.titulo)}</a></li>` : `<li>${esc(t.titulo)}</li>`,
     ).join('')}<li><a href="${prefixo}#/testes">Sobre os testes</a></li></ul>`,
   );
 }
