@@ -48,7 +48,7 @@ function cardHTML(p, hero = false) {
    <article class="card"><a class="cover-link" href="${postUrl(p)}" tabindex="-1" aria-hidden="true">${coverHTML(p)}</a>
    <div class="cb"><h2><a href="${postUrl(p)}">${esc(p.title)}</a>${badgeHTML(p)}</h2>
    ${metaHTML(p, !hero, false)}<p>${esc(p.excerpt)}</p>
-   <div class="card-foot"><a class="more" href="${postUrl(p)}">Ler artigo</a>${viewsHTML(p)}</div></div></article>`;
+   <div class="card-foot">${viewsHTML(p)}<a class="more" href="${postUrl(p)}">Ler artigo</a></div></div></article>`;
 }
 
 /** Desenha a grade de cards (home, categoria e busca). `prefix` é o HTML mostrado acima (destaques). */

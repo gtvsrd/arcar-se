@@ -46,7 +46,7 @@
   border-radius: 4px;
 }
 a.cover-cat:hover {
-  text-decoration: underline;
+  opacity: 0.85;
 }
 .cover-cats {
   position: relative;
@@ -554,7 +554,7 @@ dialog [hidden] {
   margin-top: 8px;
 }
 
-/* Rodapé do card: "Ler artigo" à esquerda e, para o administrador, Editar/Excluir na extremidade direita */
+/* Rodapé do card: número de leituras à esquerda e "Ler artigo" na extremidade direita (sem sublinhado) */
 .card-foot {
   display: flex;
   flex-wrap: wrap;
@@ -565,8 +565,13 @@ dialog [hidden] {
   border-top: 1px solid var(--ln);
 }
 .card-foot .more {
+  margin-left: auto; /* fica à direita mesmo quando não há contagem de leituras (páginas geradas) */
   font-weight: 600;
   font-size: 15px;
+  text-decoration: none;
+}
+.card-foot .more:hover {
+  color: var(--ink);
 }
 .card-foot .views {
   font-size: 13.5px;
@@ -1367,4 +1372,44 @@ dialog [hidden] {
   .tl-fg {
     transition: none;
   }
+}
+
+/* Botão de voltar (topo das páginas de teste): seta + destino, com a mesma estética do botão de tema
+   (contorno fino, cantos redondos, fundo ao passar o mouse) */
+.btn-voltar {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 16px 0 12px;
+  font-weight: 600;
+  font-size: 15px;
+  border: 1.5px solid var(--mut);
+  border-radius: 999px;
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+.btn-voltar svg {
+  flex: none;
+  /* centraliza a seta na altura das maiúsculas do texto (o centro da caixa da fonte fica um pouco abaixo) */
+  transform: translateY(-0.055em);
+}
+.btn-voltar:hover {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  border-color: var(--ink);
+}
+.btn-voltar:focus-visible {
+  outline: 3px solid var(--ac);
+  outline-offset: 2px;
+}
+
+/* Links das caixas laterais (categorias, recentes, páginas, avisos e caixas livres): sem sublinhado */
+#side a {
+  text-decoration: none;
+}
+#side a:hover {
+  color: var(--ink);
 }

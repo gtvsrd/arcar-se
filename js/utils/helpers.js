@@ -115,6 +115,10 @@ const HIDDEN_PAGES = ['contato', 'avisos'];
  */
 const TITLE_MAX = 64;
 
+/** Botão de voltar (seta + nome do destino), com a mesma estética do botão de tema: contorno fino e cantos redondos. */
+const voltarHTML = (href, label) =>
+  `<a class="btn-voltar" href="${esc(href)}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>${esc(label)}</a>`;
+
 const NOTICE_DEFAULT = {
   title: 'Avisos',
   body: '**Boas-vindas ao Arcar.se!** O blog acaba de ser inaugurado.\n\nAqui você encontra textos de psicologia para se entender melhor e assumir a própria história, escritos para o público em geral, estudantes e profissionais. Leia, curta e compartilhe com quem possa gostar. Novos artigos chegam em breve.',
