@@ -102,6 +102,19 @@ function sideBoxesHTML(boxes = db.boxesOn ? db.boxes : null) {
 }
 
 /** Desenha a coluna lateral (com o botão do modo leitura acima das caixas). */
+/**
+ * Faixa de artigos no fundo do site (só na página inicial e nos artigos): todos os publicados, menos o que está aberto.
+ * O HTML e as setas ficam em faixa-views.js (o mesmo arquivo serve às páginas geradas).
+ */
+function renderFaixa(mostrar = true, excluirSlug = '') {
+  const el = $('#faixa');
+  if (!el) return;
+  const lista = db.posts.filter((p) => p.pub && p.slug !== excluirSlug).sort((a, b) => b.date.localeCompare(a.date));
+  el.hidden = !mostrar || !lista.length;
+  el.innerHTML = el.hidden ? '' : faixaHTML(lista, (p) => ({ href: postUrl(p), data: fmtShort(p.date), cats: catsOf(p), cor: colorOf(p.cat) }));
+  ligarFaixa(el);
+}
+
 function renderSide() {
   trocar('#side', SIDE_TOGGLE + sideBoxesHTML()); // a equipe usa a barra da equipe (Painel, Novo); a senha fica em Painel › Meu perfil
   $('#q').onkeydown = (e) => {

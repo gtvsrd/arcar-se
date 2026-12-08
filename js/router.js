@@ -17,6 +17,7 @@ function route() {
   document.documentElement.classList.toggle('lado-recolhido', editando);
   renderNav();
   renderSide();
+  renderFaixa(a === '' || a === 'post', a === 'post' ? (findPost(v) || {}).slug || v : ''); // faixa de artigos: página inicial e artigos
   window.scrollTo(0, 0);
   const guard = ['novo', 'editar', 'editarpagina', 'conta', 'painel'];
   if (guard.includes(a) && (a === 'editarpagina' ? !admin : !staff())) {

@@ -68,12 +68,15 @@ function cards(list, title, prefix = '') {
   initCarousel();
 }
 
-/** Página inicial: destaques (carrossel) no topo e os demais artigos na grade abaixo. */
+/** Quantos artigos a grade da página inicial mostra (os demais estão na faixa "Todos os artigos", no fim da página). */
+const HOME_MAX = 6;
+
+/** Página inicial: destaques (carrossel) no topo e os 6 artigos mais recentes na grade abaixo. */
 function home() {
   const all = visible();
   const feat = all.filter((p) => p.featured).slice(0, HERO_MAX);
   cards(
-    all.filter((p) => !feat.includes(p)),
+    all.slice(0, HOME_MAX), // os mais recentes, estejam ou não em destaque; o resto fica na faixa do fim da página
     'Últimos artigos',
     featuredHTML(feat),
   );
