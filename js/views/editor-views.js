@@ -182,16 +182,17 @@ function editor(kind, id, rasc) {
   // no lugar das caixas da lateral; os campos de lá pertencem ao mesmo formulário (form="f").
   $('#main').innerHTML = `<div class="art art--edit"><div class="ed-topo"><h1>${isPage ? 'Editar página' : id ? 'Editar artigo' : 'Novo artigo'}</h1><div class="acts">${salvarHTML('')}</div></div>${note}${noName}<div id="rascbox"></div>
   <form id="f">
-   <label for="t">Título</label>${
+   <label for="t" class="ed-rotulo">Título</label>${
+     // o campo do título imita o título do artigo (mesma letra, grande) e cresce para duas linhas se preciso
      isPage
-       ? '<input type="text" id="t" required value="' + esc(v.title) + '">'
+       ? '<textarea id="t" class="ed-titulo" rows="1" required>' + esc(v.title) + '</textarea>'
        : // limite = o que cabe em duas linhas no destaque (TITLE_MAX, helpers.js); a rodinha mostra o quanto já foi usado
-         `<div class="tl-wrap"><input type="text" id="t" required maxlength="${TITLE_MAX}" value="${esc(v.title)}" aria-describedby="slhint">
+         `<div class="tl-wrap"><textarea id="t" class="ed-titulo" rows="1" required maxlength="${TITLE_MAX}" aria-describedby="slhint">${esc(v.title)}</textarea>
         ${rodinhaHTML('tl')}</div>
        <div class="hint" id="tlhint" role="status" hidden>O título passa do limite: no destaque ele será cortado com reticências. Encurte para caber.</div>`
    }
    ${isPage ? '' : '<div class="hint" id="slhint" role="status"></div>'}
-   <label id="blabel">Conteúdo</label>
+   <label id="blabel" class="ed-rotulo">Conteúdo</label>
    <div class="rte-wrap" id="rte"></div>
    ${isPage ? '' : '<div class="rte-conta" id="rteconta" role="status"></div>'}
    <div class="hint">No começo da linha, digite "- " para lista, "1. " para lista numerada, "## " para título, "### " para subtítulo e "> " para citação.</div>
@@ -207,12 +208,7 @@ function editor(kind, id, rasc) {
           'Categorias',
           `<fieldset class="catpick" id="catpick"><legend class="sr">Categorias do artigo</legend>${
             categoryNames().length
-              ? `<div class="chips">${categoryNames()
-                  .map(
-                    (c) =>
-                      `<label class="chip"><input type="checkbox" name="cat" form="f" value="${esc(c)}"${picked.includes(c) ? ' checked' : ''}> ${esc(c)}</label>`,
-                  )
-                  .join('')}</div><div class="hint" id="cathint" role="status"></div>`
+              ? '<div class="cat-lista" id="catlista"></div>' // caixas de seleção, desenhadas logo abaixo (desenharCats)
               : `<div class="hint">Nenhuma categoria cadastrada.${admin ? ' Crie em <a href="#/painel/categorias">Painel › Categorias</a>.' : ' Peça ao administrador para criar.'}</div>`
           }</fieldset>`,
         ) +
@@ -324,23 +320,68 @@ function editor(kind, id, rasc) {
     }).observe($('#b'), { childList: true, subtree: true, characterData: true });
     contar();
   }
-  if (!isPage && $('#catpick .chips')) {
-    // categorias: até MAX_CATS; a primeira escolhida é a principal (mostrada em destaque na capa)
-    const boxes = [...document.querySelectorAll('#catpick input[name=cat]')];
-    const refresh = () => {
-      boxes.forEach((b) => (b.disabled = !b.checked && picked.length >= MAX_CATS));
-      $('#cathint').textContent = picked.length
-        ? `Principal: ${picked[0]}${picked.length > 1 ? ' · outras: ' + picked.slice(1).join(', ') : ''} (${picked.length} de ${MAX_CATS})`
-        : 'Escolha ao menos uma categoria.';
+  // título: uma linha que cresce conforme o texto; Enter não quebra a linha, leva ao texto do artigo
+  const tEl = $('#t');
+  const ajustarTitulo = () => {
+    tEl.style.height = 'auto';
+    tEl.style.height = tEl.scrollHeight + 2 + 'px';
+  };
+  tEl.addEventListener('input', () => {
+    if (/[\r\n]/.test(tEl.value)) tEl.value = tEl.value.replace(/\s*[\r\n]+\s*/g, ' '); // título colado com quebras de linha
+    ajustarTitulo();
+  });
+  tEl.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    rte.focus();
+  });
+  ajustarTitulo();
+  document.fonts && document.fonts.ready.then(() => tEl.isConnected && ajustarTitulo());
+  if (window.ResizeObserver) {
+    let larg = tEl.clientWidth;
+    new ResizeObserver(() => {
+      if (tEl.clientWidth === larg) return;
+      larg = tEl.clientWidth;
+      ajustarTitulo();
+    }).observe(tEl);
+  }
+  if (!isPage && $('#catlista')) {
+    // Categorias: caixas de seleção uma embaixo da outra, até MAX_CATS. A primeira é a principal (a que aparece em
+    // destaque na capa). Escolhida a primeira, aparece o "+"; ele dá lugar a outra caixa, com outro "+" embaixo, até a última.
+    const todas = categoryNames();
+    let vagas = picked.length ? [...picked] : ['']; // o que cada caixa mostra ('' = ainda sem escolha)
+    const desenharCats = () => {
+      picked = vagas.filter(Boolean);
+      const mais = vagas.length < MAX_CATS && !!vagas[0] && todas.length > vagas.length;
+      $('#catlista').innerHTML =
+        vagas
+          .map((val, i) => {
+            const livres = todas.filter((c) => c === val || !vagas.includes(c));
+            return `<div class="cat-linha">${i === 0 ? '<span class="cat-rotulo">Principal</span>' : ''}
+              <div class="cat-campo"><select data-cat="${i}" aria-label="${i === 0 ? 'Categoria principal' : 'Outra categoria'}">
+                <option value="">${i === 0 ? 'Escolha a categoria' : 'Escolha outra categoria'}</option>${livres.map((c) => `<option value="${esc(c)}"${c === val ? ' selected' : ''}>${esc(c)}</option>`).join('')}
+              </select>${i > 0 ? `<button type="button" class="cat-tirar" data-tirar="${i}" title="Tirar esta categoria" aria-label="Tirar esta categoria">×</button>` : ''}</div></div>`;
+          })
+          .join('') + (mais ? '<button type="button" class="cat-mais" id="catmais" title="Adicionar outra categoria" aria-label="Adicionar outra categoria">+</button>' : '');
     };
-    boxes.forEach(
-      (b) =>
-        (b.onchange = () => {
-          picked = b.checked ? [...picked, b.value] : picked.filter((c) => c !== b.value);
-          refresh();
-        }),
-    );
-    refresh();
+    $('#catlista').addEventListener('change', (e) => {
+      const i = e.target.dataset.cat;
+      if (i == null) return;
+      vagas[+i] = e.target.value;
+      if (!vagas[0] && vagas.some(Boolean)) vagas.splice(0, 1); // tirou a principal: a seguinte sobe para o lugar dela
+      desenharCats();
+      $(`#catlista select[data-cat="${Math.min(+i, vagas.length - 1)}"]`).focus();
+    });
+    $('#catlista').addEventListener('click', (e) => {
+      const tirar = e.target.closest('[data-tirar]');
+      if (e.target.closest('#catmais')) vagas.push('');
+      else if (tirar) vagas.splice(+tirar.dataset.tirar, 1);
+      else return;
+      desenharCats();
+      if (tirar) mudou();
+      else $(`#catlista select[data-cat="${vagas.length - 1}"]`).focus();
+    });
+    desenharCats();
   }
   if (admin && !isPage) {
     // limite de destaques: bloqueia a caixa se já houver o máximo em outros artigos

@@ -1884,3 +1884,80 @@ a.voltar:hover {
     height: 38px;
   }
 }
+
+/* Editor: rótulos "Título" e "Conteúdo" maiores, do mesmo tamanho */
+.ed-rotulo {
+  margin: 22px 0 8px;
+  font-size: 20px;
+  font-weight: 600;
+}
+/* campo do título com a cara do título do artigo (mesma letra dos títulos, grande); cresce para duas linhas */
+.ed-titulo {
+  display: block;
+  width: 100%;
+  padding: 14px 16px;
+  resize: none;
+  overflow: hidden;
+  font: 600 30px/1.25 'Fraunces', Georgia, serif;
+  letter-spacing: -0.01em;
+}
+.tl-wrap .ed-titulo {
+  padding-right: 74px;
+}
+@media (max-width: 820px) {
+  .ed-titulo {
+    font-size: 24px;
+    padding: 12px 14px;
+  }
+  .tl-wrap .ed-titulo {
+    padding-right: 66px;
+  }
+}
+/* Categorias: caixas de seleção uma embaixo da outra; "+" abre a próxima; "×" tira uma das extras */
+.cat-linha {
+  margin-bottom: 8px;
+}
+.cat-rotulo {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 13px;
+  color: var(--mut);
+}
+.cat-campo {
+  display: flex;
+  gap: 6px;
+}
+.cat-campo select {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+}
+.cat-tirar,
+.cat-mais {
+  flex: none;
+  border: 1px solid var(--ln);
+  border-radius: 4px;
+  background: var(--sf);
+  color: var(--mut);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.cat-tirar {
+  width: 38px;
+}
+.cat-mais {
+  display: block;
+  width: 100%;
+  height: 38px;
+  border-style: dashed;
+  color: var(--ac);
+}
+.cat-tirar:hover {
+  border-color: var(--err);
+  color: var(--err);
+}
+.cat-mais:hover {
+  border-color: var(--ac);
+  background: color-mix(in srgb, var(--ac) 8%, transparent);
+}
