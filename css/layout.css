@@ -491,3 +491,9 @@ footer {
     transition: none;
   }
 }
+
+/* Ao recarregar numa tela que não é a home: nada da home pronta aparece antes do app desenhar a tela certa (index.html, main.js) */
+html.rota-interna #main,
+html.rota-interna #side {
+  visibility: hidden;
+}

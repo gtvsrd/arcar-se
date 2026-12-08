@@ -11,7 +11,10 @@ window.addEventListener('hashchange', () => ready && route());
 
 /** Carrega artigos e páginas e mostra a tela da URL atual. */
 async function start() {
+  // ver index.html: a home pronta do build fica escondida até aqui, quando a tela certa (ou o esqueleto) já está no lugar
+  const mostrarTela = () => document.documentElement.classList.remove('rota-interna');
   if (!isConfigured()) {
+    mostrarTela();
     $('#main').innerHTML =
       '<div class="box"><h3>Configure o Supabase</h3><p>Preencha <code>js/config.js</code> com a URL e a chave do seu projeto. Veja o README.</p></div>';
     return;
@@ -22,6 +25,7 @@ async function start() {
   const onHome = !location.hash || location.hash === '#/';
   prepararTela();
   if (!onHome || !$('#main').children.length) $('#main').innerHTML = esqueletoHTML();
+  mostrarTela();
   try {
     // papel do usuário e dados ao mesmo tempo (antes era um depois do outro: uma ida ao servidor a mais)
     await Promise.all([checkRole(), loadAll(), loadManifest()]);
