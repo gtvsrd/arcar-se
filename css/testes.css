@@ -6,7 +6,8 @@
   margin-top: -0.2em;
 }
 .testes-volta {
-  margin: 0 0 10px;
+  /* sobe o botão para perto da borda de cima do card (metade do espaço interno) */
+  margin: calc(var(--pad) * -0.5) 0 12px;
   font-size: 15px;
 }
 .testes .body ul {
