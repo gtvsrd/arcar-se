@@ -372,12 +372,6 @@ function createRichEditor(mount, body, labelId) {
   }
   upgradeFigures();
 
-  /** Avisa e devolve false quando o artigo já tem a sua imagem (o limite é uma por artigo). */
-  const canAddImage = () => {
-    if (!root.querySelector('img')) return true;
-    toast('O artigo pode ter só uma imagem no texto. Para trocar, selecione a atual e use Editar.');
-    return false;
-  };
 
   /** Mostra a barra de botões embaixo da figura selecionada e as alças sobre ela (redimensionar ou cortar). */
   const placeImgBar = () => {
@@ -605,7 +599,6 @@ function createRichEditor(mount, body, labelId) {
   }
   /** Insere a figura onde está o cursor, numa linha só dela (o parágrafo é dividido se preciso). */
   function insertFigure(d) {
-    if (!canAddImage()) return;
     restore();
     const s = getSelection();
     const mark = document.createElement('span');
@@ -872,7 +865,6 @@ function createRichEditor(mount, body, labelId) {
     if (src) q('#ri-prev').src = src;
   };
   function openImageDialog() {
-    if (!selectedImg && !canAddImage()) return;
     editingImg = selectedImg ? selectedImg.querySelector('img') : null;
     const src = editingImg ? editingImg.getAttribute('src') : '';
     q('#ri-title').textContent = editingImg ? 'Editar imagem' : 'Inserir imagem';
@@ -941,15 +933,28 @@ function createRichEditor(mount, body, labelId) {
     restore();
   };
 
-  /** Insere a imagem colada ou arrastada (só uma: o limite é de uma imagem por artigo). */
+  /** Insere as imagens coladas ou arrastadas, uma embaixo da outra, na ordem em que vieram. */
   async function insertFiles(files) {
-    if (!canAddImage()) return;
-    if (files.length > 1) toast('Só a primeira imagem entrou: o artigo pode ter uma imagem no texto.');
-    try {
-      insertFigure({ src: await prepareFile(files[0]), alt: '', w: FIG_MAX, c: null, r: null, cap: '' });
-    } catch (e) {
-      toast('Não foi possível ler essa imagem');
+    let falhou = 0;
+    for (const file of files) {
+      try {
+        const src = await prepareFile(file);
+        if (selectedImg && selectedImg.nextElementSibling) {
+          // a anterior acabou de entrar (e ficou selecionada): a próxima vai logo depois dela
+          const r = document.createRange();
+          r.setStart(selectedImg.nextElementSibling, 0);
+          r.collapse(true);
+          const s = getSelection();
+          s.removeAllRanges();
+          s.addRange(r);
+          lastRange = frozenRange = r;
+        }
+        insertFigure({ src, alt: '', w: FIG_MAX, c: null, r: null, cap: '' });
+      } catch (e) {
+        falhou++;
+      }
     }
+    if (falhou) toast(falhou === 1 ? 'Não foi possível ler uma das imagens' : `Não foi possível ler ${falhou} imagens`);
   }
 
   /**
@@ -1174,9 +1179,9 @@ function createRichEditor(mount, body, labelId) {
     const html = cd.getData('text/html');
     const doc = html ? new DOMParser().parseFromString(html, 'text/html') : null;
     if (doc && doc.images.length) {
-      // imagens que vêm junto com texto colado ficam de fora: a imagem do artigo entra pelo botão (uma por artigo)
+      // imagens que vêm junto com texto colado ficam de fora (são de outros sites): as do artigo entram pelo botão de imagem
       [...doc.images].forEach((im) => im.remove());
-      toast('As imagens do texto colado ficaram de fora. Use o botão de imagem (uma por artigo).');
+      toast('As imagens do texto colado ficaram de fora. Para incluir, use o botão de imagem.');
     }
     const text = doc ? htmlToMd(doc.body) : '';
     if (text) {
@@ -1258,8 +1263,6 @@ function createRichEditor(mount, body, labelId) {
     /** Envia as imagens novas e devolve o Markdown final. Os endereços enviados entram em `uploaded`, para desfazer se o salvamento falhar. */
     async getBody(uploaded) {
       if (crop) applyCrop(false);
-      if (root.querySelectorAll('img').length > 1)
-        throw new Error('o artigo pode ter só uma imagem no texto. Remova as outras antes de salvar.');
       const sent = new Map();
       for (const im of root.querySelectorAll('img')) {
         const src = im.getAttribute('src');
