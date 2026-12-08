@@ -120,7 +120,7 @@ function post(key) {
       `<article class="art">${coverHTML(p, true)}${metaHTML(p).replace('</div>', badgeHTML(p) + '</div>')}
    <h1>${esc(p.title)}</h1><div class="body">${hyphenateJustified(md(p.body))}</div>
    ${p.pub ? postActionsHTML({ id: p.id, slug: p.slug, url: shareUrl(p), title: p.title }) : ''}
-   <p class="volta-pe">${voltarHTML('#/', 'Voltar aos artigos')}</p></article>`,
+   <p><a href="#/">← Voltar aos artigos</a></p></article>`,
   );
   initEditBar(document.querySelector('#main .editbar'), p, {
     onChange: () => post(key),
