@@ -118,9 +118,8 @@ const TITLE_MAX = 64;
 /** Limite da apresentação do escritor (página Escritores): o tamanho do texto da Caliope (247), arredondado. */
 const BIO_MAX = 250;
 
-/** Botão de voltar (seta + nome do destino), com a mesma estética do botão de tema: contorno fino e cantos redondos. */
-const voltarHTML = (href, label) =>
-  `<a class="btn-voltar" href="${esc(href)}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>${esc(label)}</a>`;
+/** Link de voltar ("← Testes", "← Voltar aos artigos"…): sem sublinhado, estilo em css/components.css (.voltar). */
+const voltarHTML = (href, label) => `<a class="voltar" href="${esc(href)}">← ${esc(label)}</a>`;
 
 const NOTICE_DEFAULT = {
   title: 'Avisos',

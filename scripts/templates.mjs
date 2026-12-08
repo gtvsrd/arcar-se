@@ -262,7 +262,7 @@ export function postPage(p, site) {
    <h1>${esc(p.title)}</h1><div class="body">${site.helpers.hyphenateJustified(md(p.body))}</div>
    ${site.postActions({ id: p.id, slug: p.slug, url, title: p.title })}
    ${autorCard(p, site)}
-   <p><a href="${root}">← Voltar aos artigos</a></p></article>`;
+   <p><a class="voltar" href="${root}">← Voltar aos artigos</a></p></article>`;
   return pageShell({
     site,
     root,
@@ -340,7 +340,7 @@ export function notFoundPage(site) {
     site,
     noindex: true,
   });
-  const main = `<div class="box"><h1>Página não encontrada</h1><p>O endereço que você abriu não existe ou o artigo foi removido.</p><p><a href="${root}">← Voltar aos artigos</a></p></div>`;
+  const main = `<div class="box"><h1>Página não encontrada</h1><p>O endereço que você abriu não existe ou o artigo foi removido.</p><p><a class="voltar" href="${root}">← Voltar aos artigos</a></p></div>`;
   return pageShell({ site, root, title: `Página não encontrada — ${site.config.siteName}`, head, main });
 }
 
