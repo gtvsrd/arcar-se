@@ -358,9 +358,9 @@ function editor(kind, id, rasc) {
           .map((val, i) => {
             const livres = todas.filter((c) => c === val || !vagas.includes(c));
             return `<div class="cat-linha">${i === 0 ? '<span class="cat-rotulo">Principal</span>' : ''}
-              <div class="cat-campo"><select data-cat="${i}" aria-label="${i === 0 ? 'Categoria principal' : 'Outra categoria'}">
+              <div class="cat-campo"><span class="cat-sel"><select data-cat="${i}" aria-label="${i === 0 ? 'Categoria principal' : 'Outra categoria'}">
                 <option value="">${i === 0 ? 'Escolha a categoria' : 'Escolha outra categoria'}</option>${livres.map((c) => `<option value="${esc(c)}"${c === val ? ' selected' : ''}>${esc(c)}</option>`).join('')}
-              </select>${i > 0 ? `<button type="button" class="cat-tirar" data-tirar="${i}" title="Tirar esta categoria" aria-label="Tirar esta categoria">×</button>` : ''}</div></div>`;
+              </select></span>${i > 0 ? `<button type="button" class="cat-tirar" data-tirar="${i}" title="Tirar esta categoria" aria-label="Tirar esta categoria">×</button>` : ''}</div></div>`;
           })
           .join('') + (mais ? '<button type="button" class="cat-mais" id="catmais" title="Adicionar outra categoria" aria-label="Adicionar outra categoria">+</button>' : '');
     };

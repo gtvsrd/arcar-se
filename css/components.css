@@ -1927,10 +1927,36 @@ a.voltar:hover {
   display: flex;
   gap: 6px;
 }
-.cat-campo select {
+/* a setinha do navegador dá lugar a uma maior, afastada da borda direita */
+.cat-sel {
+  position: relative;
   flex: 1;
   min-width: 0;
+}
+.cat-sel select {
+  width: 100%;
+  padding: 10px 44px 10px 12px;
   font-size: 15px;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+.cat-sel::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 18px;
+  width: 9px;
+  height: 9px;
+  margin-top: -7px;
+  border-right: 2px solid var(--mut);
+  border-bottom: 2px solid var(--mut);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.cat-sel:hover::after,
+.cat-sel:focus-within::after {
+  border-color: var(--ac);
 }
 .cat-tirar,
 .cat-mais {
