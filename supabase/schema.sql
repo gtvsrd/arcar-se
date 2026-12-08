@@ -301,5 +301,32 @@ create policy "capas: equipe altera" on storage.objects for update
 create policy "capas: equipe apaga" on storage.objects for delete
   using (bucket_id = 'covers' and (public.is_admin() or (public.is_creator() and owner_id = auth.uid()::text)));
 
+-- ---------- Data de publicação (mesmo conteúdo de data-de-publicacao.sql) ----------
+-- a data do artigo é a do dia em que ele foi publicado pela primeira vez
+-- quando o artigo foi publicado pela primeira vez (vazio enquanto for rascunho)
+alter table public.posts add column if not exists first_pub timestamptz;
+
+-- remove o gatilho antes de preencher a coluna, para ele não mexer na data dos artigos que já estão no ar
+drop trigger if exists posts_pubdate on public.posts;
+update public.posts set first_pub = date where pub and first_pub is null;
+
+create or replace function public.post_pub_date() returns trigger language plpgsql as $$
+begin
+  if tg_op = 'INSERT' then
+    new.first_pub := case when new.pub then now() else null end; -- criado já publicado: a data é a de agora
+  else
+    new.first_pub := old.first_pub; -- ninguém altera esta coluna pelo site
+    if new.pub and old.first_pub is null then
+      new.first_pub := now();
+      new.date := now(); -- primeira publicação: a data do artigo vira a deste momento
+    end if;
+  end if;
+  return new;
+end
+$$;
+-- o nome faz este gatilho rodar depois do posts_guard (que impede criadores de publicar)
+create trigger posts_pubdate before insert or update on public.posts
+  for each row execute function public.post_pub_date();
+
 -- DEPOIS de criar seu usuário em Authentication > Users, torne-o administrador (troque o e-mail):
 -- insert into public.admins (user_id) select id from auth.users where email = 'seu@email.com';
