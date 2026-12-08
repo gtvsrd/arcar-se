@@ -195,8 +195,6 @@ function editor(kind, id, rasc) {
    <label id="blabel" class="ed-rotulo">Conteúdo</label>
    <div class="rte-wrap" id="rte"></div>
    ${isPage ? '' : '<div class="rte-conta" id="rteconta" role="status"></div>'}
-   <div class="hint">No começo da linha, digite "- " para lista, "1. " para lista numerada, "## " para título, "### " para subtítulo e "> " para citação.</div>
-   <div class="hint">Tab insere uma tabulação (Shift+Tab remove); numa lista, cria um subitem. Para sair do texto só pelo teclado, aperte Esc e depois Tab.</div>
   </form></div>`;
   const caixa = (cls, titulo, dentro) => `<section class="box ed-box ${cls}"><h3>${titulo}</h3>${dentro}</section>`;
   // Publicação fica por último (o botão de salvar no fim, como antes) e acompanha a rolagem no computador
@@ -232,6 +230,21 @@ function editor(kind, id, rasc) {
         // prévia do card (fechada até a pessoa abrir): o mesmo card da página inicial, com o que está no formulário agora
         '<details class="box ed-box ed-previa" id="edprevia"><summary>Prévia do card</summary><div class="previa-card" id="previacard" inert></div></details>'
   }${caixa(
+    'ed-avisos',
+    'Avisos',
+    // dicas de uso do editor (antes ficavam embaixo do texto)
+    `<p>No começo da linha, digite:</p>
+     <ul class="ed-dicas">
+       <li><kbd>-</kbd> e espaço: lista</li>
+       <li><kbd>1.</kbd> e espaço: lista numerada</li>
+       <li><kbd>##</kbd> e espaço: título</li>
+       <li><kbd>###</kbd> e espaço: subtítulo</li>
+       <li><kbd>&gt;</kbd> e espaço: citação</li>
+       <li><kbd>---</kbd> linha divisória</li>
+     </ul>
+     <p><kbd>Tab</kbd> insere uma tabulação e <kbd>Shift</kbd>+<kbd>Tab</kbd> remove. Numa lista, <kbd>Tab</kbd> cria um subitem.</p>
+     <p>Para sair do texto só pelo teclado, aperte <kbd>Esc</kbd> e depois <kbd>Tab</kbd>.</p>`,
+  )}${caixa(
     'ed-pub',
     'Publicação',
     `${
