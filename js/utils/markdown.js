@@ -6,7 +6,8 @@
  * imagem do artigo num bloco só dela, com tamanho, corte e legenda: ![descrição](endereço){w=60 c=10,5,80,90 r=66.67}
  * e a legenda na linha de baixo (w = largura em % da coluna; c = corte x,y,largura,altura em % da imagem original;
  * r = altura/largura da imagem original em %),
- * "---" num bloco só dele (linha divisória),
+ * "---" num bloco só dele (linha divisória), "{video} endereço-do-YouTube" num bloco só dele (vídeo),
+ * subitens de lista (dois espaços a mais no começo da linha descem um nível),
  * e "{centro} ", "{direita} " ou "{justificado} " no começo do bloco (alinhamento), e "{referencia} " (parágrafo no
  * formato das referências bibliográficas: letra menor, alinhado à esquerda, espaço simples). A barra invertida mantém um símbolo literal: \*
  */
@@ -106,6 +107,56 @@ function figureHTML({ src, alt = '', w = FIG_MAX, c = null, r = null, cap = '' }
   );
 }
 
+/** Dados de um endereço de vídeo do YouTube (youtu.be/…, youtube.com/watch?v=…, /shorts/…, /live/…, /embed/…): { id, start } ou null. */
+function videoInfo(u) {
+  u = String(u).replace(/&amp;/g, '&');
+  const m = u.match(
+    /^https?:\/\/(?:www\.|m\.)?(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#\s]*&)?v=|embed\/|shorts\/|live\/))([\w-]{11})(?:[?&#]\S*)?$/i,
+  );
+  if (!m) return null;
+  const t = u.match(/[?&](?:t|start)=(\d+)/);
+  return { id: m[1], start: t ? +t[1] : 0 };
+}
+
+/** Vídeo do YouTube no artigo: ocupa a largura do texto, em 16:9, pelo endereço sem cookies do YouTube. */
+const videoHTML = ({ id, start }) =>
+  `<div class="video" data-video="${id}"${start ? ` data-start="${start}"` : ''}><iframe src="https://www.youtube-nocookie.com/embed/${id}${start ? '?start=' + start : ''}" title="Vídeo do YouTube" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
+
+/**
+ * Lista (com subitens): cada linha é "- item" ou "1. item"; dois espaços a mais no começo descem um nível.
+ * Devolve o HTML, ou '' se as linhas não formam uma lista (itens do mesmo nível com marcadores diferentes, por exemplo).
+ */
+function mdList(ls, st) {
+  const itens = ls.map((l) => l.match(/^( *)(- |\d+\. )(.*)$/));
+  if (itens.some((m) => !m) || itens[0][1]) return '';
+  let i = 0,
+    ok = true;
+  const nivel = (n, attr) => {
+    const tag = itens[i][2] === '- ' ? 'ul' : 'ol';
+    let h = `<${tag}${attr}>`;
+    while (i < itens.length) {
+      const m = itens[i],
+        d = Math.floor(m[1].length / 2);
+      if (d < n) break;
+      if (d > n) {
+        ok = false; // subitem sem item acima dele
+        break;
+      }
+      if ((m[2] === '- ' ? 'ul' : 'ol') !== tag) {
+        ok = false;
+        break;
+      }
+      h += '<li>' + mdInline(m[3]);
+      i++;
+      if (i < itens.length && Math.floor(itens[i][1].length / 2) === n + 1) h += nivel(n + 1, '');
+      h += '</li>';
+    }
+    return h + `</${tag}>`;
+  };
+  const html = nivel(0, st);
+  return ok && i === itens.length ? html : '';
+}
+
 /** Converte o Markdown do artigo em HTML escapado. */
 function md(t) {
   return esc(t)
@@ -121,13 +172,13 @@ function md(t) {
       const fg = b.match(/^!\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)(?:\{([^}]*)\})?(?:\n([\s\S]*))?$/);
       if (fg) return figureHTML({ src: fg[2], alt: fg[1], ...figAttrs(fg[3]), cap: (fg[4] || '').replace(/\n+/g, ' ').trim() });
       if (b === '---') return '<hr>'; // linha divisória
+      const vd = b.match(/^\{video\} +(\S+)$/);
+      if (vd && videoInfo(vd[1])) return videoHTML(videoInfo(vd[1]));
       if (b.startsWith('## ')) return `<h2${st}>` + mdInline(b.slice(3)) + '</h2>';
       if (b.startsWith('### ')) return `<h3${st}>` + mdInline(b.slice(4)) + '</h3>';
       const ls = b.split('\n');
-      if (ls.every((l) => l.startsWith('- ')))
-        return `<ul${st}>` + ls.map((l) => '<li>' + mdInline(l.slice(2)) + '</li>').join('') + '</ul>';
-      if (ls.every((l) => /^\d+\. /.test(l)))
-        return `<ol${st}>` + ls.map((l) => '<li>' + mdInline(l.replace(/^\d+\. /, '')) + '</li>').join('') + '</ol>';
+      const lista = mdList(ls, st);
+      if (lista) return lista;
       if (ls.every((l) => l.startsWith('&gt; ')))
         return `<blockquote${st}>` + ls.map((l) => mdInline(l.slice(5))).join('<br>') + '</blockquote>';
       return `<p${st}>` + mdInline(b).replace(/\n/g, '<br>') + '</p>';
@@ -156,7 +207,8 @@ function plainText(t) {
     .replace(/\[([^\]]+)\]\([^)\s]*\)/g, '$1')
     .replace(/^\{(centro|direita|justificado|referencia)\} */gm, '')
     .replace(/^---$/gm, '')
-    .replace(/^(#{2,3} |- |> |\d+\. )/gm, '')
+    .replace(/^\{video\} .*$/gm, '')
+    .replace(/^(#{2,3} |> | *- | *\d+\. )/gm, '')
     .replace(/\\([\\*\[\]~+#\-.{>])|\*+|\+\+|~~/g, (_, c) => c || '')
     .replace(/\s+/g, ' ')
     .trim();

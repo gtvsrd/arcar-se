@@ -1701,14 +1701,18 @@ a.voltar:hover {
 @media (min-width: 821px) {
   /* barra de formatação numa linha só, na largura da coluna do artigo */
   .art--edit .rte-tools {
-    gap: 4px;
+    gap: 3px;
+    padding: 6px;
+  }
+  .art--edit .rte-group {
+    gap: 1px;
   }
   .art--edit .rte-tools select {
     padding: 4px 4px;
     font-size: 14px;
   }
   .art--edit .rte-btn {
-    width: 31px;
+    width: 30px;
   }
   /* Publicação (com o botão de salvar) acompanha a rolagem: depois que as outras caixas sobem, ela fica presa no topo */
   .editando #side .ed-painel {
@@ -1759,4 +1763,82 @@ a.voltar:hover {
   border: 0;
   border-top: 1px solid var(--mut);
   opacity: 0.6;
+}
+
+/* Vídeo do YouTube no artigo ("{video} endereço"): largura do texto, em 16:9 */
+.body .video {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  margin: 1.8em 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #111;
+}
+.body .video iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+/* no editor: a capa do vídeo, com o símbolo de tocar e o botão de remover */
+.rte-video {
+  cursor: default;
+  user-select: none;
+}
+.video-thumb {
+  position: absolute;
+  inset: 0;
+  background: #111 center / cover no-repeat;
+}
+.video-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 64px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.7);
+}
+.video-play::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-40%, -50%);
+  border: 10px solid transparent;
+  border-left: 16px solid #fff;
+  border-right: 0;
+}
+.video-rm {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.7);
+  color: #fff;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.video-rm:hover {
+  background: var(--err);
+}
+/* subitens de lista */
+.body li > ul,
+.body li > ol,
+.body ul > ul,
+.body ul > ol,
+.body ol > ul,
+.body ol > ol {
+  margin: 0.3em 0 0.3em;
+}
+
+/* Editor: parágrafo vazio (o que sobra depois de uma imagem, vídeo ou linha) mantém a altura de uma linha, para dar para clicar nele */
+.rte > p:empty {
+  min-height: 1.7em;
 }
