@@ -1549,3 +1549,38 @@ a.voltar:hover {
 .writer.aberto .writer-links {
   max-height: none;
 }
+
+/* Editor: aviso de rascunho guardado neste navegador (Restaurar / Descartar) e linha de situação do rascunho automático */
+.box.notice.rasc-aviso {
+  margin-bottom: 18px;
+  border: 1px solid var(--warm); /* borda fina na caixa toda, sem a barra grossa dos outros avisos */
+}
+.rasc-aviso p {
+  margin: 0 0 10px;
+}
+.rasc-st {
+  min-height: 1.4em;
+  margin-top: 14px;
+}
+#sairdlg {
+  width: min(440px, calc(100vw - 32px));
+}
+#sairdlg h2 {
+  margin-top: 0;
+}
+#sairdlg .acts {
+  margin-top: 18px;
+  flex-wrap: nowrap;
+}
+#sairdlg .btn {
+  white-space: nowrap;
+}
+@media (max-width: 440px) {
+  #sairdlg {
+    padding: 20px 16px;
+  }
+  #sairdlg .btn {
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+}

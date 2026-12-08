@@ -5,8 +5,108 @@
 /** Máximo de categorias por artigo. */
 const MAX_CATS = 3;
 
-/** Formulário de criação/edição de artigo ou página. */
-function editor(kind, id) {
+/* ---------- Rascunho automático e aviso ao sair ----------
+ * Enquanto se escreve, o formulário é guardado neste navegador (localStorage) a cada pausa de 1,5 s. Se a aba fechar,
+ * a internet cair ou o salvamento falhar, ao abrir o editor de novo aparece o aviso para Restaurar ou Descartar.
+ * O rascunho é de quem está logado e some quando o artigo é salvo. Imagens novas (ainda não enviadas) não entram nele.
+ * Sair do editor com alterações não salvas pede confirmação (dentro do site, pela janela abaixo; ao fechar ou
+ * recarregar a aba, pelo aviso do próprio navegador).
+ */
+const rascunhoChave = (qual) => `arcar:rascunho:${(me && me.id) || 'anon'}:${qual}`;
+function rascunhoLer(k) {
+  try {
+    const d = JSON.parse(localStorage.getItem(k) || 'null');
+    return d && typeof d.body === 'string' ? d : null;
+  } catch (e) {
+    return null;
+  }
+}
+function rascunhoGravar(k, d) {
+  try {
+    localStorage.setItem(k, JSON.stringify(d));
+    return true;
+  } catch (e) {
+    return false; // sem espaço ou navegação privada: segue sem o rascunho
+  }
+}
+function rascunhoApagar(k) {
+  try {
+    localStorage.removeItem(k);
+  } catch (e) {}
+}
+
+/** Editor aberto: { hash, form, sujo(), guardar(), descartar() }. Nulo fora do editor ou depois de salvar. */
+let editorGuard = null;
+const editorAberto = () => !!editorGuard && editorGuard.form.isConnected;
+
+/** Pergunta se a pessoa quer mesmo sair do editor; só vai para `destino` (#/...) se ela confirmar. */
+function perguntarSaida(destino) {
+  const g = editorGuard;
+  let dlg = $('#sairdlg');
+  if (!dlg) {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `<dialog id="sairdlg" aria-labelledby="sairtit"><h2 id="sairtit">Sair sem salvar?</h2>
+        <p class="hint">As alterações ainda não foram salvas. Se você sair agora, elas serão perdidas.</p>
+        <div class="acts"><button class="btn alt" type="button" id="sairnao">Continuar editando</button><button class="btn del acts-dir" type="button" id="sairsim">Sair sem salvar</button></div>
+      </dialog>`,
+    );
+    dlg = $('#sairdlg');
+  }
+  $('#sairnao').onclick = () => dlg.close();
+  $('#sairsim').onclick = () => {
+    dlg.close();
+    g.descartar();
+    editorGuard = null;
+    location.hash = destino;
+  };
+  if (!dlg.open) dlg.showModal();
+}
+
+/**
+ * Chamado a cada troca de tela. Devolve true se pode trocar. Com alterações não salvas (botão Voltar do navegador,
+ * por exemplo), volta o endereço para o do editor (a tela não é redesenhada, nada se perde) e pergunta.
+ */
+function sairDoEditor() {
+  if (!editorAberto()) {
+    editorGuard = null;
+    return true;
+  }
+  const g = editorGuard;
+  if (location.hash === g.hash) return false; // continua no editor: não redesenha (apagaria o que foi escrito)
+  if (!g.sujo()) {
+    editorGuard = null;
+    return true;
+  }
+  const destino = location.hash || '#/';
+  history.replaceState(null, '', g.hash);
+  perguntarSaida(destino);
+  return false;
+}
+// links do próprio site (menu, Cancelar, logo…): pergunta antes de o endereço mudar
+document.addEventListener(
+  'click',
+  (e) => {
+    if (!editorAberto() || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest && e.target.closest('a[href]');
+    const href = a && a.getAttribute('href');
+    if (!href || href[0] !== '#' || href === editorGuard.hash || a.target === '_blank' || a.closest('#b') || !editorGuard.sujo()) return;
+    e.preventDefault();
+    perguntarSaida(href);
+  },
+  true,
+);
+// fechar ou recarregar a aba com alterações não salvas: o navegador pergunta; e o rascunho é guardado na hora
+addEventListener('beforeunload', (e) => {
+  if (!editorAberto() || !editorGuard.sujo()) return;
+  editorGuard.guardar();
+  e.preventDefault();
+  e.returnValue = '';
+});
+document.addEventListener('visibilitychange', () => document.hidden && editorAberto() && editorGuard.guardar());
+
+/** Formulário de criação/edição de artigo ou página. `rasc`: rascunho guardado neste navegador, ao restaurar. */
+function editor(kind, id, rasc) {
   const isPage = kind === 'page';
   const pid = !isPage && id ? (findPost(id) || {}).id : id; // id real no banco (a rota pode trazer o slug)
   const it = isPage
@@ -25,18 +125,22 @@ function editor(kind, id) {
       : !isPage && admin && it.submitted && !it.pub
         ? `<div class="box notice">Enviado para revisão${authorOf(it) ? ' por <b>' + esc(authorOf(it).display_name) + '</b>' : ''}. Para publicar, marque <b>Publicado</b> abaixo.</div>`
         : '';
-  let picked = isPage ? [] : catsOf(it).filter(Boolean); // categorias escolhidas, na ordem (a primeira é a principal)
+  // valores mostrados no formulário: os do banco ou, ao restaurar, os do rascunho (`it` continua sendo o que está no banco)
+  const v = rasc
+    ? { title: rasc.t, excerpt: rasc.e || '', body: rasc.body, img: rasc.img || '', pub: rasc.pub, featured: rasc.feat, cats: (rasc.cats || []).filter((c) => categoryNames().includes(c)) }
+    : { title: it.title, excerpt: it.excerpt, body: it.body, img: it.img || '', pub: it.pub, featured: it.featured, cats: isPage ? [] : catsOf(it).filter(Boolean) };
+  let picked = v.cats; // categorias escolhidas, na ordem (a primeira é a principal)
   const noName =
     creator && !(me && db.profiles[me.id] && db.profiles[me.id].display_name)
       ? '<div class="hint">Defina seu nome de exibição em <a href="#/painel/perfil">Painel › Perfil</a> para ele aparecer neste artigo.</div>'
       : '';
-  $('#main').innerHTML = `<div class="art art--edit"><h1>${isPage ? 'Editar página' : id ? 'Editar artigo' : 'Novo artigo'}</h1>${note}${noName}
+  $('#main').innerHTML = `<div class="art art--edit"><h1>${isPage ? 'Editar página' : id ? 'Editar artigo' : 'Novo artigo'}</h1>${note}${noName}<div id="rascbox"></div>
   <form id="f">
    <label for="t">Título</label>${
      isPage
-       ? '<input type="text" id="t" required value="' + esc(it.title) + '">'
+       ? '<input type="text" id="t" required value="' + esc(v.title) + '">'
        : // limite = o que cabe em duas linhas no destaque (TITLE_MAX, helpers.js); a rodinha mostra o quanto já foi usado
-         `<div class="tl-wrap"><input type="text" id="t" required maxlength="${TITLE_MAX}" value="${esc(it.title)}" aria-describedby="slhint">
+         `<div class="tl-wrap"><input type="text" id="t" required maxlength="${TITLE_MAX}" value="${esc(v.title)}" aria-describedby="slhint">
         <span class="tl" id="tl" role="img"><span class="tl-num" id="tlnum"></span><svg viewBox="0 0 28 28" aria-hidden="true"><circle class="tl-bg" cx="14" cy="14" r="11"/><circle class="tl-fg" id="tlfg" cx="14" cy="14" r="11"/></svg></span></div>
        <div class="hint" id="tlhint" role="status" hidden>O título passa do limite: no destaque ele será cortado com reticências. Encurte para caber.</div>`
    }
@@ -54,12 +158,12 @@ function editor(kind, id) {
                  .join('')}</div><div class="hint" id="cathint" role="status"></div>`
              : `<div class="hint">Nenhuma categoria cadastrada.${admin ? ' Crie em <a href="#/painel/categorias">Painel › Categorias</a>.' : ' Peça ao administrador para criar.'}</div>`
          }</fieldset>
-   <label for="e">Resumo (aparece no card)</label><input type="text" id="e" maxlength="160" value="${esc(it.excerpt)}">
+   <label for="e">Resumo (aparece no card)</label><input type="text" id="e" maxlength="160" value="${esc(v.excerpt)}">
    <label for="imgfile">Imagem de capa (opcional)</label>
    <div class="img-field">
      <div class="img-row"><input type="file" id="imgfile" accept="image/*"><button type="button" class="btn sm del" id="imgrm" hidden>Remover imagem</button></div>
      <label for="imgurl" class="sub">ou cole o endereço (URL) da imagem</label>
-     <input type="text" id="imgurl" placeholder="https://exemplo.com/foto.jpg" value="${esc(/^https?:/.test(it.img || '') ? it.img : '')}">
+     <input type="text" id="imgurl" placeholder="https://exemplo.com/foto.jpg" value="${esc(/^https?:/.test(v.img) ? v.img : '')}">
      <img class="img-prev" id="imgprev" alt="Prévia da imagem de capa" hidden>
      <div class="hint">Aparece no topo do card e do artigo. Imagens enviadas são reduzidas automaticamente.</div>
    </div>`
@@ -71,12 +175,13 @@ function editor(kind, id) {
      isPage
        ? ''
        : admin
-         ? `<label><input type="checkbox" id="pub" ${it.pub ? 'checked' : ''}> Publicado (desmarque para salvar como rascunho)</label>
-   <label><input type="checkbox" id="feat" ${it.featured ? 'checked' : ''}> Destacar na página inicial (máximo de ${HERO_MAX})</label><div class="hint" id="feathint"></div>`
+         ? `<label><input type="checkbox" id="pub" ${v.pub ? 'checked' : ''}> Publicado (desmarque para salvar como rascunho)</label>
+   <label><input type="checkbox" id="feat" ${v.featured ? 'checked' : ''}> Destacar na página inicial (máximo de ${HERO_MAX})</label><div class="hint" id="feathint"></div>`
          : it.pub
            ? '<div class="hint">Este artigo está publicado. As alterações vão ao ar assim que você salvar.</div>'
            : '<div class="hint">Criadores não publicam: salve como rascunho ou envie para revisão e o administrador publica.</div>'
    }
+   <div class="hint rasc-st" id="rascst" role="status"></div>
    <div class="acts" style="margin-top:18px"><a class="btn alt" href="${admin ? '#/' : '#/painel'}">Cancelar</a>${
      isPage || admin
        ? `<button class="btn acts-dir" type="submit">${isPage ? 'Salvar página' : 'Salvar artigo'}</button>`
@@ -85,9 +190,9 @@ function editor(kind, id) {
          : '<button class="btn alt acts-dir" type="submit" data-act="draft">Salvar rascunho</button><button class="btn" type="submit" data-act="review">Enviar para revisão</button>'
    }</div>
   </form></div>`;
-  const rte = createRichEditor($('#rte'), it.body, 'blabel');
+  const rte = createRichEditor($('#rte'), v.body, 'blabel');
   $('#blabel').onclick = () => rte.focus();
-  let img = it.img || ''; // capa atual (endereço da imagem)
+  let img = v.img; // capa atual (endereço da imagem)
   let pending = null; // novo arquivo escolhido, ainda não enviado
   if (!isPage) {
     const prev = $('#imgprev'),
@@ -119,6 +224,7 @@ function editor(kind, id) {
           img = '';
           url.value = '';
           showPreview();
+          agendar();
         })
         .catch(() => toast('Não foi possível ler essa imagem'));
     };
@@ -127,6 +233,7 @@ function editor(kind, id) {
       pending = null;
       url.value = file.value = '';
       showPreview();
+      agendar();
     };
     showPreview();
   }
@@ -183,6 +290,82 @@ function editor(kind, id) {
       ? `Já existem ${HERO_MAX} artigos em destaque. Remova o destaque de outro artigo para escolher este.`
       : `Destaques em uso por outros artigos: ${others} de ${HERO_MAX}.`;
   }
+  // ---------- rascunho automático e aviso ao sair (explicação no topo deste arquivo) ----------
+  const form = $('#f');
+  const chave = rascunhoChave(isPage ? 'pagina:' + id : 'post:' + (pid || 'novo'));
+  const marcado = (sel) => (admin && !isPage ? $(sel).checked : null);
+  const estado = () => ({
+    t: $('#t').value,
+    e: isPage ? '' : $('#e').value,
+    cats: picked,
+    img: pending ? '' : img,
+    pub: marcado('#pub'),
+    feat: marcado('#feat'),
+    body: rte.getDraft(),
+    nova: !!pending || rte.temImagemNova(), // há imagem nova, que só é enviada ao salvar
+  });
+  const inicial = rasc ? null : JSON.stringify(estado()); // restaurado: já começa diferente do que está no site
+  const sujo = () => JSON.stringify(estado()) !== inicial;
+  const hora = (t) => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  let espera = 0;
+  let pausado = false; // há um rascunho antigo esperando Restaurar/Descartar: não grava por cima dele
+  let salvo = false;
+  const guardar = () => {
+    clearTimeout(espera);
+    if (salvo || pausado || !form.isConnected) return;
+    const st = estado();
+    if (JSON.stringify(st) === inicial) {
+      rascunhoApagar(chave); // voltou a ficar igual ao que está no site
+      $('#rascst').textContent = '';
+      return;
+    }
+    const agora = Date.now();
+    $('#rascst').textContent = rascunhoGravar(chave, { ...st, at: agora })
+      ? `Rascunho guardado neste navegador às ${hora(agora)}.` + (st.nova ? ' As imagens novas só são enviadas ao salvar.' : '')
+      : '';
+  };
+  const agendar = () => {
+    clearTimeout(espera);
+    espera = setTimeout(guardar, 1500);
+  };
+  form.addEventListener('input', agendar);
+  form.addEventListener('change', agendar);
+  new MutationObserver(agendar).observe($('#b'), { childList: true, subtree: true, characterData: true, attributes: true });
+  editorGuard = { hash: location.hash, form, sujo, guardar, descartar: () => rascunhoApagar(chave) };
+  if (rasc) {
+    $('#rascst').textContent =
+      'Rascunho restaurado. Ele só vai para o site quando você salvar.' + (rasc.nova ? ' As imagens novas não ficaram guardadas: escolha de novo.' : '');
+  } else {
+    const guardado = rascunhoLer(chave);
+    const { at, ...resto } = guardado || {};
+    if (guardado && JSON.stringify({ ...resto, nova: false }) === inicial) rascunhoApagar(chave); // igual ao que já está no site
+    else if (guardado) {
+      pausado = true;
+      const quando = new Date(at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' às ' + hora(at);
+      $('#rascbox').innerHTML = `<div class="box notice rasc-aviso"><p>Há alterações não salvas ${isPage ? 'desta página' : id ? 'deste artigo' : 'de um artigo novo'}, guardadas neste navegador em ${quando}.</p>
+        <div class="acts"><button class="btn sm alt" type="button" id="rascdesc">Descartar</button><button class="btn sm acts-dir" type="button" id="rascrest">Restaurar</button></div></div>`;
+      $('#rascst').textContent = 'Rascunho automático em pausa: escolha Restaurar ou Descartar no aviso do topo da página.';
+      $('#rascdesc').onclick = () => {
+        rascunhoApagar(chave);
+        $('#rascbox').innerHTML = '';
+        pausado = false;
+        guardar();
+        if (!sujo()) $('#rascst').textContent = '';
+      };
+      $('#rascrest').onclick = () => {
+        editorGuard = null;
+        editor(kind, id, guardado);
+        window.scrollTo(0, 0);
+      };
+    }
+  }
+  /** Depois de salvar: o rascunho some e a saída fica livre. */
+  const concluir = () => {
+    salvo = true;
+    clearTimeout(espera);
+    rascunhoApagar(chave);
+    editorGuard = null;
+  };
   $('#f').onsubmit = async (ev) => {
     ev.preventDefault();
     if (rte.isEmpty()) {
@@ -200,6 +383,7 @@ function editor(kind, id) {
       if (isPage) {
         await savePage(id, $('#t').value.trim(), body);
         deleteUnusedImages(oldImages);
+        concluir();
         toast('Página salva');
         location.hash = '#/pagina/' + id;
         return;
@@ -227,6 +411,7 @@ function editor(kind, id) {
       }
       await savePost(pid ? { id: pid, ...d } : d);
       deleteUnusedImages(oldImages); // imagens trocadas ou removidas nesta edição
+      concluir();
       toast(
         admin
           ? d.pub

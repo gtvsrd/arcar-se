@@ -1158,6 +1158,10 @@ function createRichEditor(mount, body, labelId) {
   return {
     focus: () => root.focus(),
     isEmpty: () => !root.textContent.trim() && !root.querySelector('img'),
+    /** Markdown do texto como está agora, sem enviar nada (para o rascunho automático); imagens ainda não enviadas ficam de fora. */
+    getDraft: () => htmlToMd(root),
+    /** Há no texto alguma imagem nova, ainda não enviada? */
+    temImagemNova: () => [...root.querySelectorAll('img')].some((im) => pending.has(im.getAttribute('src'))),
     /** Envia as imagens novas e devolve o Markdown final. Os endereços enviados entram em `uploaded`, para desfazer se o salvamento falhar. */
     async getBody(uploaded) {
       if (crop) applyCrop(false);
