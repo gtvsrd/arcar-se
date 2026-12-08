@@ -572,6 +572,7 @@ html.rota-interna #side {
 }
 .mini {
   flex: 0 0 210px;
+  height: 264px; /* todos do mesmo tamanho: a capa ocupa a metade de cima, o texto a de baixo */
   scroll-snap-align: start;
   display: flex;
   flex-direction: column;
@@ -591,7 +592,8 @@ html.rota-interna #side {
 }
 .mini-capa {
   display: block;
-  aspect-ratio: 16 / 9;
+  flex: 0 0 50%;
+  min-height: 0;
   position: relative;
 }
 .mini-capa img {
@@ -606,6 +608,8 @@ html.rota-interna #side {
   gap: 4px;
   padding: 10px 12px 12px;
   flex: 1;
+  min-height: 0;
+  overflow: hidden;
 }
 .mini-cat {
   font-size: 12px;
@@ -623,7 +627,6 @@ html.rota-interna #side {
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  min-height: calc(1.3em * 3); /* todos os cards da fila com a mesma altura */
 }
 .mini-data {
   margin-top: auto;
