@@ -107,6 +107,7 @@ A versão aparece no rodapé (ex.: `v1.0.1`) e fica em `site.config.json`, no ca
 
 Histórico:
 
+- `1.6.0` — card de quem escreveu no fim de cada artigo; cards dos escritores com altura fixa em qualquer tela (nome e redes numa linha, apresentação cortada com "…") e "Ler mais", que abre o card para baixo.
 - `1.5.8` — página Escritores: apresentação limitada a 250 caracteres (o tamanho da maior hoje) e cards todos da mesma altura, com as redes no pé.
 - `1.5.7` — ao recarregar numa tela que não é a home (testes, painel, busca…), a lista de artigos da home não pisca mais antes da tela certa.
 - `1.5.6` — regra dos botões: voltar, cancelar e recusar à esquerda; confirmar e seguir à direita (testes, editor, painel e senhas); botão de voltar dos testes menor; nas perguntas, só "Voltar".
