@@ -121,7 +121,7 @@ function trInicio(s) {
   trocar(
     '#main',
     `<article class="art testes">
-      <p class="testes-volta"><a href="#/testes">← Testes</a></p>
+      <p class="testes-volta">${voltarHTML('#/testes', 'Voltar aos testes')}</p>
       <h1>${esc(TESTES[0].titulo)}</h1>
       <div class="body">
         <p>Você vai ler <b>50 frases</b> sobre comportamentos do dia a dia. Para cada uma, marque o quanto ela descreve você. Leva cerca de 5 minutos.</p>
@@ -175,7 +175,7 @@ function trPagina(s) {
   trocar(
     '#main',
     `<article class="art testes${uma ? ' tr-uma' : ''}" data-k="teste-rapido-${porTela}-${de}${anal ? '-analise' : ''}">
-      <p class="testes-volta"><a href="#/testes">← Testes</a></p>
+      <p class="testes-volta">${voltarHTML('#/testes', 'Voltar aos testes')}</p>
       <h1>${esc(TESTES[0].titulo)}</h1>
       <div class="tr-progresso" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${respondidas}" aria-label="Frases respondidas">
         <span style="width:${(respondidas / total) * 100}%"></span>
@@ -362,7 +362,7 @@ function trResultado(s) {
   trocar(
     '#main',
     `<article class="art testes" data-k="teste-rapido-resultado${anal ? '-analise' : ''}">
-      <p class="testes-volta"><a href="#/testes">← Testes</a></p>
+      <p class="testes-volta">${voltarHTML('#/testes', 'Voltar aos testes')}</p>
       <h1>Seu resultado</h1>
       <p class="testes-lead">${esc(TESTES[0].titulo)}. Cada barra mostra onde você ficou em relação a outras pessoas que fizeram o teste.</p>
       ${trAnaliseInterruptorHTML()}

@@ -41,6 +41,10 @@ export function headMeta({ title, description, canonical, type = 'website', imag
 /** JSON seguro para ficar dentro de <script> (impede fechar a tag por engano). */
 const safeJson = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
 
+/** Botão redondo de voltar (mesmo HTML de voltarHTML em js/utils/helpers.js). */
+const voltarHTML = (href, label, site) =>
+  `<a class="btn-voltar" href="${site.helpers.esc(href)}" aria-label="${label}" title="${label}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a>`;
+
 const isHttp = (u) => /^https?:\/\//i.test(u || '');
 
 /** Faixa do topo do card/artigo: imagem de capa (se houver) ou cor da categoria. `root` é o caminho até a raiz do site. */
@@ -254,7 +258,7 @@ export function postPage(p, site) {
   const main = `<article class="art">${coverHTML(p, { large: true, root, site })}<div class="meta">${bylineHTML(p, site)}<span>${fmt(p.date)}</span><span class="views" id="views" hidden></span></div>
    <h1>${esc(p.title)}</h1><div class="body">${site.helpers.hyphenateJustified(md(p.body))}</div>
    ${site.postActions({ id: p.id, slug: p.slug, url, title: p.title })}
-   <p><a href="${root}">← Voltar aos artigos</a></p></article>`;
+   <p class="volta-pe">${voltarHTML(root, 'Voltar aos artigos', site)}</p></article>`;
   return pageShell({
     site,
     root,
@@ -332,7 +336,7 @@ export function notFoundPage(site) {
     site,
     noindex: true,
   });
-  const main = `<div class="box"><h1>Página não encontrada</h1><p>O endereço que você abriu não existe ou o artigo foi removido.</p><p><a href="${root}">← Voltar aos artigos</a></p></div>`;
+  const main = `<div class="box"><h1>Página não encontrada</h1><p>O endereço que você abriu não existe ou o artigo foi removido.</p><p class="volta-pe">${voltarHTML(root, 'Voltar aos artigos', site)}</p></div>`;
   return pageShell({ site, root, title: `Página não encontrada — ${site.config.siteName}`, head, main });
 }
 

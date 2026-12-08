@@ -1368,3 +1368,27 @@ dialog [hidden] {
     transition: none;
   }
 }
+
+/* Botão de voltar: redondo, só a seta, com a mesma estética do botão de tema (contorno fino, fundo ao passar o mouse) */
+.btn-voltar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border: 1.5px solid var(--mut);
+  border-radius: 999px;
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+.btn-voltar:hover {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  border-color: var(--ink);
+}
+.btn-voltar:focus-visible {
+  outline: 3px solid var(--ac);
+  outline-offset: 2px;
+}
