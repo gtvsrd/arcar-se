@@ -295,7 +295,7 @@ function profileForm(userId, { back, after, who = '', extra = '' }) {
    <label for="pbio">Texto de apresentação</label>
    <textarea id="pbio" rows="6" maxlength="1200" placeholder="Quem é você, sua formação, sobre o que escreve…">${esc(cur.bio || '')}</textarea>
    <div class="hint"><span id="pbion"></span> Deixe uma linha em branco para começar outro parágrafo.</div>
-   <div class="acts" style="margin-top:18px"><button class="btn" type="submit">Salvar perfil</button><a class="btn alt" href="${back}">Cancelar</a></div>
+   <div class="acts" style="margin-top:18px"><a class="btn alt" href="${back}">Cancelar</a><button class="btn acts-dir" type="submit">Salvar perfil</button></div>
    </div>
    <div class="pp-col2">
    <fieldset class="box pp-card pp-links"><legend class="sr">Redes sociais e site</legend>
@@ -438,9 +438,9 @@ function panelBoxes() {
      ).join('')}</div>
      <label id="cx-bl">Texto</label>
      <div class="rte-wrap" id="cx-rte"></div>
-     <div class="acts"><button class="btn" type="submit">Salvar</button><button class="btn alt" type="button" data-cx="fechar">Cancelar</button>${
+     <div class="acts"><button class="btn alt" type="button" data-cx="fechar">Cancelar</button>${
        b.kind === 'avisos' ? '<button class="btn alt" type="button" data-cx="boasvindas">Voltar ao texto de boas-vindas</button>' : ''
-     }</div>
+     }<button class="btn acts-dir" type="submit">Salvar</button></div>
     </form>`;
 
   /** Desenha a lista inteira (Avisos primeiro, depois as livres na ordem). */
@@ -847,7 +847,7 @@ function panelCategories() {
         old = ren.dataset.ren;
       tr.querySelector('.cname').innerHTML = `<input type="text" class="cedit" maxlength="40" value="${esc(old)}" aria-label="Novo nome de ${esc(old)}">`;
       tr.querySelector('.acts').innerHTML =
-        '<button class="btn sm" data-save>Salvar</button><button class="btn sm alt" data-cancel>Cancelar</button>';
+        '<button class="btn sm alt" data-cancel>Cancelar</button><button class="btn sm" data-save>Salvar</button>';
       const inp = tr.querySelector('.cedit');
       inp.focus();
       inp.select();
