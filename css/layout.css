@@ -591,12 +591,17 @@ html.rota-interna #side {
   transform: translateY(-2px);
 }
 .mini-capa {
-  display: block;
+  display: flex;
+  align-items: flex-end;
   flex: 0 0 50%;
   min-height: 0;
   position: relative;
+  padding: 10px 12px;
+  overflow: hidden;
 }
 .mini-capa img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -611,25 +616,39 @@ html.rota-interna #side {
   min-height: 0;
   overflow: hidden;
 }
+/* categoria sobre a capa, no mesmo estilo dos outros cards (etiqueta clara sobre foto) */
 .mini-cat {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--ac);
+  position: relative;
+  max-width: 100%;
+  font: 600 15px/1.2 Fraunces, Georgia, serif;
+  font-size-adjust: 0.52;
+  color: #1f2d33;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
+.mini-capa.has-img .mini-cat {
+  background: rgba(255, 255, 255, 0.9);
+  padding: 3px 9px;
+  border-radius: 4px;
+}
+/* o título ocupa o espaço entre a capa e a data; se não couber, a letra diminui (ajustarTitulosFaixa, em faixa-views.js) */
 .mini-titulo {
+  flex: 1;
+  min-height: 0;
   font-family: 'Fraunces', Georgia, serif;
   font-weight: 600;
-  font-size: 16px;
+  font-size: 17px;
   line-height: 1.3;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
   overflow: hidden;
 }
+.mini-titulo.cortado {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+}
 .mini-data {
-  margin-top: auto;
+  flex: none;
   padding-top: 4px;
   font-size: 13px;
   color: var(--mut);
