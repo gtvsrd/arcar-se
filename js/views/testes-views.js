@@ -4,6 +4,9 @@
  */
 
 const TR_CHAVE = 'arcarse-teste-rapido';
+/** Crédito curto da versão rápida, mostrado nas instruções e no resultado (os créditos completos ficam em #/testes). */
+const TR_CREDITO =
+  'Frases do <a href="https://ipip.ori.org/" target="_blank" rel="noopener">International Personality Item Pool</a>, em domínio público: versão de 50 itens dos marcadores Big Five de Goldberg (1992), traduzida pelo Arcar.se.';
 /** Celular: uma frase por tela. Telas maiores: páginas de 10. */
 const TR_CELULAR = window.matchMedia('(max-width: 640px)');
 const trPorTela = () => (TR_CELULAR.matches ? 1 : 10);
@@ -58,15 +61,31 @@ function testesLista() {
       </div>
       <h2>Sobre os testes</h2>
       <div class="body">
-        <p>Os dois testes medem o <b>Big Five</b>, o modelo de personalidade mais estudado na psicologia. Ele descreve cinco grandes traços:
+        <p>O <b>Mapa da Personalidade</b> mede o <b>Big Five</b>, ou Cinco Grandes Fatores, o modelo de personalidade mais estudado na psicologia. Ele descreve cinco grandes traços:
         abertura à experiência, conscienciosidade, extroversão, amabilidade e neuroticismo. Cada pessoa fica em algum ponto de cada traço;
         não existe resultado certo ou errado, nem um "tipo" fixo.</p>
         <ul>
           <li><b>É para autoconhecimento e reflexão.</b> Não é uma avaliação psicológica, não dá diagnóstico e não substitui a conversa com um profissional.</li>
           <li><b>É anônimo.</b> Você não precisa de conta, e suas respostas não saem do seu navegador.</li>
           <li><b>Para quem tem 14 anos ou mais.</b></li>
-          <li><b>As frases vêm do International Personality Item Pool (IPIP)</b>, um banco de itens científico em domínio público. A tradução para o português é do Arcar.se e ainda está em versão preliminar.</li>
+          <li><b>As frases vêm de questionários científicos em domínio público</b>, com a origem indicada abaixo. A tradução para o português é do Arcar.se e ainda está em versão preliminar.</li>
           <li><b>Os percentis são provisórios.</b> Por enquanto, seu resultado é comparado com respostas dadas em inglês, principalmente nos Estados Unidos. Ainda não há uma base brasileira.</li>
+        </ul>
+      </div>
+      <h2>Origem das frases e créditos</h2>
+      <div class="body testes-creditos">
+        <ul>
+          <li><b>Frases:</b> <a href="https://ipip.ori.org/" target="_blank" rel="noopener">International Personality Item Pool (IPIP)</a>, um banco de itens de personalidade em domínio público criado por Lewis R. Goldberg e mantido pelo Oregon Research Institute.</li>
+          <li><b>Versão rápida:</b> versão de 50 itens dos marcadores Big Five de Goldberg (1992).</li>
+          <li><b>Versão completa, em preparação:</b> IPIP-NEO-120, de John A. Johnson (2014).</li>
+          <li><b>Tradução:</b> Arcar.se, versão preliminar ${esc(TESTE_RAPIDO_VERSAO)}.</li>
+          <li><b>Base de comparação dos percentis provisórios:</b> ${TESTE_RAPIDO_NORMAS.n.toLocaleString('pt-BR')} respostas do <a href="https://openpsychometrics.org/" target="_blank" rel="noopener">Open-Source Psychometrics Project</a>.</li>
+        </ul>
+        <p class="hint">Referências:</p>
+        <ul class="hint testes-refs">
+          <li>Goldberg, L. R. (1992). The development of markers for the Big-Five factor structure. <i>Psychological Assessment, 4</i>, 26–42.</li>
+          <li>Goldberg, L. R., Johnson, J. A., Eber, H. W., Hogan, R., Ashton, M. C., Cloninger, C. R., &amp; Gough, H. G. (2006). The International Personality Item Pool and the future of public-domain personality measures. <i>Journal of Research in Personality, 40</i>, 84–96.</li>
+          <li>Johnson, J. A. (2014). Measuring thirty facets of the Five Factor Model with a 120-item public domain inventory: Development of the IPIP-NEO-120. <i>Journal of Research in Personality, 51</i>, 78–89.</li>
         </ul>
       </div>
     </article>`,
@@ -103,7 +122,7 @@ function trInicio(s) {
     '#main',
     `<article class="art testes">
       <p class="testes-volta"><a href="#/testes">← Testes</a></p>
-      <h1>Big Five rápido</h1>
+      <h1>${esc(TESTES[0].titulo)}</h1>
       <div class="body">
         <p>Você vai ler <b>50 frases</b> sobre comportamentos do dia a dia. Para cada uma, marque o quanto ela descreve você. Leva cerca de 5 minutos.</p>
         <ul>
@@ -112,6 +131,7 @@ function trInicio(s) {
           <li>Não existe resposta certa. Responda com sinceridade e sem pensar demais em cada frase.</li>
         </ul>
         <p class="hint">Suas respostas ficam só neste navegador e somem quando você fecha a aba.</p>
+        <p class="hint">${TR_CREDITO}</p>
       </div>
       <div class="acts"><button class="btn" id="tr-comecar" type="button">Começar</button></div>
     </article>`,
@@ -156,7 +176,7 @@ function trPagina(s) {
     '#main',
     `<article class="art testes${uma ? ' tr-uma' : ''}" data-k="teste-rapido-${porTela}-${de}${anal ? '-analise' : ''}">
       <p class="testes-volta"><a href="#/testes">← Testes</a></p>
-      <h1>Big Five rápido</h1>
+      <h1>${esc(TESTES[0].titulo)}</h1>
       <div class="tr-progresso" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${respondidas}" aria-label="Frases respondidas">
         <span style="width:${(respondidas / total) * 100}%"></span>
       </div>
@@ -284,7 +304,8 @@ function trFaixaAtualizar() {
     trFaixa = document.createElement('div');
     trFaixa.className = 'tr-faixa';
     trFaixa.setAttribute('aria-hidden', 'true'); // a barra de progresso da página já informa leitores de tela
-    trFaixa.innerHTML = '<div class="tr-faixa-in"><span class="tr-faixa-nome">Big Five rápido</span><span class="tr-faixa-n"></span></div><span class="tr-faixa-prog"></span>';
+    trFaixa.innerHTML = '<div class="tr-faixa-in"><span class="tr-faixa-nome"></span><span class="tr-faixa-n"></span></div><span class="tr-faixa-prog"></span>';
+    trFaixa.querySelector('.tr-faixa-nome').textContent = TESTES[0].titulo;
     document.body.appendChild(trFaixa);
   }
   const n = +pr.getAttribute('aria-valuenow'),
@@ -343,7 +364,7 @@ function trResultado(s) {
     `<article class="art testes" data-k="teste-rapido-resultado${anal ? '-analise' : ''}">
       <p class="testes-volta"><a href="#/testes">← Testes</a></p>
       <h1>Seu resultado</h1>
-      <p class="testes-lead">Big Five rápido. Cada barra mostra onde você ficou em relação a outras pessoas que fizeram o teste.</p>
+      <p class="testes-lead">${esc(TESTES[0].titulo)}. Cada barra mostra onde você ficou em relação a outras pessoas que fizeram o teste.</p>
       ${trAnaliseInterruptorHTML()}
       ${anal ? trFormulaGeralHTML() : ''}
       ${blocos}
@@ -352,6 +373,7 @@ function trResultado(s) {
         <p><b>Leia com carinho.</b> Este resultado é um retrato de como você se descreveu hoje. Personalidade muda ao longo da vida, e nenhum traço é melhor ou pior: cada um tem vantagens e desafios.</p>
         <p>Os percentis são provisórios: a comparação usa ${TESTE_RAPIDO_NORMAS.n.toLocaleString('pt-BR')} respostas dadas em inglês, principalmente nos Estados Unidos. Isto não é uma avaliação psicológica.</p>
       </div>
+      <p class="hint tr-credito">${TR_CREDITO} <a href="#/testes">Origem e créditos</a></p>
       <div class="acts">
         <a class="btn alt" href="#/testes">Ver os testes</a>
         <button class="btn alt" type="button" id="tr-refazer">Refazer o teste</button>

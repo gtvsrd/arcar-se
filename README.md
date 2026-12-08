@@ -107,6 +107,7 @@ A versão aparece no rodapé (ex.: `v1.0.1`) e fica em `site.config.json`, no ca
 
 Histórico:
 
+- `1.5.3` — os testes passam a se chamar **Mapa da Personalidade** (versão rápida e completa); página Testes com a origem das frases e os créditos (IPIP, Goldberg 1992, IPIP-NEO-120 de Johnson 2014, tradução e base de comparação), e uma linha de crédito nas instruções e no resultado.
 - `1.5.2` — no destaque, a linha com Ler artigo e as leituras fica sempre no pé do card.
 - `1.5.1` — destaque mais baixo e de altura fixa (capa igual): o título tem prioridade e o resumo ocupa só as linhas que sobram; no editor, título limitado a 64 caracteres (o que cabe em duas linhas no destaque) com rodinha de progresso.
 - `1.5.0` — testes de personalidade Big Five (ainda fechados para o público): caixa "Testes" na lateral, página #/testes e teste rápido de 50 frases (uma por tela no celular), com percentis provisórios e faixa de progresso fixa no topo; só o administrador entra enquanto `TESTES_PUBLICOS` for `false`, e ele vê o modo de análise (original em inglês, pontos, fórmulas e dados da base). Também: bordas finas na cor de destaque no lugar das barras grossas, bolinha de notificação do Painel centralizada e `netlify.toml` para endereços de teste.
