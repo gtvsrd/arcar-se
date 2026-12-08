@@ -81,17 +81,18 @@
     font-size: 15px;
   }
   .hero .cb {
-    padding: 22px var(--side) 20px;
+    padding: 16px var(--side) 14px;
   }
   .hero .cb h2 {
     font-size: 25px;
+    margin-bottom: 6px;
   }
   .hero .meta {
     font-size: 13.5px;
   }
   .hero .cb p {
-    font-size: 16.5px;
-    margin: 12px 0 18px;
+    font-size: 16px;
+    margin: 8px 0 14px;
   }
   .hero-nav {
     width: 38px;

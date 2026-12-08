@@ -108,6 +108,13 @@ const pageLabel = (slug, title) => PAGE_LABELS[slug] || title;
 const HIDDEN_PAGES = ['contato', 'avisos'];
 
 /** Quadro de avisos da lateral: texto padrão até o administrador editar no painel (fica em pages, slug "avisos"). */
+/**
+ * Limite do título dos artigos: o que cabe em duas linhas inteiras no destaque da página inicial (desktop, fonte Fraunces
+ * 30px, texto de ~594px: em testes com 300 títulos de cada tamanho, 100% cabem em duas linhas até 64 caracteres).
+ * Em telas estreitas o título pode ocupar uma terceira linha (o destaque comporta até 3, ver featured.css).
+ */
+const TITLE_MAX = 64;
+
 const NOTICE_DEFAULT = {
   title: 'Avisos',
   body: '**Boas-vindas ao Arcar.se!** O blog acaba de ser inaugurado.\n\nAqui você encontra textos de psicologia para se entender melhor e assumir a própria história, escritos para o público em geral, estudantes e profissionais. Leia, curta e compartilhe com quem possa gostar. Novos artigos chegam em breve.',

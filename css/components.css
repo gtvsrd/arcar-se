@@ -1308,3 +1308,63 @@ dialog [hidden] {
     animation: none;
   }
 }
+
+/* Limite do título (editor de artigo): rodinha que enche conforme se escreve, como no Twitter */
+.tl-wrap {
+  position: relative;
+}
+.tl-wrap input {
+  padding-right: 70px;
+}
+.tl {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.tl svg {
+  width: 28px;
+  height: 28px;
+  transform: rotate(-90deg);
+}
+.tl circle {
+  fill: none;
+  stroke-width: 3;
+}
+.tl-bg {
+  stroke: var(--ln);
+}
+.tl-fg {
+  stroke: var(--ac);
+  stroke-linecap: round;
+  transition:
+    stroke-dashoffset 0.15s,
+    stroke 0.2s;
+}
+.tl-num {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--mut);
+}
+.tl.perto .tl-fg {
+  stroke: var(--warm);
+}
+.tl.passou .tl-fg {
+  stroke: var(--err);
+}
+.tl.passou .tl-num {
+  color: var(--err);
+  font-weight: 600;
+}
+#tlhint {
+  color: var(--err);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tl-fg {
+    transition: none;
+  }
+}

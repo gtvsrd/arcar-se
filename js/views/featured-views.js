@@ -46,11 +46,47 @@ function stopCarousel() {
   heroTimer = null;
 }
 
+let resumosObs = null;
+
+/**
+ * O título tem prioridade no destaque: a caixa tem altura fixa e o resumo ocupa só as linhas inteiras que sobram
+ * depois do título (de 3 linhas a nenhuma, se o título for longo). Mede de novo quando a largura muda.
+ */
+function ajustarResumos(hero) {
+  resumosObs?.disconnect();
+  const ajustar = () => {
+    hero.querySelectorAll('.hero-slide .cb > p').forEach((p) => {
+      p.style.removeProperty('--linhas');
+      p.style.removeProperty('display');
+      p.classList.add('medindo'); // ocupa todo o espaço livre
+      const linha = parseFloat(getComputedStyle(p).lineHeight);
+      const livre = p.clientHeight;
+      p.classList.remove('medindo');
+      const n = Math.max(0, Math.min(3, Math.floor(livre / linha + 0.05)));
+      if (n) p.style.setProperty('--linhas', n);
+      else p.style.display = 'none';
+    });
+  };
+  ajustar();
+  document.fonts?.ready.then(() => hero.isConnected && ajustar());
+  if (window.ResizeObserver) {
+    let w = hero.clientWidth;
+    resumosObs = new ResizeObserver(() => {
+      if (hero.clientWidth !== w) {
+        w = hero.clientWidth;
+        ajustar();
+      }
+    });
+    resumosObs.observe(hero);
+  }
+}
+
 /** Liga o carrossel: setas, bolinhas, deslize no celular e troca automática. */
 function initCarousel() {
   stopCarousel();
   const hero = document.querySelector('.hero');
   if (!hero) return;
+  ajustarResumos(hero);
   const track = hero.querySelector('.hero-track');
   const slides = [...hero.querySelectorAll('.hero-slide')];
   const dots = [...hero.querySelectorAll('.hero-dot')];
