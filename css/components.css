@@ -1604,3 +1604,119 @@ a.voltar:hover {
   font-size: 13.5px;
   color: var(--mut);
 }
+
+/* ---------- Editor: painel do artigo, no lugar das caixas da lateral (Publicação, Categorias, Resumo, Capa) ---------- */
+.ed-painel {
+  display: flex;
+  flex-direction: column;
+}
+.ed-box {
+  margin-bottom: 16px;
+  padding: 16px;
+}
+.ed-box h3 {
+  margin: 0 0 12px;
+}
+.ed-box h3 label {
+  margin: 0;
+  font: inherit;
+  cursor: pointer;
+}
+.ed-box .hint {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+}
+.ed-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+.ed-check input {
+  margin: 0;
+}
+.ed-pub .acts {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ln);
+}
+.ed-pub .rasc-st {
+  min-height: 0;
+  margin-top: 10px;
+}
+.ed-box .catpick {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ed-box .chips {
+  gap: 6px;
+}
+.ed-box .chip {
+  font-size: 14px;
+}
+/* resumo: caixa de texto com a rodinha no canto de baixo */
+.tl-wrap--area textarea {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  padding-right: 12px;
+  padding-bottom: 34px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.tl-wrap--area .tl {
+  top: auto;
+  bottom: 8px;
+  transform: none;
+}
+.tl-wrap--area .tl svg {
+  width: 22px;
+  height: 22px;
+}
+.ed-capa .img-field {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.ed-capa .img-prev {
+  width: 100%;
+  max-height: 150px;
+  object-fit: cover;
+  margin: 0 0 10px;
+  border-radius: 4px;
+}
+.ed-capa input[type='file'] {
+  width: 100%;
+  font-size: 13.5px;
+}
+.ed-capa .img-row {
+  flex-wrap: wrap;
+}
+#side .ed-painel a.btn:hover {
+  color: var(--ac);
+}
+@media (min-width: 821px) {
+  /* barra de formatação numa linha só, na largura da coluna do artigo */
+  .art--edit .rte-tools {
+    gap: 4px;
+  }
+  .art--edit .rte-tools select {
+    padding: 4px 4px;
+    font-size: 14px;
+  }
+  .art--edit .rte-btn {
+    width: 31px;
+  }
+  /* Publicação (com o botão de salvar) acompanha a rolagem: depois que as outras caixas sobem, ela fica presa no topo */
+  .editando #side .ed-painel {
+    height: 100%;
+  }
+  .ed-pub {
+    position: sticky;
+    top: 14px;
+    margin-bottom: 0;
+  }
+}

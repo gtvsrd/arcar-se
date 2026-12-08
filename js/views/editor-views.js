@@ -153,7 +153,7 @@ function editor(kind, id, rasc) {
     !isPage && it.review_note
       ? `<div class="box notice"><b>Devolvido pelo administrador:</b> ${esc(it.review_note)}</div>`
       : !isPage && admin && it.submitted && !it.pub
-        ? `<div class="box notice">Enviado para revisão${authorOf(it) ? ' por <b>' + esc(authorOf(it).display_name) + '</b>' : ''}. Para publicar, marque <b>Publicado</b> abaixo.</div>`
+        ? `<div class="box notice">Enviado para revisão${authorOf(it) ? ' por <b>' + esc(authorOf(it).display_name) + '</b>' : ''}. Para publicar, marque <b>Publicado</b> no painel ao lado.</div>`
         : '';
   // valores mostrados no formulário: os do banco ou, ao restaurar, os do rascunho (`it` continua sendo o que está no banco)
   const v = rasc
@@ -164,6 +164,8 @@ function editor(kind, id, rasc) {
     creator && !(me && db.profiles[me.id] && db.profiles[me.id].display_name)
       ? '<div class="hint">Defina seu nome de exibição em <a href="#/painel/perfil">Painel › Perfil</a> para ele aparecer neste artigo.</div>'
       : '';
+  // Coluna principal: só o título e o texto. O resto (publicação, categorias, resumo, capa) fica no painel ao lado,
+  // no lugar das caixas da lateral; os campos de lá pertencem ao mesmo formulário (form="f").
   $('#main').innerHTML = `<div class="art art--edit"><h1>${isPage ? 'Editar página' : id ? 'Editar artigo' : 'Novo artigo'}</h1>${note}${noName}<div id="rascbox"></div>
   <form id="f">
    <label for="t">Título</label>${
@@ -175,53 +177,71 @@ function editor(kind, id, rasc) {
        <div class="hint" id="tlhint" role="status" hidden>O título passa do limite: no destaque ele será cortado com reticências. Encurte para caber.</div>`
    }
    ${isPage ? '' : '<div class="hint" id="slhint" role="status"></div>'}
-   ${
-     isPage
-       ? ''
-       : `<fieldset class="catpick" id="catpick"><legend>Categorias <span class="mut">(escolha de 1 a ${MAX_CATS})</span></legend>${
-           categoryNames().length
-             ? `<div class="chips">${categoryNames()
-                 .map(
-                   (c) =>
-                     `<label class="chip"><input type="checkbox" name="cat" value="${esc(c)}"${picked.includes(c) ? ' checked' : ''}> ${esc(c)}</label>`,
-                 )
-                 .join('')}</div><div class="hint" id="cathint" role="status"></div>`
-             : `<div class="hint">Nenhuma categoria cadastrada.${admin ? ' Crie em <a href="#/painel/categorias">Painel › Categorias</a>.' : ' Peça ao administrador para criar.'}</div>`
-         }</fieldset>
-   <label for="e">Resumo (aparece no card)</label><div class="tl-wrap"><input type="text" id="e" maxlength="${EXCERPT_MAX}" value="${esc(v.excerpt)}">${rodinhaHTML('el')}</div>
-   <label for="imgfile">Imagem de capa (opcional)</label>
-   <div class="img-field">
-     <div class="img-row"><input type="file" id="imgfile" accept="image/*"><button type="button" class="btn sm del" id="imgrm" hidden>Remover imagem</button></div>
-     <label for="imgurl" class="sub">ou cole o endereço (URL) da imagem</label>
-     <input type="text" id="imgurl" placeholder="https://exemplo.com/foto.jpg" value="${esc(/^https?:/.test(v.img) ? v.img : '')}">
-     <img class="img-prev" id="imgprev" alt="Prévia da imagem de capa" hidden>
-     <div class="hint">Aparece no topo do card e do artigo. Imagens enviadas são reduzidas automaticamente.</div>
-   </div>`
-   }
    <label id="blabel">Conteúdo</label>
    <div class="rte-wrap" id="rte"></div>
    ${isPage ? '' : '<div class="rte-conta" id="rteconta" role="status"></div>'}
    <div class="hint">No começo da linha, digite "- " para lista, "1. " para lista numerada, "## " para título, "### " para subtítulo e "> " para citação.</div>
    <div class="hint">Tab insere uma tabulação (Shift+Tab remove). Para sair do texto só pelo teclado, aperte Esc e depois Tab.</div>
-   ${
-     isPage
-       ? ''
-       : admin
-         ? `<label><input type="checkbox" id="pub" ${v.pub ? 'checked' : ''}> Publicado (desmarque para salvar como rascunho)</label>
-   <label><input type="checkbox" id="feat" ${v.featured ? 'checked' : ''}> Destacar na página inicial (máximo de ${HERO_MAX})</label><div class="hint" id="feathint"></div>`
-         : it.pub
-           ? '<div class="hint">Este artigo está publicado. As alterações vão ao ar assim que você salvar.</div>'
-           : '<div class="hint">Criadores não publicam: salve como rascunho ou envie para revisão e o administrador publica.</div>'
-   }
-   <div class="hint rasc-st" id="rascst" role="status"></div>
-   <div class="acts" style="margin-top:18px"><a class="btn alt" href="${admin ? '#/' : '#/painel'}">Cancelar</a>${
-     isPage || admin
-       ? `<button class="btn acts-dir" type="submit">${isPage ? 'Salvar página' : 'Salvar artigo'}</button>`
-       : it.pub
-         ? '<button class="btn acts-dir" type="submit" data-act="save">Salvar alterações</button>'
-         : '<button class="btn alt acts-dir" type="submit" data-act="draft">Salvar rascunho</button><button class="btn" type="submit" data-act="review">Enviar para revisão</button>'
-   }</div>
   </form></div>`;
+  const caixa = (cls, titulo, dentro) => `<section class="box ed-box ${cls}"><h3>${titulo}</h3>${dentro}</section>`;
+  // Publicação fica por último (o botão de salvar no fim, como antes) e acompanha a rolagem no computador
+  $('#side').innerHTML = `<div class="ed-painel" id="edpainel">${
+    isPage
+      ? ''
+      : caixa(
+          'ed-cats',
+          'Categorias',
+          `<fieldset class="catpick" id="catpick"><legend class="sr">Categorias do artigo</legend>${
+            categoryNames().length
+              ? `<div class="chips">${categoryNames()
+                  .map(
+                    (c) =>
+                      `<label class="chip"><input type="checkbox" name="cat" form="f" value="${esc(c)}"${picked.includes(c) ? ' checked' : ''}> ${esc(c)}</label>`,
+                  )
+                  .join('')}</div><div class="hint" id="cathint" role="status"></div>`
+              : `<div class="hint">Nenhuma categoria cadastrada.${admin ? ' Crie em <a href="#/painel/categorias">Painel › Categorias</a>.' : ' Peça ao administrador para criar.'}</div>`
+          }</fieldset>`,
+        ) +
+        caixa(
+          'ed-resumo',
+          '<label for="e">Resumo</label>',
+          `<div class="tl-wrap tl-wrap--area"><textarea id="e" form="f" rows="4" maxlength="${EXCERPT_MAX}" aria-describedby="ehint">${esc(v.excerpt)}</textarea>${rodinhaHTML('el')}</div>
+           <div class="hint" id="ehint">Aparece no card do artigo. Em branco, usa o começo do texto.</div>`,
+        ) +
+        caixa(
+          'ed-capa',
+          '<label for="imgfile">Imagem de capa</label>',
+          `<div class="img-field">
+     <img class="img-prev" id="imgprev" alt="Prévia da imagem de capa" hidden>
+     <div class="img-row"><input type="file" id="imgfile" form="f" accept="image/*"><button type="button" class="btn sm del" id="imgrm" hidden>Remover imagem</button></div>
+     <label for="imgurl" class="sub">ou cole o endereço da imagem</label>
+     <input type="text" id="imgurl" form="f" placeholder="https://exemplo.com/foto.jpg" value="${esc(/^https?:/.test(v.img) ? v.img : '')}">
+     <div class="hint">Opcional. Aparece no topo do card e do artigo.</div>
+   </div>`,
+        )
+  
+  }${caixa(
+    'ed-pub',
+    'Publicação',
+    `${
+      isPage
+        ? ''
+        : admin
+          ? `<label class="ed-check"><input type="checkbox" id="pub" form="f" ${v.pub ? 'checked' : ''}> Publicado</label>
+     <label class="ed-check"><input type="checkbox" id="feat" form="f" ${v.featured ? 'checked' : ''}> Destaque na página inicial</label><div class="hint" id="feathint"></div>`
+          : it.pub
+            ? '<div class="hint">Este artigo está publicado. As alterações vão ao ar assim que você salvar.</div>'
+            : '<div class="hint">Criadores não publicam: salve como rascunho ou envie para revisão e o administrador publica.</div>'
+    }
+     <div class="hint rasc-st" id="rascst" role="status"></div>
+     <div class="acts"><a class="btn sm alt" href="${admin ? '#/' : '#/painel'}">Cancelar</a>${
+       isPage || admin
+         ? `<button class="btn sm acts-dir" type="submit" form="f">${isPage ? 'Salvar página' : 'Salvar artigo'}</button>`
+         : it.pub
+           ? '<button class="btn sm acts-dir" type="submit" form="f" data-act="save">Salvar alterações</button>'
+           : '<button class="btn sm alt acts-dir" type="submit" form="f" data-act="draft">Salvar rascunho</button><button class="btn sm" type="submit" form="f" data-act="review">Enviar para revisão</button>'
+     }</div>`,
+  )}</div>`;
   const rte = createRichEditor($('#rte'), v.body, 'blabel');
   $('#blabel').onclick = () => rte.focus();
   let img = v.img; // capa atual (endereço da imagem)
@@ -328,7 +348,7 @@ function editor(kind, id, rasc) {
   const marcado = (sel) => (admin && !isPage ? $(sel).checked : null);
   const estado = () => ({
     t: $('#t').value,
-    e: isPage ? '' : $('#e').value,
+    e: isPage ? '' : $('#e').value.replace(/\s+/g, ' '),
     cats: picked,
     img: pending ? '' : img,
     pub: marcado('#pub'),
@@ -360,8 +380,10 @@ function editor(kind, id, rasc) {
     clearTimeout(espera);
     espera = setTimeout(guardar, 1500);
   };
-  form.addEventListener('input', agendar);
-  form.addEventListener('change', agendar);
+  [form, $('#edpainel')].forEach((el) => {
+    el.addEventListener('input', agendar);
+    el.addEventListener('change', agendar);
+  });
   new MutationObserver(agendar).observe($('#b'), { childList: true, subtree: true, characterData: true, attributes: true });
   editorGuard = { hash: location.hash, form, sujo, guardar, descartar: () => rascunhoApagar(chave) };
   if (rasc) {
@@ -376,7 +398,7 @@ function editor(kind, id, rasc) {
       const quando = new Date(at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' às ' + hora(at);
       $('#rascbox').innerHTML = `<div class="box notice rasc-aviso"><p>Há alterações não salvas ${isPage ? 'desta página' : id ? 'deste artigo' : 'de um artigo novo'}, guardadas neste navegador em ${quando}.</p>
         <div class="acts"><button class="btn sm alt" type="button" id="rascdesc">Descartar</button><button class="btn sm acts-dir" type="button" id="rascrest">Restaurar</button></div></div>`;
-      $('#rascst').textContent = 'Rascunho automático em pausa: escolha Restaurar ou Descartar no aviso do topo da página.';
+      $('#rascst').textContent = 'Rascunho automático em pausa: escolha Restaurar ou Descartar no aviso acima do título.';
       $('#rascdesc').onclick = () => {
         rascunhoApagar(chave);
         $('#rascbox').innerHTML = '';
@@ -406,7 +428,7 @@ function editor(kind, id, rasc) {
       return;
     }
     const act = ev.submitter && ev.submitter.dataset.act;
-    const btns = [...document.querySelectorAll('#f button[type=submit]')];
+    const btns = [...document.querySelectorAll('button[type=submit][form=f]')];
     btns.forEach((b) => (b.disabled = true));
     const uploaded = [];
     const oldImages = [it.img, ...mdImages(it.body)]; // capa e imagens do texto antes desta edição
@@ -429,7 +451,7 @@ function editor(kind, id, rasc) {
         slug: slugFinal(),
         cat: picked[0],
         cats: picked,
-        excerpt: $('#e').value.trim() || plainText(body).slice(0, 130).trim() + '…',
+        excerpt: $('#e').value.replace(/\s+/g, ' ').trim() || plainText(body).slice(0, 130).trim() + '…',
         body,
         img,
       };

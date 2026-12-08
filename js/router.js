@@ -9,12 +9,11 @@ function route() {
     v = decodeURIComponent(h.slice(1).join('/'));
   stopCarousel();
   document.body.classList.toggle('on-panel', a === 'painel');
-  // modo leitura só nas páginas dos artigos e na edição deles; no editor ele já começa ligado (mais espaço para
-  // escrever), no artigo começa desligado, e fora deles a coluna lateral volta sempre ao normal
-  const editando = a === 'novo' || a === 'editar';
-  document.body.classList.toggle('pagina-artigo', a === 'post' || editando);
-  document.body.classList.toggle('editando', editando);
-  document.documentElement.classList.toggle('lado-recolhido', editando);
+  // modo leitura só nas páginas dos artigos (começa desligado; fora delas a coluna lateral volta sempre ao normal)
+  const editando = a === 'novo' || a === 'editar' || a === 'editarpagina';
+  document.body.classList.toggle('pagina-artigo', a === 'post');
+  document.body.classList.toggle('editando', editando); // no editor, a lateral dá lugar ao painel do artigo (editor-views.js)
+  document.documentElement.classList.remove('lado-recolhido');
   renderNav();
   renderSide();
   renderFaixa(a === '' || a === 'post', a === 'post' ? (findPost(v) || {}).slug || v : ''); // faixa de artigos: página inicial e artigos
