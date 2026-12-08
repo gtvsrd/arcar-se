@@ -190,11 +190,11 @@ const RTE_TOOLS = [
     ['bold', 'Negrito (Ctrl+B)', '<b>N</b>'],
     ['italic', 'Itálico (Ctrl+I)', '<i>I</i>'],
     ['underline', 'Sublinhado (Ctrl+U)', '<u>S</u>'],
-    ['strikeThrough', 'Tachado', '<s>T</s>'],
+    ['strikeThrough', 'Tachado (Ctrl+Shift+X)', '<s>T</s>'],
   ],
   [
-    ['insertUnorderedList', 'Lista com marcadores', rteIcon('M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01')],
-    ['insertOrderedList', 'Lista numerada', rteIcon('M10 6h10M10 12h10M10 18h10M4 4l1.5-1v6M3.5 15c.5-1.3 3-1.3 3 .4 0 1.3-3 2.2-3 3.6h3')],
+    ['insertUnorderedList', 'Lista com marcadores (Ctrl+Shift+8)', rteIcon('M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01')],
+    ['insertOrderedList', 'Lista numerada (Ctrl+Shift+7)', rteIcon('M10 6h10M10 12h10M10 18h10M4 4l1.5-1v6M3.5 15c.5-1.3 3-1.3 3 .4 0 1.3-3 2.2-3 3.6h3')],
   ],
   [
     ['justifyLeft', 'Alinhar à esquerda', rteIcon('M4 6h16M4 12h10M4 18h13')],
@@ -207,7 +207,7 @@ const RTE_TOOLS = [
     ['image', 'Inserir imagem', rteIcon('M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01')],
   ],
   [['ref', 'Referências: letra menor, no formato das referências bibliográficas', '<span class="rte-ref-ico" aria-hidden="true">Ref.</span>']],
-  [['clear', 'Limpar formatação', rteIcon('M6 5h12M12 5v14M4 20 20 4')]],
+  [['clear', 'Limpar formatação (Ctrl+\\)', rteIcon('M6 5h12M12 5v14M4 20 20 4')]],
 ];
 
 /**
@@ -216,7 +216,7 @@ const RTE_TOOLS = [
  */
 function createRichEditor(mount, body, labelId) {
   mount.innerHTML = `<div class="rte-tools" role="toolbar" aria-label="Formatação do texto">
-     <select id="rte-block" aria-label="Estilo do parágrafo" title="Estilo do parágrafo">
+     <select id="rte-block" aria-label="Estilo do parágrafo" title="Estilo do parágrafo. Ctrl+Alt+0: parágrafo, Ctrl+Alt+2: título, Ctrl+Alt+3: subtítulo">
        <option value="p">Parágrafo</option><option value="h2">Título</option><option value="h3">Subtítulo</option><option value="blockquote">Citação</option>
      </select>
      ${RTE_TOOLS.map(
@@ -945,6 +945,16 @@ function createRichEditor(mount, body, labelId) {
     }
   }
 
+  /** Limpar formatação: tira negrito, link, título, alinhamento e o formato de referência do trecho selecionado. */
+  const limpar = () => {
+    restore();
+    toggleRef(false);
+    exec('removeFormat');
+    exec('unlink');
+    exec('formatBlock', '<p>');
+    exec('justifyLeft');
+  };
+
   // ---------- barra de ferramentas ----------
   mount.querySelectorAll('.rte-btn').forEach((b) => {
     b.onmousedown = (e) => e.preventDefault(); // não tira o foco nem a seleção do texto
@@ -959,14 +969,8 @@ function createRichEditor(mount, body, labelId) {
       } else if (a === 'ref') {
         restore();
         toggleRef();
-      } else if (a === 'clear') {
-        restore();
-        toggleRef(false);
-        exec('removeFormat');
-        exec('unlink');
-        exec('formatBlock', '<p>');
-        exec('justifyLeft');
-      } else exec(a);
+      } else if (a === 'clear') limpar();
+      else exec(a);
     };
   });
   blockSel.onchange = () => {
@@ -991,6 +995,11 @@ function createRichEditor(mount, body, labelId) {
 
   // ---------- teclado, cliques, colar e arrastar ----------
   const SHORTCUTS = { b: 'bold', i: 'italic', u: 'underline' };
+  // os mesmos atalhos do Google Docs. Pela tecla física (code): com Shift, o 7 e o 8 escrevem & e *
+  const BLOCK_KEYS = { Digit0: 'p', Digit2: 'h2', Digit3: 'h3', Numpad0: 'p', Numpad2: 'h2', Numpad3: 'h3' }; // Ctrl+Alt+número
+  const SHIFT_KEYS = { Digit7: 'insertOrderedList', Digit8: 'insertUnorderedList', KeyX: 'strikeThrough' }; // Ctrl+Shift+tecla
+  // atalhos ao digitar, no começo de um parágrafo comum: o que se escreve antes do espaço e o formato que vira
+  const AUTO = { '-': 'insertUnorderedList', '*': 'insertUnorderedList', '1.': 'insertOrderedList', '#': 'h2', '##': 'h2', '###': 'h3', '>': 'blockquote' };
   let tabExits = false; // depois de Esc, o Tab volta a sair do editor (para quem navega só pelo teclado)
   root.addEventListener('blur', () => (tabExits = false));
   /** Insere um Tab de verdade (um caractere, com largura de 5 espaços até a próxima parada de tabulação). */
@@ -1047,7 +1056,25 @@ function createRichEditor(mount, body, labelId) {
       }
       if (!crop && !e.ctrlKey && !e.metaKey && !['Shift', 'Alt', 'Tab', 'Escape'].includes(e.key)) selectImg(null); // voltou a escrever
     }
-    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+    const mod = e.ctrlKey || e.metaKey;
+    // AltGr chega como Ctrl+Alt no Windows: não é atalho (no teclado brasileiro, AltGr+2 e AltGr+3 escrevem ² e ³)
+    const altGr = e.getModifierState && e.getModifierState('AltGraph');
+    if (mod && e.altKey && !e.shiftKey && !altGr && BLOCK_KEYS[e.code]) {
+      e.preventDefault();
+      exec('formatBlock', `<${BLOCK_KEYS[e.code]}>`);
+      return;
+    }
+    if (mod && e.shiftKey && !e.altKey && SHIFT_KEYS[e.code]) {
+      e.preventDefault();
+      exec(SHIFT_KEYS[e.code]);
+      return;
+    }
+    if (mod && !e.altKey && !e.shiftKey && e.key === '\\') {
+      e.preventDefault();
+      limpar();
+      return;
+    }
+    if (!mod || e.altKey || e.shiftKey) return;
     const key = e.key.toLowerCase();
     if (key === 'k') {
       e.preventDefault();
@@ -1073,6 +1100,25 @@ function createRichEditor(mount, body, labelId) {
     }
   });
   root.addEventListener('input', () => selectedImg && placeImgBar());
+  // "- " vira lista, "1. " lista numerada, "## " título, "### " subtítulo e "> " citação (Ctrl+Z desfaz e deixa o texto como foi digitado)
+  root.addEventListener('input', (e) => {
+    if (e.inputType !== 'insertText' || e.data !== ' ') return;
+    const s = selectionInside();
+    // o parágrafo em que se está escrevendo (o mais de dentro: o Chrome às vezes põe um parágrafo dentro de outro)
+    const bloco = s && s.isCollapsed && closestInEditor('p, li, h1, h2, h3, h4, h5, h6, blockquote, div');
+    if (!bloco || bloco.tagName !== 'P' || bloco.classList.contains('ref') || closestInEditor('li, blockquote')) return;
+    const r = s.getRangeAt(0).cloneRange();
+    r.setStart(bloco, 0);
+    const m = r.toString().match(/^(-|\*|1\.|#{1,3}|>)[ \u00A0]$/);
+    if (!m) return;
+    s.removeAllRanges();
+    s.addRange(r);
+    document.execCommand('delete'); // apaga o que foi digitado como atalho
+    const fmt = AUTO[m[1]];
+    if (fmt.startsWith('insert')) document.execCommand(fmt);
+    else document.execCommand('formatBlock', false, `<${fmt}>`);
+    syncState();
+  });
   root.addEventListener('paste', (e) => {
     const cd = e.clipboardData;
     if (!cd) return;

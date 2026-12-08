@@ -170,6 +170,7 @@ function editor(kind, id, rasc) {
    }
    <label id="blabel">Conteúdo</label>
    <div class="rte-wrap" id="rte"></div>
+   <div class="hint">No começo da linha, digite "- " para lista, "1. " para lista numerada, "## " para título, "### " para subtítulo e "> " para citação.</div>
    <div class="hint">Tab insere uma tabulação (Shift+Tab remove). Para sair do texto só pelo teclado, aperte Esc e depois Tab.</div>
    ${
      isPage
