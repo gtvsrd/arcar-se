@@ -1288,10 +1288,23 @@ dialog [hidden] {
   border: 0;
   padding: 0;
 }
-.writer--autor .writer-bio p {
-  margin: 0 0 0.4em;
+/* no máximo 4 linhas de apresentação, com reticências: quanto mais estreita a tela, menos texto aparece,
+   e o card fica sempre baixo (os parágrafos viram um texto corrido para o corte funcionar) */
+.writer--autor .writer-bio {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-bottom: 0.4em;
   font-size: 15px;
   line-height: 1.5;
+}
+.writer--autor .writer-bio p {
+  display: inline;
+  margin: 0;
+}
+.writer--autor .writer-bio p + p::before {
+  content: ' ';
 }
 .art .writer--autor .writer-links {
   margin-top: auto;
