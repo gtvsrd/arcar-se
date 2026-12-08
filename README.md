@@ -107,6 +107,7 @@ A versão aparece no rodapé (ex.: `v1.0.1`) e fica em `site.config.json`, no ca
 
 Histórico:
 
+- `1.10.2` — editor: a tela de carregamento já aparece no formato do editor, com o painel na lateral (antes mostrava o formato antigo e pulava); a caixa Avisos do painel passa a se chamar Atalhos.
 - `1.10.1` — editor: as dicas de uso foram para a caixa Avisos do painel; campo do título na mesma largura da caixa do texto.
 - `1.10.0` — editor: categorias em caixas de seleção (a primeira é a principal; "+" abre a próxima, até 3), título em caixa grande com a letra dos títulos, rótulos Título e Conteúdo maiores, prévia do card no painel e barra de formatação numa linha só no celular. A data do artigo passa a ser a da primeira publicação (supabase/data-de-publicacao.sql).
 - `1.9.0` — editor: várias imagens no texto (sem limite; colar ou arrastar várias de uma vez), vídeo do YouTube (botão na barra; player sem cookies no artigo), listas com subitens (Tab e Shift+Tab, até 3 níveis) e linha divisória (botão ou "---"); janelas do editor com Cancelar à esquerda e Aplicar à direita.
