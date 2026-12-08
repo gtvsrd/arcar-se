@@ -107,6 +107,7 @@ A versão aparece no rodapé (ex.: `v1.0.1`) e fica em `site.config.json`, no ca
 
 Histórico:
 
+- `1.7.1` — faixa "Todos os artigos": todos os cards do mesmo tamanho, com a capa ocupando a metade de cima.
 - `1.7.0` — faixa "Todos os artigos" (cards em fila horizontal, com rolagem) acima do rodapé na página inicial e no fim dos artigos, sem o artigo aberto; a grade da página inicial mostra os 6 mais recentes; links de voltar sem sublinhado e "← Testes" de volta como link simples.
 - `1.6.0` — card de quem escreveu no fim de cada artigo; cards dos escritores com altura fixa em qualquer tela (nome e redes numa linha, apresentação cortada com "…") e "Ler mais", que abre o card para baixo.
 - `1.5.8` — página Escritores: apresentação limitada a 250 caracteres (o tamanho da maior hoje) e cards todos da mesma altura, com as redes no pé.
