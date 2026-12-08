@@ -1750,3 +1750,13 @@ a.voltar:hover {
     padding-bottom: 18px;
   }
 }
+
+/* Linha divisória do artigo ("---"): um traço curto e fino, centralizado */
+.body hr {
+  width: 30%;
+  min-width: 80px;
+  margin: 2.4em auto;
+  border: 0;
+  border-top: 1px solid var(--mut);
+  opacity: 0.6;
+}

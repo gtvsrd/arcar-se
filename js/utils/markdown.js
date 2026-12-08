@@ -6,6 +6,7 @@
  * imagem do artigo num bloco só dela, com tamanho, corte e legenda: ![descrição](endereço){w=60 c=10,5,80,90 r=66.67}
  * e a legenda na linha de baixo (w = largura em % da coluna; c = corte x,y,largura,altura em % da imagem original;
  * r = altura/largura da imagem original em %),
+ * "---" num bloco só dele (linha divisória),
  * e "{centro} ", "{direita} " ou "{justificado} " no começo do bloco (alinhamento), e "{referencia} " (parágrafo no
  * formato das referências bibliográficas: letra menor, alinhado à esquerda, espaço simples). A barra invertida mantém um símbolo literal: \*
  */
@@ -119,6 +120,7 @@ function md(t) {
       // imagem num bloco só dela (com ajustes e legenda opcionais): vira figura centralizada
       const fg = b.match(/^!\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)(?:\{([^}]*)\})?(?:\n([\s\S]*))?$/);
       if (fg) return figureHTML({ src: fg[2], alt: fg[1], ...figAttrs(fg[3]), cap: (fg[4] || '').replace(/\n+/g, ' ').trim() });
+      if (b === '---') return '<hr>'; // linha divisória
       if (b.startsWith('## ')) return `<h2${st}>` + mdInline(b.slice(3)) + '</h2>';
       if (b.startsWith('### ')) return `<h3${st}>` + mdInline(b.slice(4)) + '</h3>';
       const ls = b.split('\n');
@@ -153,6 +155,7 @@ function plainText(t) {
     .replace(/!\[[^\]]*\]\([^)\s]*\)(\{[^}]*\})?/g, ' ')
     .replace(/\[([^\]]+)\]\([^)\s]*\)/g, '$1')
     .replace(/^\{(centro|direita|justificado|referencia)\} */gm, '')
+    .replace(/^---$/gm, '')
     .replace(/^(#{2,3} |- |> |\d+\. )/gm, '')
     .replace(/\\([\\*\[\]~+#\-.{>])|\*+|\+\+|~~/g, (_, c) => c || '')
     .replace(/\s+/g, ' ')

@@ -21,7 +21,8 @@ const rteEscape = (t) =>
 const rteEscapeStarts = (t) =>
   t
     .replace(/^(#{2,3} |- |> |\{(?:centro|direita|justificado|referencia)\})/gm, '\\$1')
-    .replace(/^(\d+)\. /gm, '$1\\. ');
+    .replace(/^(\d+)\. /gm, '$1\\. ')
+    .replace(/^---$/gm, '\\---'); // três traços digitados como texto não viram linha divisória
 
 /** Codifica o que encerraria o endereço antes da hora no Markdown: espaços e parênteses. */
 const rteUrl = (u) => u.trim().replace(/[()\s]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0'));
@@ -144,6 +145,11 @@ function htmlToMd(root, resolve = (src) => src) {
         add('', rteFigMd(n, resolve));
         continue;
       }
+      if (n.tagName === 'HR') {
+        flush();
+        out.push('---'); // linha divisória
+        continue;
+      }
       if (!n.matches(RTE_BLOCK_TAGS) && !n.querySelector(RTE_BLOCK_TAGS)) {
         run.push(n);
         continue;
@@ -205,6 +211,7 @@ const RTE_TOOLS = [
   [
     ['link', 'Inserir link (Ctrl+K)', rteIcon('M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1')],
     ['image', 'Inserir imagem', rteIcon('M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01')],
+    ['hr', 'Linha divisória (ou digite ---)', rteIcon('M4 12h16M9 6h6M9 18h6')],
   ],
   [['ref', 'Referências: letra menor, no formato das referências bibliográficas', '<span class="rte-ref-ico" aria-hidden="true">Ref.</span>']],
   [['clear', 'Limpar formatação (Ctrl+\\)', rteIcon('M6 5h12M12 5v14M4 20 20 4')]],
@@ -325,7 +332,7 @@ function createRichEditor(mount, body, labelId) {
     const hit = n.closest(sel);
     return hit && root.contains(hit) ? hit : null;
   };
-  const hasContent = (el) => el.textContent.trim() || el.querySelector('img');
+  const hasContent = (el) => el.tagName === 'HR' || el.textContent.trim() || el.querySelector('img, hr');
   const figs = () => [...root.querySelectorAll('figure.fig')];
 
   /** Dados de uma figura (endereço, descrição, largura, corte, proporção e legenda), sem escape. */
@@ -740,7 +747,7 @@ function createRichEditor(mount, body, labelId) {
           on = document.queryCommandState(a);
         } catch (e) {}
       }
-      if (['undo', 'redo', 'clear'].includes(a)) b.removeAttribute('aria-pressed');
+      if (['undo', 'redo', 'clear', 'hr'].includes(a)) b.removeAttribute('aria-pressed');
       else b.setAttribute('aria-pressed', on);
     });
     const blockEl = closestInEditor('h1,h2,h3,h4,h5,h6,blockquote');
@@ -759,11 +766,11 @@ function createRichEditor(mount, body, labelId) {
       <label for="rl-url">Endereço (URL)</label><input type="text" id="rl-url" placeholder="https://exemplo.com" autocomplete="off" spellcheck="false">
       <div id="rl-textrow"><label for="rl-text">Texto do link</label><input type="text" id="rl-text"></div>
       <div class="err" id="rl-err"></div>
-      <div class="acts"><button class="btn" type="submit">Aplicar</button><button class="btn del" type="button" id="rl-rm">Remover link</button><button class="btn alt" type="button" id="rl-cancel">Cancelar</button></div>
+      <div class="acts"><button class="btn alt" type="button" id="rl-cancel">Cancelar</button><button class="btn del" type="button" id="rl-rm">Remover link</button><button class="btn acts-dir" type="submit">Aplicar</button></div>
     </form></dialog>
     <dialog id="rte-cap"><form method="dialog"><h2>Legenda da imagem</h2>
       <label for="rc-text">Texto que aparece embaixo da imagem</label><input type="text" id="rc-text" maxlength="200" placeholder="Ex.: Ilustração: Fulano de Tal" autocomplete="off">
-      <div class="acts"><button class="btn" type="submit">Aplicar</button><button class="btn del" type="button" id="rc-rm">Tirar legenda</button><button class="btn alt" type="button" id="rc-cancel">Cancelar</button></div>
+      <div class="acts"><button class="btn alt" type="button" id="rc-cancel">Cancelar</button><button class="btn del" type="button" id="rc-rm">Tirar legenda</button><button class="btn acts-dir" type="submit">Aplicar</button></div>
     </form></dialog>
     <dialog id="rte-img"><form method="dialog"><h2 id="ri-title">Inserir imagem</h2>
       <label for="ri-file">Arquivo do computador</label><input type="file" id="ri-file" accept="image/*">
@@ -771,7 +778,7 @@ function createRichEditor(mount, body, labelId) {
       <label for="ri-alt">Descrição da imagem</label><input type="text" id="ri-alt" placeholder="Para quem não consegue ver a imagem">
       <img class="img-prev" id="ri-prev" alt="Prévia da imagem" hidden>
       <div class="err" id="ri-err"></div>
-      <div class="acts"><button class="btn" type="submit" id="ri-ok">Inserir</button><button class="btn del" type="button" id="ri-rm">Remover</button><button class="btn alt" type="button" id="ri-cancel">Cancelar</button></div>
+      <div class="acts"><button class="btn alt" type="button" id="ri-cancel">Cancelar</button><button class="btn del" type="button" id="ri-rm">Remover</button><button class="btn acts-dir" type="submit" id="ri-ok">Inserir</button></div>
     </form></dialog>`;
   mount.closest('.art').appendChild(dialogs);
   const q = (s) => dialogs.querySelector(s);
@@ -945,6 +952,36 @@ function createRichEditor(mount, body, labelId) {
     }
   }
 
+  /**
+   * Linha divisória depois do bloco em que o cursor está (ou no lugar dele, se estiver vazio ou for só "---").
+   * Num passo só do Ctrl+Z; o cursor vai para o parágrafo seguinte.
+   */
+  function inserirDivisor() {
+    const bloco = currentBlock();
+    const { copy } = copyWith(null);
+    const alvo = bloco ? copy.children[[...root.children].indexOf(bloco)] : copy.lastElementChild;
+    const hr = document.createElement('hr');
+    hr.setAttribute('data-novo', '1');
+    if (alvo && alvo.tagName === 'P' && !alvo.querySelector('img, hr') && /^(---)?$/.test(alvo.textContent.trim())) alvo.replaceWith(hr);
+    else if (alvo) alvo.after(hr);
+    else copy.append(hr);
+    if (!hr.nextElementSibling) hr.insertAdjacentHTML('afterend', '<p><br></p>');
+    commit(copy);
+    const novo = root.querySelector('hr[data-novo]');
+    if (!novo) return;
+    novo.removeAttribute('data-novo');
+    const depois = novo.nextElementSibling;
+    if (depois) {
+      const r = document.createRange();
+      r.setStart(depois, 0);
+      r.collapse(true);
+      const s = getSelection();
+      s.removeAllRanges();
+      s.addRange(r);
+      lastRange = r;
+    }
+  }
+
   /** Limpar formatação: tira negrito, link, título, alinhamento e o formato de referência do trecho selecionado. */
   const limpar = () => {
     restore();
@@ -969,6 +1006,9 @@ function createRichEditor(mount, body, labelId) {
       } else if (a === 'ref') {
         restore();
         toggleRef();
+      } else if (a === 'hr') {
+        restore();
+        inserirDivisor();
       } else if (a === 'clear') limpar();
       else exec(a);
     };
@@ -1102,6 +1142,13 @@ function createRichEditor(mount, body, labelId) {
   root.addEventListener('input', () => selectedImg && placeImgBar());
   // "- " vira lista, "1. " lista numerada, "## " título, "### " subtítulo e "> " citação (Ctrl+Z desfaz e deixa o texto como foi digitado)
   root.addEventListener('input', (e) => {
+    // "---" sozinho na linha vira linha divisória
+    if (e.inputType === 'insertText' && e.data === '-') {
+      const s = selectionInside();
+      const b = s && s.isCollapsed && currentBlock();
+      if (b && b.tagName === 'P' && !b.classList.contains('ref') && b.textContent === '---' && !b.querySelector('p, ul, ol, img')) inserirDivisor();
+      return;
+    }
     if (e.inputType !== 'insertText' || e.data !== ' ') return;
     const s = selectionInside();
     // o parágrafo em que se está escrevendo (o mais de dentro: o Chrome às vezes põe um parágrafo dentro de outro)
