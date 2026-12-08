@@ -8,7 +8,7 @@
 }
 
 .hero {
-  --k: 1.5; /* escala do destaque: altura e fontes */
+  --k: 1.2; /* altura mínima do destaque = esta escala x a altura de um card comum */
   --side: 76px; /* espaço lateral do texto, para as setas não cobrirem o conteúdo */
   margin-bottom: 30px;
 }
@@ -51,12 +51,17 @@
   font-size: 17px;
 }
 .hero .cb {
-  padding: 28px var(--side) 24px;
+  padding: 18px var(--side) 16px;
 }
 .hero .cb h2 {
-  font-size: 34px;
+  font-size: 30px;
   line-height: 1.22;
-  margin-bottom: 14px;
+  margin-bottom: 8px;
+  /* no máximo 2 linhas: assim o destaque não cresce com títulos longos */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .hero .meta {
   font-size: 15px;
@@ -67,11 +72,12 @@
   font-size: 13px;
 }
 .hero .cb p {
-  font-size: 18.5px;
-  line-height: 1.6;
-  margin: 16px 0 22px;
+  flex: 0 0 auto; /* a altura é a das 2 linhas: com flex:1 a caixa crescia e deixava aparecer o texto depois das reticências */
+  font-size: 17px;
+  line-height: 1.55;
+  margin: 10px 0 14px;
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
