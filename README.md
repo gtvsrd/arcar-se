@@ -107,6 +107,7 @@ A versão aparece no rodapé (ex.: `v1.0.1`) e fica em `site.config.json`, no ca
 
 Histórico:
 
+- `1.8.0` — editor de artigos: rascunho automático guardado no navegador e aviso ao sair sem salvar; atalhos ao digitar ("- ", "1. ", "## ", "> ") e de teclado (títulos, listas, tachado, limpar, Ctrl+S); contagem de palavras e rodinha no resumo; título e texto na coluna principal, com painel do artigo ao lado (categorias, resumo, capa, publicação) e atalho de salvar no topo. Tempo de leitura ("4 min") nos artigos e cards, calculado do texto.
 - `1.7.2` — faixa "Todos os artigos": categoria sobre a capa, como nos outros cards; o título diminui a letra só o necessário para caber inteiro.
 - `1.7.1` — faixa "Todos os artigos": todos os cards do mesmo tamanho, com a capa ocupando a metade de cima.
 - `1.7.0` — faixa "Todos os artigos" (cards em fila horizontal, com rolagem) acima do rodapé na página inicial e no fim dos artigos, sem o artigo aberto; a grade da página inicial mostra os 6 mais recentes; links de voltar sem sublinhado e "← Testes" de volta como link simples.
