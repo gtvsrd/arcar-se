@@ -1387,6 +1387,11 @@ dialog [hidden] {
     background 0.2s,
     border-color 0.2s;
 }
+.btn-voltar svg {
+  flex: none;
+  /* centraliza a seta na altura das maiúsculas do texto (o centro da caixa da fonte fica um pouco abaixo) */
+  transform: translateY(-0.055em);
+}
 .btn-voltar:hover {
   background: color-mix(in srgb, var(--ink) 8%, transparent);
   border-color: var(--ink);
