@@ -119,6 +119,16 @@ vm.runInContext(
   featCtx,
 );
 const site = { config, base, basePath, helpers, posts, pages, profiles, notice, boxes, year: new Date().getFullYear() };
+// faixa de artigos no fim da página inicial e dos artigos: mesmo faixa-views.js do app
+const faixaCtx = { document: undefined };
+vm.createContext(faixaCtx);
+vm.runInContext(fs.readFileSync(path.join(ROOT, 'js/views/faixa-views.js'), 'utf8') + '\n;this.faixaHTML = faixaHTML;', faixaCtx);
+site.faixa = (root, excluirSlug = '') => {
+  const lista = posts.filter((p) => p.slug !== excluirSlug);
+  if (!lista.length) return '';
+  const html = faixaCtx.faixaHTML(lista, (p) => ({ href: `${root}post/${p.slug}/`, data: helpers.fmtShort(p.date), cats: helpers.catsOf(p), cor: helpers.colorOf(p.cat) }));
+  return `<section id="faixa" class="faixa" aria-label="Todos os artigos">${html}</section>`;
+};
 featCtx.cardHTML = (p, hero) => cardHTML(p, { root: '', site, hero });
 // faixa de curtir/compartilhar: mesmo HTML do app (js/post-actions.js)
 const paCtx = { document: { addEventListener() {} } };
@@ -221,6 +231,7 @@ swap('<link rel="icon" type="image/svg+xml"', homeHead + '\n    <link rel="icon"
 swap('<nav id="nav"></nav>', `<nav id="nav">${navHTML(site, '')}</nav>`);
 swap('<main id="main"></main>', `<main id="main">${homeMain(site)}</main>`);
 swap('<aside id="side"></aside>', `<aside id="side">${sideHTML(site, '')}</aside>`);
+swap('<section id="faixa" class="faixa" aria-label="Todos os artigos" hidden></section>', site.faixa('') || '<section id="faixa" class="faixa" aria-label="Todos os artigos" hidden></section>');
 // versão do site no rodapé (site.config.json > version)
 swap('<span class="ver"></span>', config.version ? `<span class="ver">v${config.version}</span>` : '');
 write('index.html', index);

@@ -164,7 +164,7 @@ const EQUIPE_SCRIPTS = [
   'js/auth.js',
 ];
 
-export function pageShell({ site, root, title, head, main, adminHref, bodyAttrs = '', withViews = false, scripts = [] }) {
+export function pageShell({ site, root, title, head, main, adminHref, bodyAttrs = '', withViews = false, scripts = [], faixa = '' }) {
   const { esc } = site.helpers;
   const c = site.config;
   return `<!doctype html>
@@ -210,6 +210,7 @@ export function pageShell({ site, root, title, head, main, adminHref, bodyAttrs 
       <main id="main">${main}</main>
       <aside id="side">${sideHTML(site, root)}</aside>
     </div>
+    ${faixa}
     <footer>© <span id="yr">${site.year}</span> ${esc(c.siteName)} · Todos os direitos reservados${
       adminHref ? ` · <a href="${esc(adminHref)}" rel="nofollow">Admin</a>` : ''
     }${c.version ? ` · <span class="ver">v${esc(c.version)}</span>` : ''}</footer>
@@ -272,6 +273,8 @@ export function postPage(p, site) {
     adminHref: `${root}#/editar/${p.slug}`,
     bodyAttrs: ` class="pagina-artigo" data-post="${esc(p.id)}" data-slug="${esc(p.slug)}"`, // pagina-artigo: tem o modo leitura
     withViews: true,
+    faixa: site.faixa ? site.faixa(root, p.slug) : '', // todos os artigos, menos este
+    scripts: ['js/views/faixa-views.js'],
   });
 }
 
@@ -349,7 +352,7 @@ export function homeMain(site) {
   const root = '';
   // destaques já saem no HTML (mesmo código do app), para aparecerem junto com o resto da página
   const feat = site.featured ? site.posts.filter((p) => p.featured).slice(0, site.featured.HERO_MAX) : [];
-  const rest = site.posts.filter((p) => !feat.includes(p));
+  const rest = site.posts.slice(0, 6); // os 6 mais recentes, com ou sem destaque (HOME_MAX em post-views.js)
   const hero = feat.length ? site.featured.html(feat) : '';
   return (
     hero +

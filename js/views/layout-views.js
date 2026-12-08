@@ -103,44 +103,16 @@ function sideBoxesHTML(boxes = db.boxesOn ? db.boxes : null) {
 
 /** Desenha a coluna lateral (com o botão do modo leitura acima das caixas). */
 /**
- * Faixa de artigos: todos os artigos publicados, do mais novo ao mais antigo, numa fila horizontal no fundo do site
- * (acima do rodapé, na largura toda do site). Rola para os lados; no computador, setas nas pontas.
- * `mostrar`: falso nas telas de trabalho (painel, editor). Visual em css/layout.css (procure por "Faixa de artigos").
+ * Faixa de artigos no fundo do site (só na página inicial e nos artigos): todos os publicados, menos o que está aberto.
+ * O HTML e as setas ficam em faixa-views.js (o mesmo arquivo serve às páginas geradas).
  */
-function faixaCardHTML(p) {
-  const cats = catsOf(p);
-  return `<a class="mini" href="${postUrl(p)}">
-    <span class="mini-capa${p.img ? ' has-img' : ''}" style="background:${colorOf(p.cat)}">${p.img ? `<img src="${esc(p.img)}" alt="" loading="lazy">` : ''}</span>
-    <span class="mini-txt">
-      ${cats.length ? `<span class="mini-cat">${esc(cats[0])}</span>` : ''}
-      <span class="mini-titulo">${esc(p.title)}</span>
-      <span class="mini-data">${fmtShort(p.date)}</span>
-    </span>
-  </a>`;
-}
-function renderFaixa(mostrar = true) {
+function renderFaixa(mostrar = true, excluirSlug = '') {
   const el = $('#faixa');
   if (!el) return;
-  const lista = db.posts.filter((p) => p.pub).sort((a, b) => b.date.localeCompare(a.date));
+  const lista = db.posts.filter((p) => p.pub && p.slug !== excluirSlug).sort((a, b) => b.date.localeCompare(a.date));
   el.hidden = !mostrar || !lista.length;
-  if (el.hidden) return;
-  el.innerHTML = `<div class="faixa-topo"><h2>Todos os artigos</h2>
-     <div class="faixa-setas"><button type="button" class="faixa-seta" data-dir="-1" aria-label="Artigos anteriores">‹</button><button type="button" class="faixa-seta" data-dir="1" aria-label="Mais artigos">›</button></div></div>
-    <div class="faixa-trilho" tabindex="0">${lista.map(faixaCardHTML).join('')}</div>`;
-  const trilho = el.querySelector('.faixa-trilho');
-  const setas = el.querySelectorAll('.faixa-seta');
-  const atualizar = () => {
-    const fim = trilho.scrollWidth - trilho.clientWidth;
-    setas[0].disabled = trilho.scrollLeft <= 2;
-    setas[1].disabled = trilho.scrollLeft >= fim - 2;
-    el.classList.toggle('sem-rolagem', fim <= 2);
-    trilho.classList.toggle('mais-esq', trilho.scrollLeft > 2);
-    trilho.classList.toggle('mais-dir', trilho.scrollLeft < fim - 2);
-  };
-  setas.forEach((b) => (b.onclick = () => trilho.scrollBy({ left: Number(b.dataset.dir) * trilho.clientWidth * 0.85, behavior: 'smooth' })));
-  trilho.addEventListener('scroll', atualizar, { passive: true });
-  if (window.ResizeObserver) new ResizeObserver(atualizar).observe(trilho);
-  atualizar();
+  el.innerHTML = el.hidden ? '' : faixaHTML(lista, (p) => ({ href: postUrl(p), data: fmtShort(p.date), cats: catsOf(p), cor: colorOf(p.cat) }));
+  ligarFaixa(el);
 }
 
 function renderSide() {
