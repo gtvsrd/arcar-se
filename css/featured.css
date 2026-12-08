@@ -88,6 +88,10 @@
   display: block;
   -webkit-line-clamp: unset;
 }
+/* Ler artigo e leituras ficam sempre no pé do destaque, por menor que seja o resumo */
+.hero .card-foot {
+  margin-top: auto;
+}
 .hero .card-foot .more {
   font-size: 16.5px;
 }
