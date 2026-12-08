@@ -13,6 +13,7 @@
 .cover-link {
   display: block;
   color: inherit;
+  text-decoration: none; /* senão as categorias sobre a capa herdam o sublinhado do link */
 }
 .cover {
   position: relative;
