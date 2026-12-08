@@ -104,6 +104,13 @@ addEventListener('beforeunload', (e) => {
   e.returnValue = '';
 });
 document.addEventListener('visibilitychange', () => document.hidden && editorAberto() && editorGuard.guardar());
+// Ctrl+S salva (o primeiro botão de salvar: para o criador, "Salvar rascunho"), em vez de o navegador salvar a página
+document.addEventListener('keydown', (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 's' || !editorAberto()) return;
+  e.preventDefault();
+  const btn = document.querySelector('.ed-topo button[type=submit][form=f]');
+  if (btn && !btn.disabled && !document.querySelector('dialog[open]')) editorGuard.form.requestSubmit(btn);
+});
 
 /** Máximo de caracteres do resumo (o que aparece no card). */
 const EXCERPT_MAX = 160;
@@ -164,9 +171,16 @@ function editor(kind, id, rasc) {
     creator && !(me && db.profiles[me.id] && db.profiles[me.id].display_name)
       ? '<div class="hint">Defina seu nome de exibição em <a href="#/painel/perfil">Painel › Perfil</a> para ele aparecer neste artigo.</div>'
       : '';
+  // botões de salvar (os mesmos no atalho do topo e na caixa Publicação, no fim do painel)
+  const salvarHTML = (dir) =>
+    isPage || admin
+      ? `<button class="btn sm${dir}" type="submit" form="f">${isPage ? 'Salvar página' : 'Salvar artigo'}</button>`
+      : it.pub
+        ? `<button class="btn sm${dir}" type="submit" form="f" data-act="save">Salvar alterações</button>`
+        : `<button class="btn sm alt${dir}" type="submit" form="f" data-act="draft">Salvar rascunho</button><button class="btn sm" type="submit" form="f" data-act="review">Enviar para revisão</button>`;
   // Coluna principal: só o título e o texto. O resto (publicação, categorias, resumo, capa) fica no painel ao lado,
   // no lugar das caixas da lateral; os campos de lá pertencem ao mesmo formulário (form="f").
-  $('#main').innerHTML = `<div class="art art--edit"><h1>${isPage ? 'Editar página' : id ? 'Editar artigo' : 'Novo artigo'}</h1>${note}${noName}<div id="rascbox"></div>
+  $('#main').innerHTML = `<div class="art art--edit"><div class="ed-topo"><h1>${isPage ? 'Editar página' : id ? 'Editar artigo' : 'Novo artigo'}</h1><div class="acts">${salvarHTML('')}</div></div>${note}${noName}<div id="rascbox"></div>
   <form id="f">
    <label for="t">Título</label>${
      isPage
@@ -234,13 +248,7 @@ function editor(kind, id, rasc) {
             : '<div class="hint">Criadores não publicam: salve como rascunho ou envie para revisão e o administrador publica.</div>'
     }
      <div class="hint rasc-st" id="rascst" role="status"></div>
-     <div class="acts"><a class="btn sm alt" href="${admin ? '#/' : '#/painel'}">Cancelar</a>${
-       isPage || admin
-         ? `<button class="btn sm acts-dir" type="submit" form="f">${isPage ? 'Salvar página' : 'Salvar artigo'}</button>`
-         : it.pub
-           ? '<button class="btn sm acts-dir" type="submit" form="f" data-act="save">Salvar alterações</button>'
-           : '<button class="btn sm alt acts-dir" type="submit" form="f" data-act="draft">Salvar rascunho</button><button class="btn sm" type="submit" form="f" data-act="review">Enviar para revisão</button>'
-     }</div>`,
+     <div class="acts"><a class="btn sm alt" href="${admin ? '#/' : '#/painel'}">Cancelar</a>${salvarHTML(' acts-dir')}</div>`,
   )}</div>`;
   const rte = createRichEditor($('#rte'), v.body, 'blabel');
   $('#blabel').onclick = () => rte.focus();
