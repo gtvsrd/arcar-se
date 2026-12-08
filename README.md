@@ -107,6 +107,7 @@ A versão aparece no rodapé (ex.: `v1.0.1`) e fica em `site.config.json`, no ca
 
 Histórico:
 
+- `1.10.0` — editor: categorias em caixas de seleção (a primeira é a principal; "+" abre a próxima, até 3), título em caixa grande com a letra dos títulos, rótulos Título e Conteúdo maiores, prévia do card no painel e barra de formatação numa linha só no celular. A data do artigo passa a ser a da primeira publicação (supabase/data-de-publicacao.sql).
 - `1.9.0` — editor: várias imagens no texto (sem limite; colar ou arrastar várias de uma vez), vídeo do YouTube (botão na barra; player sem cookies no artigo), listas com subitens (Tab e Shift+Tab, até 3 níveis) e linha divisória (botão ou "---"); janelas do editor com Cancelar à esquerda e Aplicar à direita.
 - `1.8.0` — editor de artigos: rascunho automático guardado no navegador e aviso ao sair sem salvar; atalhos ao digitar ("- ", "1. ", "## ", "> ") e de teclado (títulos, listas, tachado, limpar, Ctrl+S); contagem de palavras e rodinha no resumo; título e texto na coluna principal, com painel do artigo ao lado (categorias, resumo, capa, publicação) e atalho de salvar no topo. Tempo de leitura ("4 min") nos artigos e cards, calculado do texto.
 - `1.7.2` — faixa "Todos os artigos": categoria sobre a capa, como nos outros cards; o título diminui a letra só o necessário para caber inteiro.
