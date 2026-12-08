@@ -121,7 +121,6 @@ function trInicio(s) {
   trocar(
     '#main',
     `<article class="art testes">
-      <p class="testes-volta">${voltarHTML('#/testes', 'Testes')}</p>
       <h1>${esc(TESTES[0].titulo)}</h1>
       <div class="body">
         <p>Você vai ler <b>50 frases</b> sobre comportamentos do dia a dia. Para cada uma, marque o quanto ela descreve você. Leva cerca de 5 minutos.</p>
@@ -133,7 +132,7 @@ function trInicio(s) {
         <p class="hint">Suas respostas ficam só neste navegador e somem quando você fecha a aba.</p>
         <p class="hint">${TR_CREDITO}</p>
       </div>
-      <div class="acts"><button class="btn" id="tr-comecar" type="button">Começar</button></div>
+      <div class="acts">${voltarHTML('#/testes', 'Testes')}<button class="btn acts-dir" id="tr-comecar" type="button">Começar</button></div>
     </article>`,
   );
   $('#tr-comecar').onclick = () => {
@@ -175,7 +174,6 @@ function trPagina(s) {
   trocar(
     '#main',
     `<article class="art testes${uma ? ' tr-uma' : ''}" data-k="teste-rapido-${porTela}-${de}${anal ? '-analise' : ''}">
-      <p class="testes-volta">${voltarHTML('#/testes', 'Testes')}</p>
       <h1>${esc(TESTES[0].titulo)}</h1>
       <div class="tr-progresso" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${respondidas}" aria-label="Frases respondidas">
         <span style="width:${(respondidas / total) * 100}%"></span>
@@ -185,8 +183,9 @@ function trPagina(s) {
       <form id="tr-form">${itens}
         <p class="err" id="tr-err" role="status"></p>
         <div class="acts tr-acts">
+          ${voltarHTML('#/testes', 'Testes')}
           ${de > 0 ? '<button class="btn alt" type="button" id="tr-voltar">Voltar</button>' : ''}
-          <button class="btn" type="submit">${ultima ? 'Ver meu resultado' : 'Próxima'}</button>
+          <button class="btn acts-dir" type="submit">${ultima ? 'Ver meu resultado' : 'Próxima'}</button>
         </div>
       </form>
       <p class="hint"><button class="linkbtn" type="button" id="tr-reiniciar">Recomeçar do zero</button></p>
@@ -362,7 +361,6 @@ function trResultado(s) {
   trocar(
     '#main',
     `<article class="art testes" data-k="teste-rapido-resultado${anal ? '-analise' : ''}">
-      <p class="testes-volta">${voltarHTML('#/testes', 'Testes')}</p>
       <h1>Seu resultado</h1>
       <p class="testes-lead">${esc(TESTES[0].titulo)}. Cada barra mostra onde você ficou em relação a outras pessoas que fizeram o teste.</p>
       ${trAnaliseInterruptorHTML()}
@@ -375,8 +373,8 @@ function trResultado(s) {
       </div>
       <p class="hint tr-credito">${TR_CREDITO} <a href="#/testes">Origem e créditos</a></p>
       <div class="acts">
-        <a class="btn alt" href="#/testes">Ver os testes</a>
-        <button class="btn alt" type="button" id="tr-refazer">Refazer o teste</button>
+        ${voltarHTML('#/testes', 'Testes')}
+        <button class="btn alt acts-dir" type="button" id="tr-refazer">Refazer o teste</button>
       </div>
     </article>`,
   );

@@ -5,11 +5,6 @@
   font-size: 18px;
   margin-top: -0.2em;
 }
-.testes-volta {
-  /* sobe o botão para perto da borda de cima do card (metade do espaço interno) */
-  margin: calc(var(--pad) * -0.5) 0 12px;
-  font-size: 15px;
-}
 .testes .body ul {
   padding-left: 20px;
 }
@@ -147,9 +142,7 @@
   outline: 2px solid var(--warm);
   outline-offset: 2px;
 }
-.tr-acts {
-  justify-content: flex-end;
-}
+/* voltar à esquerda, Próxima à direita (.acts-dir) */
 .tr-acts .btn {
   padding: 10px 22px;
 }
@@ -603,12 +596,7 @@
   font-size: 16.5px;
   padding: 10px 16px;
 }
-.tr-uma .tr-acts {
-  justify-content: space-between;
-}
-.tr-uma .tr-acts .btn:only-child {
-  margin-left: auto;
-}
+
 
 /* créditos e referências (#/testes) */
 .testes-refs {
@@ -620,4 +608,9 @@
 }
 .tr-credito {
   margin-top: 14px;
+}
+
+/* "Fazer o teste": botão de seguir, à direita do card */
+.teste-card > .btn {
+  align-self: flex-end;
 }

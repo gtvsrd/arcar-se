@@ -158,8 +158,15 @@ a.cover-cat:hover {
 }
 .acts {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   margin-top: 10px;
+}
+/* Regra do site: voltar, cancelar e recusar à esquerda; confirmar e seguir à direita.
+   O primeiro botão do lado direito leva .acts-dir (empurra ele e os seguintes para a direita). */
+.acts > .acts-dir {
+  margin-left: auto;
 }
 .btn {
   background: var(--ac);

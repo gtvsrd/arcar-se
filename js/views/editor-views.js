@@ -77,13 +77,13 @@ function editor(kind, id) {
            ? '<div class="hint">Este artigo está publicado. As alterações vão ao ar assim que você salvar.</div>'
            : '<div class="hint">Criadores não publicam: salve como rascunho ou envie para revisão e o administrador publica.</div>'
    }
-   <div class="acts" style="margin-top:18px">${
+   <div class="acts" style="margin-top:18px"><a class="btn alt" href="${admin ? '#/' : '#/painel'}">Cancelar</a>${
      isPage || admin
-       ? `<button class="btn" type="submit">${isPage ? 'Salvar página' : 'Salvar artigo'}</button>`
+       ? `<button class="btn acts-dir" type="submit">${isPage ? 'Salvar página' : 'Salvar artigo'}</button>`
        : it.pub
-         ? '<button class="btn" type="submit" data-act="save">Salvar alterações</button>'
-         : '<button class="btn" type="submit" data-act="review">Enviar para revisão</button><button class="btn alt" type="submit" data-act="draft">Salvar rascunho</button>'
-   }<a class="btn alt" href="${admin ? '#/' : '#/painel'}">Cancelar</a></div>
+         ? '<button class="btn acts-dir" type="submit" data-act="save">Salvar alterações</button>'
+         : '<button class="btn alt acts-dir" type="submit" data-act="draft">Salvar rascunho</button><button class="btn" type="submit" data-act="review">Enviar para revisão</button>'
+   }</div>
   </form></div>`;
   const rte = createRichEditor($('#rte'), it.body, 'blabel');
   $('#blabel').onclick = () => rte.focus();
@@ -259,7 +259,7 @@ async function resetPassword() {
       '<div class="art"><h1>Link inválido ou expirado</h1><p>O link para criar uma nova senha vale por pouco tempo e só pode ser usado uma vez. Clique em <b>Entrar</b> › <b>Esqueci a senha</b> para receber outro.</p><p><a href="#/">← Voltar aos artigos</a></p></div>';
     return;
   }
-  $('#main').innerHTML = `<div class="art"><h1>Criar nova senha</h1><form id="f"><label for="np">Nova senha (mínimo 6 caracteres)</label><input type="password" id="np" minlength="6" required autocomplete="new-password"><label for="np2">Repita a nova senha</label><input type="password" id="np2" minlength="6" required autocomplete="new-password"><div class="err" id="rerr" role="alert"></div><div class="acts" style="margin-top:18px"><button class="btn" type="submit">Salvar nova senha</button></div></form></div>`;
+  $('#main').innerHTML = `<div class="art"><h1>Criar nova senha</h1><form id="f"><label for="np">Nova senha (mínimo 6 caracteres)</label><input type="password" id="np" minlength="6" required autocomplete="new-password"><label for="np2">Repita a nova senha</label><input type="password" id="np2" minlength="6" required autocomplete="new-password"><div class="err" id="rerr" role="alert"></div><div class="acts" style="margin-top:18px"><button class="btn acts-dir" type="submit">Salvar nova senha</button></div></form></div>`;
   $('#f').onsubmit = async (e) => {
     e.preventDefault();
     if ($('#np').value !== $('#np2').value) {
@@ -292,7 +292,7 @@ async function resetPassword() {
 /** Formulário de troca de senha (admin e criadores). */
 function account() {
   $('#main').innerHTML =
-    `<div class="art"><h1>Alterar senha</h1><form id="f"><label for="np">Nova senha (mínimo 6 caracteres)</label><input type="password" id="np" minlength="6" required autocomplete="new-password"><div class="acts" style="margin-top:18px"><button class="btn" type="submit">Salvar senha</button><a class="btn alt" href="#/painel/perfil">Cancelar</a></div></form></div>`;
+    `<div class="art"><h1>Alterar senha</h1><form id="f"><label for="np">Nova senha (mínimo 6 caracteres)</label><input type="password" id="np" minlength="6" required autocomplete="new-password"><div class="acts" style="margin-top:18px"><a class="btn alt" href="#/painel/perfil">Cancelar</a><button class="btn acts-dir" type="submit">Salvar senha</button></div></form></div>`;
   $('#f').onsubmit = async (e) => {
     e.preventDefault();
     try {
