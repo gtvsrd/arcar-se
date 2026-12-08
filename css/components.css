@@ -595,15 +595,7 @@ dialog [hidden] {
   content: '·';
   margin-right: 6px;
 }
-/* card estreito: fica só "4 min", para caber na linha com as leituras e o "Ler artigo" */
-.card-foot {
-  container-type: inline-size;
-}
-@container (max-width: 300px) {
-  .card-foot .tl-resto {
-    display: none;
-  }
-}
+
 .card-foot .acts {
   margin: 0 0 0 auto;
 }

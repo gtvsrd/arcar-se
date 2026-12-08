@@ -141,10 +141,10 @@ const contarPalavras = (body) => (plainText(body || '').match(/\S+/g) || []).len
  *  então vale para qualquer artigo, novo ou antigo. */
 const tempoLeitura = (body) => Math.max(1, Math.round(contarPalavras(body) / 200));
 
-/** "4 min de leitura". Nos cards estreitos o " de leitura" some por CSS (.tl-resto, em components.css). */
+/** Tempo de leitura como aparece no site: "4 min" (por extenso na dica ao passar o mouse). */
 const tempoLeituraHTML = (body) => {
   const m = tempoLeitura(body);
-  return `<span class="tleitura" title="Tempo de leitura: ${m} ${m === 1 ? 'minuto' : 'minutos'}">${m} min<span class="tl-resto"> de leitura</span></span>`;
+  return `<span class="tleitura" title="Tempo de leitura: ${m} ${m === 1 ? 'minuto' : 'minutos'}">${m} min</span>`;
 };
 
 /** Tira a formatação do Markdown e devolve só o texto (usado em resumos e descrições). */
