@@ -293,7 +293,7 @@ function profileForm(userId, { back, after, who = '', extra = '' }) {
      </div>
    </div>
    <label for="pbio">Texto de apresentação</label>
-   <textarea id="pbio" rows="6" maxlength="1200" placeholder="Quem é você, sua formação, sobre o que escreve…">${esc(cur.bio || '')}</textarea>
+   <textarea id="pbio" rows="4" maxlength="${BIO_MAX}" placeholder="Quem é você, sua formação, sobre o que escreve…">${esc(cur.bio || '')}</textarea>
    <div class="hint"><span id="pbion"></span> Deixe uma linha em branco para começar outro parágrafo.</div>
    <div class="acts" style="margin-top:18px"><a class="btn alt" href="${back}">Cancelar</a><button class="btn acts-dir" type="submit">Salvar perfil</button></div>
    </div>
@@ -316,7 +316,7 @@ function profileForm(userId, { back, after, who = '', extra = '' }) {
     $('#pav').innerHTML = src ? `<img src="${esc(src)}" alt="">` : `<span>${esc([...name][0].toUpperCase())}</span>`;
     $('#prm').hidden = !src;
   };
-  const count = () => ($('#pbion').textContent = `${$('#pbio').value.length} de 1200 caracteres.`);
+  const count = () => ($('#pbion').textContent = `${$('#pbio').value.length} de ${BIO_MAX} caracteres.`);
   $('#pn').oninput = show;
   $('#pbio').oninput = count;
   $('#pfile').onchange = () => {
