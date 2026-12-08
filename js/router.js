@@ -3,6 +3,8 @@
  */
 
 /** Lê a URL (#/...) e mostra a tela correspondente. */
+const guard0 = ['novo', 'editar', 'editarpagina', 'conta', 'painel']; // telas de trabalho: sem a faixa de artigos
+
 function route() {
   const h = location.hash.replace(/^#\/?/, '').split('/'),
     a = h[0],
@@ -17,6 +19,7 @@ function route() {
   document.documentElement.classList.toggle('lado-recolhido', editando);
   renderNav();
   renderSide();
+  renderFaixa(!guard0.includes(a));
   window.scrollTo(0, 0);
   const guard = ['novo', 'editar', 'editarpagina', 'conta', 'painel'];
   if (guard.includes(a) && (a === 'editarpagina' ? !admin : !staff())) {
