@@ -107,6 +107,7 @@ A versão aparece no rodapé (ex.: `v1.0.1`) e fica em `site.config.json`, no ca
 
 Histórico:
 
+- `1.5.7` — ao recarregar numa tela que não é a home (testes, painel, busca…), a lista de artigos da home não pisca mais antes da tela certa.
 - `1.5.6` — regra dos botões: voltar, cancelar e recusar à esquerda; confirmar e seguir à direita (testes, editor, painel e senhas); botão de voltar dos testes menor; nas perguntas, só "Voltar".
 - `1.5.5` — "← Testes" vira botão (seta + nome, estética do botão de tema); links das caixas laterais e "Ler artigo" sem sublinhado; nos cards, leituras à esquerda e "Ler artigo" à direita.
 - `1.5.4` — a versão rápida dos testes se chama só **Mapa da Personalidade**; na caixa "Testes" da lateral, os testes ainda fechados aparecem só pelo nome, sem "em breve".
