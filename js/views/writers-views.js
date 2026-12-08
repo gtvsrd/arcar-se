@@ -62,7 +62,9 @@ function writerCardHTML(w, autor = false) {
    <div class="writer-body">
      <h2>${e(name)}</h2>
      ${bio ? `<div class="writer-bio">${bio}</div>` : ''}
-     ${links ? `<ul class="writer-links" aria-label="Redes e contato de ${e(name)}">${links}</ul>` : ''}
+     <div class="writer-pe">${links ? `<ul class="writer-links" aria-label="Redes e contato de ${e(name)}">${links}</ul>` : ''}${
+       bio ? '<button type="button" class="wr-mais" aria-expanded="false" hidden>Ler mais</button>' : '' // ver js/utils/ler-mais.js
+     }</div>
    </div>
   </article>`;
 }

@@ -1237,16 +1237,31 @@ dialog [hidden] {
 .writer-bio p + p::before {
   content: ' ';
 }
-.art .writer-links,
-.writer-links {
+/* pé do card: redes à esquerda e "Ler mais" à direita, sempre numa linha, no fundo do card */
+.writer-pe {
   flex: none;
   display: flex;
-  flex-wrap: nowrap;
-  gap: 16px;
-  list-style: none;
-  margin: auto 0 0; /* sempre no pé do card */
-  padding: 10px 0 0;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 10px;
   border-top: 1px solid var(--ln);
+  min-width: 0;
+}
+.art .writer-links,
+.writer-links {
+  flex: 0 1 auto;
+  display: flex;
+  /* uma linha só: a rede que não cabe desce para uma segunda linha escondida (inteira, nunca pela metade);
+     aberto o card (Ler mais), todas aparecem */
+  flex-wrap: wrap;
+  max-height: 22px;
+  overflow: hidden;
+  gap: 4px 16px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
   font-family: 'Source Sans 3', system-ui, sans-serif;
   font-size: 15px;
   line-height: 1.4;
@@ -1273,16 +1288,16 @@ dialog [hidden] {
 .writer-links:has(li:nth-child(3)) .wr-txt {
   display: none;
 }
-@container (max-width: 300px) {
+@container (max-width: 360px) {
   .wr-txt {
     display: none;
   }
   .writer-links {
-    gap: 14px;
+    gap: 4px 11px;
   }
   .wr-ico {
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
   }
 }
 .wr-ico {
@@ -1341,8 +1356,10 @@ dialog [hidden] {
   font-size: 15px;
   line-height: 1.5;
 }
-.art .writer--autor .writer-links {
+.art .writer--autor .writer-pe {
   padding-top: 7px;
+}
+.art .writer--autor .writer-links {
   font-size: 14px;
 }
 @media (max-width: 520px) {
@@ -1512,4 +1529,47 @@ dialog [hidden] {
 }
 #side a:hover {
   color: var(--ink);
+}
+
+/* Ler mais (js/utils/ler-mais.js): abre o card para baixo com a apresentação inteira */
+.wr-mais {
+  flex: none;
+  margin-left: auto;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--ac);
+  font: 600 14px/1.4 'Source Sans 3', system-ui, sans-serif;
+  cursor: pointer;
+}
+.wr-mais:hover {
+  color: var(--ink);
+}
+.wr-mais:focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+.writer.aberto {
+  height: auto;
+  min-height: var(--wr-h);
+}
+.writer.aberto .writer-bio {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+  margin-bottom: 12px;
+}
+.writer.aberto .writer-bio p {
+  display: block;
+  margin: 0 0 0.6em;
+}
+.writer.aberto .writer-bio p + p::before {
+  content: none;
+}
+.writer.aberto .writer-body h2 {
+  white-space: normal;
+}
+.writer.aberto .writer-links {
+  max-height: none;
 }
