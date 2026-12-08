@@ -20,8 +20,9 @@ const rteEscape = (t) =>
 /** Escapa o começo das linhas que virariam título, lista, citação ou alinhamento sem ninguém pedir. */
 const rteEscapeStarts = (t) =>
   t
-    .replace(/^(#{2,3} |- |> |\{(?:centro|direita|justificado|referencia)\})/gm, '\\$1')
-    .replace(/^(\d+)\. /gm, '$1\\. ');
+    .replace(/^(#{2,3} |- |> |\{(?:centro|direita|justificado|referencia|video)\})/gm, '\\$1')
+    .replace(/^(\d+)\. /gm, '$1\\. ')
+    .replace(/^---$/gm, '\\---'); // três traços digitados como texto não viram linha divisória
 
 /** Codifica o que encerraria o endereço antes da hora no Markdown: espaços e parênteses. */
 const rteUrl = (u) => u.trim().replace(/[()\s]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0'));
@@ -103,20 +104,29 @@ function rteAlign(el, inherited = '') {
   return a ? '' : inherited;
 }
 
-/** Itens de uma lista, um por linha. Sublistas viram itens da própria lista, que o Markdown daqui é de um nível só. */
-function rteListItems(list, resolve) {
-  const items = [];
+/**
+ * Linhas de uma lista em Markdown, uma por item: "- item" ou "1. item", com dois espaços a mais por nível de subitem.
+ * `start`: quantos itens a lista numerada já tem (quando continua a lista vizinha). No máximo 3 níveis.
+ */
+function rteListLines(list, resolve, level = 0, start = 0) {
+  const lines = [];
+  const pad = '  '.repeat(Math.min(level, 2));
+  const sub = (l) => rteListLines(l, resolve, level + 1);
+  let n = start;
   for (const li of list.children) {
     if (li.tagName === 'UL' || li.tagName === 'OL') {
-      items.push(...rteListItems(li, resolve));
+      lines.push(...sub(li)); // o Chrome põe a sublista como filha direta da lista, depois do item a que ela pertence
       continue;
     }
     const own = [...li.childNodes].filter((c) => !(c.nodeType === 1 && (c.tagName === 'UL' || c.tagName === 'OL')));
     const text = rteClean(own.map((c) => rteInline(c, resolve)).join('')).replace(/\n+/g, ' ');
-    if (text) items.push(text);
-    li.querySelectorAll(':scope > ul, :scope > ol').forEach((sub) => items.push(...rteListItems(sub, resolve)));
+    const subs = [...li.querySelectorAll(':scope > ul, :scope > ol')].flatMap(sub);
+    if (text) lines.push(pad + (list.tagName === 'OL' ? `${++n}. ` : '- ') + text, ...subs);
+    else lines.push(...subs.map((l) => l.replace(/^ {2}/, ''))); // item vazio: os subitens sobem um nível
   }
-  return items;
+  // um subitem precisa de um item acima dele: se a lista começa com subitens, eles sobem
+  while (level === 0 && lines.length && lines[0].startsWith('  ')) lines.forEach((l, k) => (lines[k] = l.replace(/^ {2}/, '')));
+  return lines;
 }
 
 /**
@@ -144,6 +154,16 @@ function htmlToMd(root, resolve = (src) => src) {
         add('', rteFigMd(n, resolve));
         continue;
       }
+      if (n.tagName === 'HR') {
+        flush();
+        out.push('---'); // linha divisória
+        continue;
+      }
+      if (n.classList.contains('video') && /^[\w-]{11}$/.test(n.dataset.video || '')) {
+        flush();
+        out.push(`{video} https://youtu.be/${n.dataset.video}` + (+n.dataset.start ? `?t=${+n.dataset.start}` : ''));
+        continue;
+      }
       if (!n.matches(RTE_BLOCK_TAGS) && !n.querySelector(RTE_BLOCK_TAGS)) {
         run.push(n);
         continue;
@@ -158,11 +178,11 @@ function htmlToMd(root, resolve = (src) => src) {
         // listas vizinhas do mesmo tipo viram uma só (o Firefox cria uma para cada item formatado separadamente)
         const prev = lastList && lastList.tag === n.tagName && lastList.at === out.length - 1 ? lastList : null;
         const start = prev ? prev.count : 0;
-        const items = rteListItems(n, resolve).map((t, i) => (n.tagName === 'OL' ? `${start + i + 1}. ` : '- ') + t);
+        const items = rteListLines(n, resolve, 0, start);
         if (items.length) {
           if (prev) out[prev.at] += '\n' + items.join('\n');
           else add(firstAl, items.join('\n'));
-          lastList = { tag: n.tagName, at: out.length - 1, count: start + items.length };
+          lastList = { tag: n.tagName, at: out.length - 1, count: start + items.filter((l) => l[0] !== ' ').length };
         }
       } else if (n.tagName === 'BLOCKQUOTE') {
         const firstAl = n.firstElementChild ? rteAlign(n.firstElementChild, al) : al;
@@ -205,6 +225,8 @@ const RTE_TOOLS = [
   [
     ['link', 'Inserir link (Ctrl+K)', rteIcon('M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1')],
     ['image', 'Inserir imagem', rteIcon('M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01')],
+    ['video', 'Vídeo do YouTube', rteIcon('M3 6h18v12H3zM10 9.5v5l4.5-2.5z')],
+    ['hr', 'Linha divisória (ou digite ---)', rteIcon('M4 12h16M9 6h6M9 18h6')],
   ],
   [['ref', 'Referências: letra menor, no formato das referências bibliográficas', '<span class="rte-ref-ico" aria-hidden="true">Ref.</span>']],
   [['clear', 'Limpar formatação (Ctrl+\\)', rteIcon('M6 5h12M12 5v14M4 20 20 4')]],
@@ -325,7 +347,7 @@ function createRichEditor(mount, body, labelId) {
     const hit = n.closest(sel);
     return hit && root.contains(hit) ? hit : null;
   };
-  const hasContent = (el) => el.textContent.trim() || el.querySelector('img');
+  const hasContent = (el) => el.matches('hr, .video') || el.textContent.trim() || el.querySelector('img, hr, .video');
   const figs = () => [...root.querySelectorAll('figure.fig')];
 
   /** Dados de uma figura (endereço, descrição, largura, corte, proporção e legenda), sem escape. */
@@ -346,6 +368,16 @@ function createRichEditor(mount, body, labelId) {
       '<figure class="fig"',
       '<figure class="fig rte-fig" contenteditable="false" draggable="true"',
     );
+  /** Vídeo no editor: em vez do player, a capa do vídeo com um botão de remover (não se digita dentro dele). */
+  const videoEditorHTML = (v) =>
+    `<div class="video rte-video" contenteditable="false" data-video="${v.id}"${v.start ? ` data-start="${v.start}"` : ''}><span class="video-thumb" style="background-image:url(https://i.ytimg.com/vi/${v.id}/hqdefault.jpg)"></span><span class="video-play"></span><button type="button" class="video-rm" title="Remover vídeo" aria-label="Remover vídeo">×</button></div>`;
+  /** Troca os players (vindos do Markdown) pela versão de edição. */
+  function upgradeVideos() {
+    root.querySelectorAll('.video:not(.rte-video)').forEach((v) => {
+      if (/^[\w-]{11}$/.test(v.dataset.video || '')) v.outerHTML = videoEditorHTML({ id: v.dataset.video, start: +v.dataset.start || 0 });
+      else v.remove();
+    });
+  }
   /** Prepara as figuras para o editor (e transforma imagem sozinha numa linha em figura). */
   function upgradeFigures(scope = root) {
     scope.querySelectorAll(':scope > p').forEach((p) => {
@@ -364,13 +396,8 @@ function createRichEditor(mount, body, labelId) {
     });
   }
   upgradeFigures();
+  upgradeVideos();
 
-  /** Avisa e devolve false quando o artigo já tem a sua imagem (o limite é uma por artigo). */
-  const canAddImage = () => {
-    if (!root.querySelector('img')) return true;
-    toast('O artigo pode ter só uma imagem no texto. Para trocar, selecione a atual e use Editar.');
-    return false;
-  };
 
   /** Mostra a barra de botões embaixo da figura selecionada e as alças sobre ela (redimensionar ou cortar). */
   const placeImgBar = () => {
@@ -491,6 +518,7 @@ function createRichEditor(mount, body, labelId) {
     want.innerHTML = html;
     if (asMd(root) !== asMd(want)) root.innerHTML = html; // último recurso: o texto certo vale mais que o histórico
     upgradeFigures();
+    upgradeVideos();
     scrollTo(0, y);
   }
   /** Cópia do conteúdo sem as marcas de seleção, com a figura `f` marcada para ser achada depois. */
@@ -598,7 +626,6 @@ function createRichEditor(mount, body, labelId) {
   }
   /** Insere a figura onde está o cursor, numa linha só dela (o parágrafo é dividido se preciso). */
   function insertFigure(d) {
-    if (!canAddImage()) return;
     restore();
     const s = getSelection();
     const mark = document.createElement('span');
@@ -740,7 +767,7 @@ function createRichEditor(mount, body, labelId) {
           on = document.queryCommandState(a);
         } catch (e) {}
       }
-      if (['undo', 'redo', 'clear'].includes(a)) b.removeAttribute('aria-pressed');
+      if (['undo', 'redo', 'clear', 'hr', 'video'].includes(a)) b.removeAttribute('aria-pressed');
       else b.setAttribute('aria-pressed', on);
     });
     const blockEl = closestInEditor('h1,h2,h3,h4,h5,h6,blockquote');
@@ -759,11 +786,16 @@ function createRichEditor(mount, body, labelId) {
       <label for="rl-url">Endereço (URL)</label><input type="text" id="rl-url" placeholder="https://exemplo.com" autocomplete="off" spellcheck="false">
       <div id="rl-textrow"><label for="rl-text">Texto do link</label><input type="text" id="rl-text"></div>
       <div class="err" id="rl-err"></div>
-      <div class="acts"><button class="btn" type="submit">Aplicar</button><button class="btn del" type="button" id="rl-rm">Remover link</button><button class="btn alt" type="button" id="rl-cancel">Cancelar</button></div>
+      <div class="acts"><button class="btn alt" type="button" id="rl-cancel">Cancelar</button><button class="btn del" type="button" id="rl-rm">Remover link</button><button class="btn acts-dir" type="submit">Aplicar</button></div>
     </form></dialog>
     <dialog id="rte-cap"><form method="dialog"><h2>Legenda da imagem</h2>
       <label for="rc-text">Texto que aparece embaixo da imagem</label><input type="text" id="rc-text" maxlength="200" placeholder="Ex.: Ilustração: Fulano de Tal" autocomplete="off">
-      <div class="acts"><button class="btn" type="submit">Aplicar</button><button class="btn del" type="button" id="rc-rm">Tirar legenda</button><button class="btn alt" type="button" id="rc-cancel">Cancelar</button></div>
+      <div class="acts"><button class="btn alt" type="button" id="rc-cancel">Cancelar</button><button class="btn del" type="button" id="rc-rm">Tirar legenda</button><button class="btn acts-dir" type="submit">Aplicar</button></div>
+    </form></dialog>
+    <dialog id="rte-video"><form method="dialog"><h2>Vídeo do YouTube</h2>
+      <label for="rv-url">Endereço do vídeo</label><input type="text" id="rv-url" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off" spellcheck="false">
+      <div class="err" id="rv-err"></div>
+      <div class="acts"><button class="btn alt" type="button" id="rv-cancel">Cancelar</button><button class="btn acts-dir" type="submit">Inserir</button></div>
     </form></dialog>
     <dialog id="rte-img"><form method="dialog"><h2 id="ri-title">Inserir imagem</h2>
       <label for="ri-file">Arquivo do computador</label><input type="file" id="ri-file" accept="image/*">
@@ -771,7 +803,7 @@ function createRichEditor(mount, body, labelId) {
       <label for="ri-alt">Descrição da imagem</label><input type="text" id="ri-alt" placeholder="Para quem não consegue ver a imagem">
       <img class="img-prev" id="ri-prev" alt="Prévia da imagem" hidden>
       <div class="err" id="ri-err"></div>
-      <div class="acts"><button class="btn" type="submit" id="ri-ok">Inserir</button><button class="btn del" type="button" id="ri-rm">Remover</button><button class="btn alt" type="button" id="ri-cancel">Cancelar</button></div>
+      <div class="acts"><button class="btn alt" type="button" id="ri-cancel">Cancelar</button><button class="btn del" type="button" id="ri-rm">Remover</button><button class="btn acts-dir" type="submit" id="ri-ok">Inserir</button></div>
     </form></dialog>`;
   mount.closest('.art').appendChild(dialogs);
   const q = (s) => dialogs.querySelector(s);
@@ -858,6 +890,33 @@ function createRichEditor(mount, body, labelId) {
   };
 
   /** Imagem: insere uma nova ou edita a selecionada. */
+  // ---------- vídeo do YouTube ----------
+  const videoDlg = q('#rte-video');
+  videoDlg.addEventListener('close', () => (frozenRange = null));
+  videoDlg.querySelector('form').onsubmit = (e) => {
+    e.preventDefault();
+    const v = videoInfo(q('#rv-url').value.trim());
+    if (!v) {
+      q('#rv-err').textContent = 'Cole o endereço de um vídeo do YouTube (youtube.com/watch?v=… ou youtu.be/…).';
+      return;
+    }
+    videoDlg.close();
+    restore();
+    inserirBloco(videoEditorHTML(v));
+  };
+  q('#rv-cancel').onclick = () => {
+    videoDlg.close();
+    restore();
+  };
+  /** Remove o vídeo `v` do texto (num passo só do Ctrl+Z). */
+  function removerVideo(v) {
+    const { copy } = copyWith(null);
+    const c = copy.querySelectorAll('.rte-video')[[...root.querySelectorAll('.rte-video')].indexOf(v)];
+    if (!c) return;
+    c.remove();
+    commit(copy);
+  }
+
   const imgDlg = q('#rte-img');
   let editingImg = null;
   const showImgPreview = (src) => {
@@ -865,7 +924,6 @@ function createRichEditor(mount, body, labelId) {
     if (src) q('#ri-prev').src = src;
   };
   function openImageDialog() {
-    if (!selectedImg && !canAddImage()) return;
     editingImg = selectedImg ? selectedImg.querySelector('img') : null;
     const src = editingImg ? editingImg.getAttribute('src') : '';
     q('#ri-title').textContent = editingImg ? 'Editar imagem' : 'Inserir imagem';
@@ -934,16 +992,62 @@ function createRichEditor(mount, body, labelId) {
     restore();
   };
 
-  /** Insere a imagem colada ou arrastada (só uma: o limite é de uma imagem por artigo). */
+  /** Insere as imagens coladas ou arrastadas, uma embaixo da outra, na ordem em que vieram. */
   async function insertFiles(files) {
-    if (!canAddImage()) return;
-    if (files.length > 1) toast('Só a primeira imagem entrou: o artigo pode ter uma imagem no texto.');
-    try {
-      insertFigure({ src: await prepareFile(files[0]), alt: '', w: FIG_MAX, c: null, r: null, cap: '' });
-    } catch (e) {
-      toast('Não foi possível ler essa imagem');
+    let falhou = 0;
+    for (const file of files) {
+      try {
+        const src = await prepareFile(file);
+        if (selectedImg && selectedImg.nextElementSibling) {
+          // a anterior acabou de entrar (e ficou selecionada): a próxima vai logo depois dela
+          const r = document.createRange();
+          r.setStart(selectedImg.nextElementSibling, 0);
+          r.collapse(true);
+          const s = getSelection();
+          s.removeAllRanges();
+          s.addRange(r);
+          lastRange = frozenRange = r;
+        }
+        insertFigure({ src, alt: '', w: FIG_MAX, c: null, r: null, cap: '' });
+      } catch (e) {
+        falhou++;
+      }
+    }
+    if (falhou) toast(falhou === 1 ? 'Não foi possível ler uma das imagens' : `Não foi possível ler ${falhou} imagens`);
+  }
+
+  /**
+   * Insere um bloco (linha divisória ou vídeo) depois do bloco em que o cursor está, ou no lugar dele se estiver
+   * vazio (ou for só o "---" digitado). Num passo só do Ctrl+Z; o cursor vai para o parágrafo seguinte.
+   */
+  function inserirBloco(html) {
+    const bloco = currentBlock();
+    const { copy } = copyWith(null);
+    const alvo = bloco ? copy.children[[...root.children].indexOf(bloco)] : copy.lastElementChild;
+    const t = document.createElement('div');
+    t.innerHTML = html;
+    const novoEl = t.firstElementChild;
+    novoEl.setAttribute('data-novo', '1');
+    if (alvo && alvo.tagName === 'P' && !alvo.querySelector('img, hr, .video') && /^(---)?$/.test(alvo.textContent.trim())) alvo.replaceWith(novoEl);
+    else if (alvo) alvo.after(novoEl);
+    else copy.append(novoEl);
+    if (!novoEl.nextElementSibling) novoEl.insertAdjacentHTML('afterend', '<p><br></p>');
+    commit(copy);
+    const novo = root.querySelector('[data-novo]');
+    if (!novo) return;
+    novo.removeAttribute('data-novo');
+    const depois = novo.nextElementSibling;
+    if (depois) {
+      const r = document.createRange();
+      r.setStart(depois, 0);
+      r.collapse(true);
+      const s = getSelection();
+      s.removeAllRanges();
+      s.addRange(r);
+      lastRange = r;
     }
   }
+  const inserirDivisor = () => inserirBloco('<hr>');
 
   /** Limpar formatação: tira negrito, link, título, alinhamento e o formato de referência do trecho selecionado. */
   const limpar = () => {
@@ -969,6 +1073,14 @@ function createRichEditor(mount, body, labelId) {
       } else if (a === 'ref') {
         restore();
         toggleRef();
+      } else if (a === 'video') {
+        restore();
+        q('#rv-url').value = '';
+        q('#rv-err').textContent = '';
+        openDialog(videoDlg);
+      } else if (a === 'hr') {
+        restore();
+        inserirDivisor();
       } else if (a === 'clear') limpar();
       else exec(a);
     };
@@ -1034,6 +1146,14 @@ function createRichEditor(mount, body, labelId) {
     }
     if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey && !tabExits) {
       e.preventDefault();
+      const li = closestInEditor('li');
+      if (li) {
+        // numa lista, Tab desce o item para subitem (até 3 níveis) e Shift+Tab sobe de volta
+        let nivel = 0;
+        for (let p = li.parentNode; p && p !== root; p = p.parentNode) if (/^(UL|OL)$/.test(p.tagName)) nivel++;
+        if (e.shiftKey ? nivel > 1 : nivel < 3 && li.previousElementSibling) exec(e.shiftKey ? 'outdent' : 'indent');
+        return;
+      }
       if (e.shiftKey) removeTab();
       else insertTab();
       return;
@@ -1085,6 +1205,8 @@ function createRichEditor(mount, body, labelId) {
     }
   });
   root.addEventListener('click', (e) => {
+    const rm = e.target.closest && e.target.closest('.video-rm');
+    if (rm && root.contains(rm)) return removerVideo(rm.closest('.rte-video'));
     const f = e.target.closest && e.target.closest('figure.fig');
     if (f && root.contains(f)) {
       if (f !== selectedImg) selectImg(f);
@@ -1102,6 +1224,13 @@ function createRichEditor(mount, body, labelId) {
   root.addEventListener('input', () => selectedImg && placeImgBar());
   // "- " vira lista, "1. " lista numerada, "## " título, "### " subtítulo e "> " citação (Ctrl+Z desfaz e deixa o texto como foi digitado)
   root.addEventListener('input', (e) => {
+    // "---" sozinho na linha vira linha divisória
+    if (e.inputType === 'insertText' && e.data === '-') {
+      const s = selectionInside();
+      const b = s && s.isCollapsed && currentBlock();
+      if (b && b.tagName === 'P' && !b.classList.contains('ref') && b.textContent === '---' && !b.querySelector('p, ul, ol, img')) inserirDivisor();
+      return;
+    }
     if (e.inputType !== 'insertText' || e.data !== ' ') return;
     const s = selectionInside();
     // o parágrafo em que se está escrevendo (o mais de dentro: o Chrome às vezes põe um parágrafo dentro de outro)
@@ -1127,15 +1256,16 @@ function createRichEditor(mount, body, labelId) {
     const html = cd.getData('text/html');
     const doc = html ? new DOMParser().parseFromString(html, 'text/html') : null;
     if (doc && doc.images.length) {
-      // imagens que vêm junto com texto colado ficam de fora: a imagem do artigo entra pelo botão (uma por artigo)
+      // imagens que vêm junto com texto colado ficam de fora (são de outros sites): as do artigo entram pelo botão de imagem
       [...doc.images].forEach((im) => im.remove());
-      toast('As imagens do texto colado ficaram de fora. Use o botão de imagem (uma por artigo).');
+      toast('As imagens do texto colado ficaram de fora. Para incluir, use o botão de imagem.');
     }
     const text = doc ? htmlToMd(doc.body) : '';
     if (text) {
       const clean = md(text);
       const single = clean.match(/^<p>((?:(?!<\/p>)[\s\S])*)<\/p>$/);
       document.execCommand('insertHTML', false, single ? single[1] : clean);
+      upgradeVideos();
     } else if (files.length) insertFiles(files);
     else document.execCommand('insertText', false, cd.getData('text/plain'));
   });
@@ -1203,7 +1333,7 @@ function createRichEditor(mount, body, labelId) {
 
   return {
     focus: () => root.focus(),
-    isEmpty: () => !root.textContent.trim() && !root.querySelector('img'),
+    isEmpty: () => !root.textContent.trim() && !root.querySelector('img, .rte-video, hr'),
     /** Markdown do texto como está agora, sem enviar nada (para o rascunho automático); imagens ainda não enviadas ficam de fora. */
     getDraft: () => htmlToMd(root),
     /** Há no texto alguma imagem nova, ainda não enviada? */
@@ -1211,8 +1341,6 @@ function createRichEditor(mount, body, labelId) {
     /** Envia as imagens novas e devolve o Markdown final. Os endereços enviados entram em `uploaded`, para desfazer se o salvamento falhar. */
     async getBody(uploaded) {
       if (crop) applyCrop(false);
-      if (root.querySelectorAll('img').length > 1)
-        throw new Error('o artigo pode ter só uma imagem no texto. Remova as outras antes de salvar.');
       const sent = new Map();
       for (const im of root.querySelectorAll('img')) {
         const src = im.getAttribute('src');

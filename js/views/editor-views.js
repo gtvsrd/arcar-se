@@ -195,7 +195,7 @@ function editor(kind, id, rasc) {
    <div class="rte-wrap" id="rte"></div>
    ${isPage ? '' : '<div class="rte-conta" id="rteconta" role="status"></div>'}
    <div class="hint">No começo da linha, digite "- " para lista, "1. " para lista numerada, "## " para título, "### " para subtítulo e "> " para citação.</div>
-   <div class="hint">Tab insere uma tabulação (Shift+Tab remove). Para sair do texto só pelo teclado, aperte Esc e depois Tab.</div>
+   <div class="hint">Tab insere uma tabulação (Shift+Tab remove); numa lista, cria um subitem. Para sair do texto só pelo teclado, aperte Esc e depois Tab.</div>
   </form></div>`;
   const caixa = (cls, titulo, dentro) => `<section class="box ed-box ${cls}"><h3>${titulo}</h3>${dentro}</section>`;
   // Publicação fica por último (o botão de salvar no fim, como antes) e acompanha a rolagem no computador
