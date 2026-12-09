@@ -12,4 +12,4 @@ const SUPABASE_ANON_KEY = "sb_publishable_BDuyMF6se8kd1Xf_ykQtpQ_pLF6Zxcr"
  * É pública, como a chave acima. Vazia: o site não mostra a verificação (e ela precisa estar desligada no Supabase).
  * A chave SECRETA do Turnstile nunca entra aqui: vai só no painel do Supabase (Authentication > Bot and Abuse Protection).
  */
-const TURNSTILE_SITEKEY = ""
+const TURNSTILE_SITEKEY = "0x4AAAAAAGnj5OioxjWLEtSz"
