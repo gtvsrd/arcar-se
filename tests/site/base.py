@@ -112,11 +112,12 @@ def navegador():
             b.close()
 
 
-def abrir(b, uid=None, role=None, w=1280, hh=1000):
+def abrir(b, uid=None, role=None, w=1280, hh=1000, fuso='America/Sao_Paulo'):
     """Nova aba, como `uid` no papel `role` (sem os dois: visitante). Erros de script ficam em pg.errs."""
     S['role'] = role
     S['uid'] = uid
-    ctx = b.new_context(viewport={'width': w, 'height': hh})
+    # por padrão, um leitor no fuso do site (site.config.json); `fuso` simula um leitor em outro lugar
+    ctx = b.new_context(viewport={'width': w, 'height': hh}, timezone_id=fuso, locale='pt-BR')
     pg = ctx.new_page()
     pg.errs = []
     pg.on('pageerror', lambda e: pg.errs.append(str(e)))

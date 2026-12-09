@@ -1,0 +1,89 @@
+"""
+Leitura: página inicial, categoria, artigo e as páginas geradas (scripts/build.mjs).
+O card e o artigo saem do mesmo código (js/views/card-views.js) no app e nas páginas geradas; o último bloco confere
+que os dois continuam iguais.
+"""
+
+import re
+
+from base import *
+
+B, B2 = APP, SITE
+
+# HTML de um elemento sem o que o app e as páginas geradas preenchem cada um do seu jeito: contador de leituras,
+# curtir/compartilhar (estado de cada visitante), endereços (#/post/… no app, post/…/ no site) e a ordem da animação
+# de entrada, que só o app põe.
+SEM_O_QUE_VARIA = """e => {
+  const c = e.cloneNode(true);
+  c.querySelectorAll('.views, .post-actions').forEach((x) => x.remove());
+  c.querySelectorAll('[href]').forEach((a) => a.setAttribute('href', ''));
+  c.removeAttribute('style');
+  return c.outerHTML.replace(/\\s+/g, ' ');
+}"""
+
+with navegador() as b:
+    # ---------- app, como visitante ----------
+    reset(); pg = abrir(b)
+    ir(pg, '#/', '.grid .card')
+    chk('H1 início: 6 cards na grade e o carrossel de destaques', pg.locator('.grid .card').count() == 6 and pg.locator('.hero-slide .card').count() == 3)
+    c = pg.locator('.grid .card').first
+    chk('H2 card: capa e título levam ao artigo, com "Ler artigo"', c.locator('a.cover-link').get_attribute('href') == c.locator('h2 a').get_attribute('href') == c.locator('a.more').get_attribute('href') and '#/post/a0' in c.locator('h2 a').get_attribute('href'), c.inner_html()[:200])
+    chk('H3 card: categoria na capa, assinatura, data curta e tempo de leitura', c.locator('.cover-cat').inner_text().strip() == 'Filosofia' and 'Por Caliope' in c.locator('.byline').inner_text() and c.locator('.tleitura').count() == 1 and re.search(r'\d', c.locator('.meta').inner_text()), c.locator('.meta').inner_text())
+    chk('H4 início: rascunho não aparece para visitante', 'Rascunho da Caliope' not in pg.inner_text('#main') and pg.locator('.draft').count() == 0)
+    chk('H5 faixa "Todos os artigos" com os 10 publicados', pg.locator('#faixa .mini').count() == 10)
+    ir(pg, '#/cat/Filosofia', '#main h1')
+    cats = pg.evaluate("[...document.querySelectorAll('.grid .card .cover-cat')].map(e=>e.textContent.trim())")
+    chk('C1 categoria: só artigos da categoria', pg.inner_text('#main h1') == 'Categoria: Filosofia' and cats and all('Filosofia' in pg.locator('.grid .card').nth(i).locator('.cover-cats').inner_text() for i in range(pg.locator('.grid .card').count())), str(cats))
+    ir(pg, '#/post/a0', '.art h1')
+    art = pg.locator('.art')
+    chk('A1 artigo: título, texto, assinatura e capa grande com link da categoria', art.locator('h1').inner_text() == 'O historiador, o poeta e o filósofo' and art.locator('.body p').count() >= 1 and 'Por Caliope' in art.locator('.meta').inner_text() and art.locator('.cover--lg a.cover-cat').get_attribute('href') == '#/cat/Filosofia')
+    chk('A2 artigo: curtir/compartilhar, card de quem escreveu e Voltar', art.locator('.post-actions').count() == 1 and art.locator('.writer').count() == 1 and art.locator('a.voltar').get_attribute('href') == '#/')
+    chk('A3 faixa do artigo não repete o próprio artigo', pg.locator('#faixa .mini').count() == 9 and pg.locator('#faixa .mini[href*="a0"]').count() == 0)
+    ir(pg, '#/post/rascunho-da-caliope', '#main .box')
+    chk('A4 rascunho: visitante não lê', 'Artigo não encontrado' in pg.inner_text('#main'))
+    chk('visitante: sem erros de script', not pg.errs, str(pg.errs)[:200])
+    ir(pg, '#/', '.grid .card')
+    html_app = pg.locator('.grid .card').first.evaluate(SEM_O_QUE_VARIA)
+    ir(pg, '#/post/a0', '.art h1')
+    art_app = pg.locator('.art').evaluate(SEM_O_QUE_VARIA)
+    pg.context.close()
+
+    # ---------- app, como administrador ----------
+    reset(); pg = abrir(b, 'u1', 'admin')
+    ir(pg, '#/', '.grid .card')
+    chk('S1 administrador vê o rascunho na grade, com o selo', pg.locator('.grid .card', has_text='Rascunho da Caliope').locator('.draft').inner_text() == 'rascunho')
+    ir(pg, '#/post/rascunho-da-caliope', '.art h1')
+    chk('S2 artigo em rascunho: selo na linha de informações e sem curtir/compartilhar', pg.locator('.art .meta .draft').count() == 1 and pg.locator('.art .post-actions').count() == 0)
+    chk('administrador: sem erros de script', not pg.errs, str(pg.errs)[:200]); pg.context.close()
+
+    # ---------- páginas geradas ----------
+    reset(); pg = abrir(b)
+    pg.goto(B2); pg.wait_for_selector('.grid .card')
+    hrefs = pg.evaluate("[...document.querySelectorAll('.grid .card h2 a')].map(a=>a.getAttribute('href'))")
+    chk('G1 início gerado: 6 cards com endereço próprio de cada artigo', len(hrefs) == 6 and hrefs[0] == 'post/a0/' and all(re.fullmatch(r'post/[a-z0-9-]+/', h) for h in hrefs), str(hrefs))
+    html_site = pg.locator('.grid .card').first.evaluate(SEM_O_QUE_VARIA)
+    pg.goto(B2 + 'post/a0/'); pg.wait_for_selector('.art h1')
+    chk('G2 artigo gerado: título da aba, endereço oficial e prévia de link', pg.title().startswith('O historiador, o poeta e o filósofo') and pg.locator('link[rel=canonical]').get_attribute('href').endswith('/post/a0/') and pg.locator('meta[property="og:title"]').get_attribute('content').startswith('O historiador'))
+    chk('G3 artigo gerado: links saem da pasta do artigo', pg.locator('.art .cover--lg a.cover-cat').get_attribute('href') == '../../#/cat/Filosofia' and pg.locator('.art a.voltar').get_attribute('href') == '../../')
+    art_site = pg.locator('.art').evaluate(SEM_O_QUE_VARIA)
+    chk('páginas geradas: sem erros de script', not pg.errs, str(pg.errs)[:200]); pg.context.close()
+
+    # ---------- leitor em outro fuso: as datas são as mesmas (as do fuso do site) ----------
+    reset(); pg = abrir(b, fuso='Asia/Tokyo')
+    ir(pg, '#/', '.grid .card')
+    card_longe = pg.locator('.grid .card').first.evaluate(SEM_O_QUE_VARIA)
+    ir(pg, '#/post/a0', '.art h1')
+    art_longe = pg.locator('.art').evaluate(SEM_O_QUE_VARIA)
+    chk('D1 leitor em Tóquio vê as mesmas datas que um em São Paulo', card_longe == html_app and art_longe == art_app, card_longe[card_longe.find('class="meta"'):][:160])
+    pg.context.close()
+
+    # ---------- o card e o artigo são os mesmos no app e nas páginas geradas ----------
+    def onde(x, y):
+        # onde os dois textos se separam, com um pouco do que vem em volta (para a mensagem da falha)
+        i = next((k for k in range(min(len(x), len(y))) if x[k] != y[k]), min(len(x), len(y)))
+        return 'no caractere %d: app «%s» ≠ site «%s»' % (i, x[max(0, i - 50):i + 90], y[max(0, i - 50):i + 90])
+    a, s = html_app, html_site
+    chk('P1 card do app = card da página gerada', a == s, onde(a, s))
+    a, s = art_app, art_site
+    chk('P2 artigo do app = artigo da página gerada', a == s, onde(a, s))
+fim()
