@@ -98,8 +98,9 @@ function bindDel() {
         }
         try {
           const gone = db.posts.find((p) => p.id === b.dataset.del);
+          const imagens = gone ? postImages(gone) : []; // antes de excluir: a edição pendente some junto com o artigo
           await deletePost(b.dataset.del);
-          if (gone) deleteUnusedImages([gone.img, ...mdImages(gone.body)]);
+          deleteUnusedImages(imagens);
           toast('Artigo excluído');
           if (!location.hash.startsWith('#/painel')) location.hash = '#/'; // no painel, continua na lista
           route();

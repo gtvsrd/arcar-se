@@ -2031,3 +2031,10 @@ a.voltar:hover {
   font: 600 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   text-align: center;
 }
+
+/* Editor: "Descartar esta edição" (criador, na caixa Publicação), abaixo do aviso */
+.ed-descartar {
+  display: block;
+  margin: 8px 0 0;
+  font-size: 14px;
+}

@@ -142,8 +142,14 @@ function ligarRodinha(campo, pre, max, perto) {
   atualizar();
 }
 
-/** Formulário de criação/edição de artigo ou página. `rasc`: rascunho guardado neste navegador, ao restaurar. */
-function editor(kind, id, rasc) {
+/**
+ * Formulário de criação/edição de artigo ou página. `rasc`: rascunho guardado neste navegador, ao restaurar.
+ * `revisar`: o administrador abre a edição que um criador fez num artigo publicado (rota #/revisar/…).
+ *
+ * Artigo publicado editado por um criador: o artigo no ar não muda. O que ele salva vira uma edição pendente
+ * (api.js, editOf) e só substitui o artigo quando o administrador aprova, na tela de revisão.
+ */
+function editor(kind, id, rasc, revisar) {
   const isPage = kind === 'page';
   const pid = !isPage && id ? (findPost(id) || {}).id : id; // id real no banco (a rota pode trazer o slug)
   const it = isPage
@@ -155,17 +161,42 @@ function editor(kind, id, rasc) {
     location.hash = '#/';
     return;
   }
-  // avisos no topo: devolução do admin (para o criador) e pedido de revisão (para o admin)
-  const note =
-    !isPage && it.review_note
-      ? `<div class="box notice"><b>Devolvido pelo administrador:</b> ${esc(it.review_note)}</div>`
-      : !isPage && admin && it.submitted && !it.pub
-        ? `<div class="box notice">Enviado para revisão${authorOf(it) ? ' por <b>' + esc(authorOf(it).display_name) + '</b>' : ''}. Para publicar, marque <b>Publicado</b> no painel ao lado.</div>`
-        : '';
-  // valores mostrados no formulário: os do banco ou, ao restaurar, os do rascunho (`it` continua sendo o que está no banco)
+  const ed = !isPage && id ? editOf(it) : null; // edição pendente deste artigo, se houver
+  const revisando = !!revisar && admin && !!ed; // administrador vendo a edição do criador
+  if (revisar && !revisando) {
+    location.replace('#/editar/' + id); // a edição já foi aprovada ou descartada
+    return;
+  }
+  const comoEdicao = !isPage && !admin && !!id && it.pub; // criador em artigo publicado: salva como edição pendente
+  // o que o formulário mostra: a edição pendente (para o criador que a escreveu e para o administrador que a revê)
+  // ou o que está no banco
+  const base = ed && (revisando || !admin) ? { ...it, title: ed.title, excerpt: ed.excerpt, body: ed.body, img: ed.img, cats: ed.cats } : it;
+  const quem = (uid) => ((db.profiles[uid] || {}).display_name ? ' por <b>' + esc(db.profiles[uid].display_name) + '</b>' : '');
+  const noAr = `<a href="${esc(postUrl(it))}" target="_blank" rel="noopener">Ver a versão publicada</a>`;
+  // avisos no topo: devolução do admin (para o criador), pedido de revisão (para o admin) e situação da edição pendente
+  const note = isPage
+    ? ''
+    : revisando
+      ? `<div class="box notice">Edição enviada${quem(ed.author_id)}. Você está vendo a versão nova: ao aprovar, ela substitui a que está no ar. ${noAr}</div>`
+      : admin && ed && ed.submitted
+        ? `<div class="box notice">Há uma edição deste artigo${quem(ed.author_id)} aguardando revisão. Aqui você está vendo a versão publicada. <a href="#/revisar/${esc(it.id)}">Revisar a edição</a></div>`
+        : !admin && ed && it.pub
+          ? `<div class="box notice">${
+              ed.submitted
+                ? 'Sua edição está em revisão.'
+                : ed.review_note
+                  ? `<b>Edição devolvida pelo administrador:</b> ${esc(ed.review_note)}`
+                  : 'Você tem uma edição deste artigo que ainda não foi enviada para revisão.'
+            } O artigo continua no ar como estava. ${noAr}</div>`
+          : it.review_note
+            ? `<div class="box notice"><b>Devolvido pelo administrador:</b> ${esc(it.review_note)}</div>`
+            : admin && it.submitted && !it.pub
+              ? `<div class="box notice">Enviado para revisão${authorOf(it) ? ' por <b>' + esc(authorOf(it).display_name) + '</b>' : ''}. Para publicar, marque <b>Publicado</b> no painel ao lado.</div>`
+              : '';
+  // valores mostrados no formulário: os de `base` ou, ao restaurar, os do rascunho (`it` continua sendo o que está no banco)
   const v = rasc
     ? { title: rasc.t, excerpt: rasc.e || '', body: rasc.body, img: rasc.img || '', pub: rasc.pub, featured: rasc.feat, cats: (rasc.cats || []).filter((c) => categoryNames().includes(c)) }
-    : { title: it.title, excerpt: it.excerpt, body: it.body, img: it.img || '', pub: it.pub, featured: it.featured, cats: isPage ? [] : catsOf(it).filter(Boolean) };
+    : { title: base.title, excerpt: base.excerpt, body: base.body, img: base.img || '', pub: it.pub, featured: it.featured, cats: isPage ? [] : catsOf(base).filter(Boolean) };
   let picked = v.cats; // categorias escolhidas, na ordem (a primeira é a principal)
   const noName =
     creator && !(me && db.profiles[me.id] && db.profiles[me.id].display_name)
@@ -174,13 +205,11 @@ function editor(kind, id, rasc) {
   // botões de salvar (os mesmos no atalho do topo e na caixa Publicação, no fim do painel)
   const salvarHTML = (dir) =>
     isPage || admin
-      ? `<button class="btn sm${dir}" type="submit" form="f">Salvar</button>`
-      : it.pub
-        ? `<button class="btn sm${dir}" type="submit" form="f" data-act="save">Salvar</button>`
-        : `<button class="btn sm alt${dir}" type="submit" form="f" data-act="draft">Salvar rascunho</button><button class="btn sm" type="submit" form="f" data-act="review">Enviar para revisão</button>`;
+      ? `<button class="btn sm${dir}" type="submit" form="f">${revisando ? 'Aprovar' : 'Salvar'}</button>`
+      : `<button class="btn sm alt${dir}" type="submit" form="f" data-act="draft">Salvar rascunho</button><button class="btn sm" type="submit" form="f" data-act="review">Enviar para revisão</button>`;
   // Coluna principal: só o título e o texto. O resto (publicação, categorias, resumo, capa) fica no painel ao lado,
   // no lugar das caixas da lateral; os campos de lá pertencem ao mesmo formulário (form="f").
-  $('#main').innerHTML = `<div class="art art--edit"><div class="ed-topo"><h1>${isPage ? 'Editar página' : id ? 'Editar artigo' : 'Novo artigo'}</h1><div class="acts">${salvarHTML('')}</div></div>${note}${noName}<div id="rascbox"></div>
+  $('#main').innerHTML = `<div class="art art--edit"><div class="ed-topo"><h1>${isPage ? 'Editar página' : revisando ? 'Revisar edição' : id ? 'Editar artigo' : 'Novo artigo'}</h1><div class="acts">${salvarHTML('')}</div></div>${note}${noName}<div id="rascbox"></div>
   <form id="f">
    <label for="t" class="ed-rotulo">Título</label>${
      // o campo do título imita o título do artigo (mesma letra, grande) e cresce para duas linhas se preciso
@@ -253,12 +282,16 @@ function editor(kind, id, rasc) {
         : admin
           ? `<label class="ed-check"><input type="checkbox" id="pub" form="f" ${v.pub ? 'checked' : ''}> Publicado</label>
      <label class="ed-check"><input type="checkbox" id="feat" form="f" ${v.featured ? 'checked' : ''}> Destaque na página inicial</label><div class="hint" id="feathint"></div>`
-          : it.pub
-            ? '<div class="hint">Este artigo está publicado. As alterações vão ao ar assim que você salvar.</div>'
+          : comoEdicao
+            ? `<div class="hint">Este artigo está publicado e continua no ar como está. O que você alterar aqui só substitui a versão publicada depois da revisão do administrador.</div>${
+                ed ? '<button type="button" class="linkbtn ed-descartar" id="eddesc">Descartar esta edição</button>' : ''
+              }`
             : '<div class="hint">Criadores não publicam: salve como rascunho ou envie para revisão e o administrador publica.</div>'
     }
      <div class="hint rasc-st" id="rascst" role="status"></div>
-     <div class="acts"><a class="btn sm alt" href="${admin ? '#/' : '#/painel'}">Cancelar</a>${salvarHTML(' acts-dir')}</div>`,
+     <div class="acts"><a class="btn sm alt" href="${admin && !revisando ? '#/' : '#/painel'}">Cancelar</a>${
+       revisando ? '<button type="button" class="btn sm alt" id="eddev">Devolver</button>' : ''
+     }${salvarHTML(' acts-dir')}</div>`,
   )}</div>`;
   const rte = createRichEditor($('#rte'), v.body, 'blabel');
   $('#blabel').onclick = () => rte.focus();
@@ -407,7 +440,7 @@ function editor(kind, id, rasc) {
   }
   // ---------- rascunho automático e aviso ao sair (explicação no topo deste arquivo) ----------
   const form = $('#f');
-  const chave = rascunhoChave(isPage ? 'pagina:' + id : 'post:' + (pid || 'novo'));
+  const chave = rascunhoChave(isPage ? 'pagina:' + id : (revisando ? 'revisao:' : 'post:') + (pid || 'novo'));
   const marcado = (sel) => (admin && !isPage ? $(sel).checked : null);
   const estado = () => ({
     t: $('#t').value,
@@ -504,7 +537,7 @@ function editor(kind, id, rasc) {
       };
       $('#rascrest').onclick = () => {
         editorGuard = null;
-        editor(kind, id, guardado);
+        editor(kind, id, guardado, revisar);
         window.scrollTo(0, 0);
       };
     }
@@ -516,6 +549,43 @@ function editor(kind, id, rasc) {
     rascunhoApagar(chave);
     editorGuard = null;
   };
+  // administrador: devolve a edição ao criador com uma observação (o artigo no ar continua como está)
+  if ($('#eddev'))
+    $('#eddev').onclick = async () => {
+      const n = await askReturnNote('A edição volta para o criador com esta observação. O artigo publicado continua no ar como está.');
+      if (n === null) return;
+      try {
+        await returnPostEdit(pid, n);
+        concluir();
+        toast('Edição devolvida ao criador');
+        location.hash = '#/painel';
+      } catch (err) {
+        toast('Não foi possível devolver: ' + (err.message || 'erro'));
+      }
+    };
+  // criador: desiste da edição pendente (pede confirmação com um segundo clique, como o Excluir)
+  if ($('#eddesc'))
+    $('#eddesc').onclick = async () => {
+      const b = $('#eddesc');
+      if (b.dataset.ok !== '1') {
+        b.dataset.ok = '1';
+        b.textContent = 'Confirmar: descartar a edição';
+        setTimeout(() => {
+          b.dataset.ok = '';
+          b.textContent = 'Descartar esta edição';
+        }, 3000);
+        return;
+      }
+      try {
+        await deletePostEdit(pid);
+        deleteUnusedImages([ed.img, ...mdImages(ed.body)]);
+        concluir();
+        toast('Edição descartada');
+        location.hash = '#/painel';
+      } catch (err) {
+        toast('Não foi possível descartar: ' + (err.message || 'erro'));
+      }
+    };
   $('#f').onsubmit = async (ev) => {
     ev.preventDefault();
     if (rte.isEmpty()) {
@@ -527,7 +597,8 @@ function editor(kind, id, rasc) {
     const btns = [...document.querySelectorAll('button[type=submit][form=f]')];
     btns.forEach((b) => (b.disabled = true));
     const uploaded = [];
-    const oldImages = [it.img, ...mdImages(it.body)]; // capa e imagens do texto antes desta edição
+    // capa e imagens do texto antes deste salvamento (do artigo e da edição pendente): as que sobrarem sem uso são apagadas
+    const oldImages = isPage ? mdImages(it.body) : postImages(it);
     try {
       const body = await rte.getBody(uploaded);
       if (isPage) {
@@ -554,26 +625,37 @@ function editor(kind, id, rasc) {
       if (admin) {
         d.pub = $('#pub').checked;
         d.featured = $('#feat').checked;
-      } else if (!it.pub) d.submitted = act === 'review'; // criador: rascunho ou envio para revisão (publicar é com o admin)
+      } else d.submitted = act === 'review'; // criador: rascunho ou envio para revisão (publicar é com o admin)
       if (pending) {
         d.img = await uploadCover(pending);
         uploaded.push(d.img);
       }
+      if (comoEdicao) {
+        // criador em artigo publicado: guarda a edição à parte; o artigo no ar não muda (nem o endereço dele)
+        await savePostEdit(pid, { title: d.title, excerpt: d.excerpt, body: d.body, img: d.img, cats: d.cats, submitted: d.submitted });
+        deleteUnusedImages(oldImages);
+        concluir();
+        toast(d.submitted ? 'Edição enviada para revisão' : 'Edição salva como rascunho');
+        location.hash = '#/painel';
+        return;
+      }
       await savePost(pid ? { id: pid, ...d } : d);
+      // a edição pendente acabou: foi aprovada agora, ou o artigo saiu do ar e o criador voltou a salvar direto nele
+      if (ed && (revisando || !admin)) await deletePostEdit(pid);
       deleteUnusedImages(oldImages); // imagens trocadas ou removidas nesta edição
       concluir();
       toast(
-        admin
-          ? d.pub
-            ? 'Artigo publicado'
-            : 'Rascunho salvo'
-          : d.submitted
-            ? 'Enviado para revisão'
-            : it.pub
-              ? 'Alterações salvas'
+        revisando
+          ? 'Edição aprovada'
+          : admin
+            ? d.pub
+              ? 'Artigo publicado'
+              : 'Rascunho salvo'
+            : d.submitted
+              ? 'Enviado para revisão'
               : 'Rascunho salvo',
       );
-      location.hash = admin ? '#/' : '#/painel';
+      location.hash = admin && !revisando ? '#/' : '#/painel';
     } catch (err) {
       uploaded.forEach(deleteCover);
       toast(

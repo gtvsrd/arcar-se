@@ -156,7 +156,8 @@ Histórico:
 Rode `supabase/painel-e-criadores.sql` uma vez no SQL Editor (banco já existente; em banco novo o `schema.sql` já inclui tudo).
 
 - **Painel** (`#/painel`): lista compacta de artigos com filtros (busca, categoria, autor, situação, destaque, período) e ordenação; aba **Meu perfil** (nome de exibição e foto) e aba **Equipe** (só administrador).
-- **Papéis**: administrador (tudo) e criador (cria artigos, envia para revisão, edita e exclui só os seus; não publica nem destaca). O administrador publica ou devolve com observação.
+- **Papéis**: administrador (tudo) e criador (cria artigos, envia para revisão, edita só os seus e exclui só os que não estão publicados; não publica nem destaca). O administrador publica ou devolve com observação.
+- **Edição de artigo publicado por criador** (rode `supabase/revisao-de-edicoes.sql`): o artigo continua no ar como está; o que o criador altera vira uma edição pendente, que ele salva como rascunho ou envia para revisão. O administrador revê em Painel › Artigos › **Revisar edição** e aprova (a versão nova substitui a publicada, no mesmo endereço) ou devolve com observação.
 - **Liberar um criador**: Painel › Equipe › e-mail. A pessoa usa **Entrar › Primeiro acesso**, escolhe a senha e confirma pelo e-mail. Só e-mails liberados ganham acesso.
 - **Visualizações**: cada artigo soma 1 leitura por visitante a cada 24h (equipe logada não conta). O número aparece no artigo, nos cards e no painel.
 - O build do site tolera o banco sem esse SQL (sai sem autor e sem contador), mas o painel e as leituras dependem dele.
