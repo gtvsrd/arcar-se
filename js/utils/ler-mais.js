@@ -2,7 +2,7 @@
  * "Ler mais" nos cards dos escritores (página Escritores e fim dos artigos): o card tem altura fixa e a apresentação
  * é cortada com "…"; quando há texto cortado, aparece "Ler mais", que abre o card para baixo com o texto inteiro
  * ("Ler menos" fecha). Funciona no app e nas páginas geradas: acha os cards sozinho, mesmo quando o app redesenha a tela.
- * O visual fica em css/components.css (procure por "Ler mais").
+ * O visual fica em css/escritores.css (procure por "Ler mais").
  */
 (function () {
   const reduz = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

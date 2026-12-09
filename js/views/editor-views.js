@@ -115,7 +115,7 @@ document.addEventListener('keydown', (e) => {
 /** Máximo de caracteres do resumo (o que aparece no card). */
 const EXCERPT_MAX = 160;
 
-/** HTML da rodinha de limite de um campo (ids: `pre`, `pre`num e `pre`fg). Visual em components.css (.tl). */
+/** HTML da rodinha de limite de um campo (ids: `pre`, `pre`num e `pre`fg). Visual em css/editor.css (.tl). */
 const rodinhaHTML = (pre) =>
   `<span class="tl" id="${pre}" role="img"><span class="tl-num" id="${pre}num"></span><svg viewBox="0 0 28 28" aria-hidden="true"><circle class="tl-bg" cx="14" cy="14" r="11"/><circle class="tl-fg" id="${pre}fg" cx="14" cy="14" r="11"/></svg></span>`;
 
