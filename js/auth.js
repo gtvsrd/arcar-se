@@ -95,7 +95,8 @@ let loginReturn = '';
 
 /** Rota #/entrar[/caminho]: mostra a página inicial com a janela de login aberta. */
 function openLogin(back) {
-  loginReturn = /^\/(?!\/)[^\s]*$/.test(back || '') ? back : '';
+  // só caminhos deste site: começa com uma barra só e não tem barra invertida (o navegador lê "/\" como "//", outro site)
+  loginReturn = /^\/(?![\/\\])[^\s\\]*$/.test(back || '') ? back : '';
   if (staff()) {
     // já está logado: volta direto
     if (loginReturn) location.href = loginReturn;
