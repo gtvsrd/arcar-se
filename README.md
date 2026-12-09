@@ -12,7 +12,8 @@ blog/
 ├── index.html           Esqueleto e ordem dos scripts
 ├── site.config.json     Endereço do site, nome e descrição (usado nas páginas geradas)  <-- você edita
 ├── .nojekyll            Faz o GitHub Pages servir os arquivos como estão
-├── .github/workflows/   publicar-site.yml: gera as páginas e publica no GitHub Pages
+├── .github/workflows/   publicar-site.yml: gera as páginas e publica no GitHub Pages; testes.yml: roda os testes a cada envio
+├── tests/               Testes do site e das regras do banco (tests/README.md); rodam com python3 tests/rodar.py
 ├── scripts/             build.mjs e templates.mjs: gerador das páginas de cada artigo
 ├── supabase/            schema.sql (banco novo) e arquivos de migração (banco já existente), incl. painel-e-criadores.sql
 ├── assets/              favicon.svg, favicon.png e og-default.png (imagem padrão de prévia de link)
@@ -57,7 +58,7 @@ Pronto: no blog, clique em **Entrar** e use esse e-mail e senha.
 ### 5. Publicar no GitHub Pages
 1. Crie um repositório **público** e envie todo o conteúdo da pasta `blog/` na raiz (incluindo `.nojekyll`, `.github/` e `scripts/`).
 2. **Settings > Pages > Build and deployment > Source**: escolha **GitHub Actions** (não use mais *Deploy from a branch*).
-3. Aba **Actions**: o workflow *Publicar site* roda sozinho a cada envio. Se não rodar, clique em **Run workflow**.
+3. Aba **Actions**: a cada envio rodam os *Testes* e, se passarem, o *Publicar site*. Se não rodar, clique em **Run workflow**.
 4. O site fica em `https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/`. Confira o endereço em `site.config.json` (campo `siteUrl`).
 
 ### 6. Páginas reais para cada artigo (SEO e prévia de links)
@@ -66,7 +67,7 @@ O workflow lê os artigos publicados no Supabase e gera, a cada execução:
 - `pagina/sobre/`, `escritores/` (cards da equipe; o endereço antigo `pagina/contato/` leva para lá), `sitemap.xml`, `robots.txt` e `404.html`;
 - a home com a lista de artigos já dentro do HTML.
 
-**Quando ele roda:** a cada envio ao GitHub, a cada 30 minutos e manualmente. Um artigo novo aparece no blog na hora,
+**Quando ele roda:** depois que os testes de um envio para a `main` passam, a cada 30 minutos e manualmente. O site é sempre montado com o código mais recente da `main` que passou nos testes: se um envio quebrar algum teste, nada é publicado e o site continua na última versão boa (os artigos novos seguem aparecendo). Um artigo novo aparece no blog na hora,
 mas só ganha página própria na próxima execução (até ~30 min). Para publicar imediatamente: Actions > Publicar site > Run workflow.
 Observação: o GitHub desliga workflows agendados depois de 60 dias sem nenhuma atividade no repositório; se acontecer, reative na aba Actions.
 

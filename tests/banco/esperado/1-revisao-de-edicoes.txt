@@ -1,0 +1,37 @@
+1. criador edita o próprio rascunho (deve passar):
+ok rascunho v2
+publicado true
+2. criador altera o artigo publicado direto (deve dar ERRO):
+ERROR:  Este artigo está publicado: a alteração precisa passar pela revisão do administrador
+CONTEXT:  PL/pgSQL function guard_post() line 15 at RAISE
+3. criador exclui o artigo publicado (deve apagar 0 linhas):
+continua: rascunho v2
+4. criador manda edição (deve passar; nota do admin e autor forjados são ignorados):
+ok autor=c1 nota=[] cats={Psicologia,Filosofia}
+5. edição com categoria inexistente (deve dar ERRO):
+ERROR:  Categoria inexistente. Peça ao administrador para criá-la.
+CONTEXT:  PL/pgSQL function guard_post_edit() line 13 at RAISE
+6. artigo publicado continua igual:
+Artigo do criador / rascunho v2
+7. outro criador lê a edição (deve vir vazio), altera (0 linhas) e cria edição no artigo alheio (ERRO):
+ERROR:  Só dá para enviar edição de um artigo seu que já está publicado
+CONTEXT:  PL/pgSQL function guard_post_edit() line 29 at RAISE
+8. visitante lê edições (vazio ou sem permissão) e tenta gravar no artigo (ERRO):
+ERROR:  new row violates row-level security policy for table "posts"
+9. admin vê e devolve a edição:
+devolvida nota=[ajuste o título]
+10. criador salva sem reenviar (nota fica) e depois reenvia (nota some):
+nota=[ajuste o título]
+reenviada nota=[]
+11. admin aprova:
+Título novo 2 / texto novo / {Psicologia,Filosofia} / pub=true / slug=artigo-do-criador
+edição apagada
+fora do ar
+12. fora do ar: criador não cria edição pendente (ERRO), edita direto (ok) e exclui (ok):
+ERROR:  Só dá para enviar edição de um artigo seu que já está publicado
+CONTEXT:  PL/pgSQL function guard_post_edit() line 29 at RAISE
+ok de novo rascunho
+apagou o rascunho
+13. SQL Editor altera e publica artigo (deve passar):
+pub=true
+ok b

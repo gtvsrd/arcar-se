@@ -1,9 +1,14 @@
 # Gera as páginas dos artigos a partir do Supabase e publica o site no GitHub Pages.
-# Roda: a cada push na main, a cada 30 minutos (pega artigos novos/editados) e manualmente (aba Actions > Run workflow).
+# O site é sempre montado com o código mais recente da main QUE PASSOU NOS TESTES (.github/workflows/testes.yml):
+# um envio de código que quebra algum teste não chega ao site, que continua na última versão boa.
+# Roda: quando os testes de um envio para a main terminam, a cada 30 minutos (pega artigos novos/editados, com o
+# mesmo código já aprovado) e manualmente (aba Actions > Run workflow).
 name: Publicar site
 
 on:
-  push:
+  workflow_run:
+    workflows: [Testes]
+    types: [completed]
     branches: [main]
   schedule:
     - cron: '*/30 * * * *'
@@ -11,6 +16,7 @@ on:
 
 permissions:
   contents: read
+  actions: read # para saber qual envio passou nos testes
   pages: write
   id-token: write
 
@@ -20,12 +26,25 @@ concurrency:
 
 jobs:
   publicar:
+    # depois de um envio de código: só publica se os testes passaram
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Escolher o código que passou nos testes
+        id: codigo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # o envio mais recente para a main com os testes aprovados (na falta de algum, o código atual)
+          sha=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow testes.yml --branch main --status success --limit 1 --json headSha --jq '.[0].headSha // empty')
+          echo "sha=${sha:-$GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+          echo "Publicando o código ${sha:-$GITHUB_SHA}"
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.codigo.outputs.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22

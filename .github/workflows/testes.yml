@@ -1,0 +1,52 @@
+# Roda os testes do site e do banco a cada envio de código (tests/README.md).
+# Não publica nada nem fala com o banco real: o site roda contra um Supabase de mentira e as regras do banco
+# são aplicadas no PostgreSQL de teste criado abaixo.
+# Na main, é o resultado daqui que libera a publicação (publicar-site.yml): se algum teste falhar, o site não muda.
+# O nome "Testes" abaixo é usado por publicar-site.yml: se mudar aqui, mude lá.
+name: Testes
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalar o navegador dos testes
+        run: |
+          pip install playwright==1.63.0
+          playwright install --with-deps chromium
+      - name: Rodar os testes
+        run: python tests/rodar.py

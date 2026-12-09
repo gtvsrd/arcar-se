@@ -1,0 +1,245 @@
+{
+ "posts": [
+  {
+   "id": "p0",
+   "slug": "a0",
+   "title": "O historiador, o poeta e o filósofo",
+   "body": "Texto do artigo.",
+   "pub": true,
+   "date": "2026-12-28",
+   "cat": "Filosofia",
+   "cats": [
+    "Filosofia"
+   ],
+   "author_id": "u2",
+   "img": "",
+   "excerpt": "Pequenas práticas diárias ajudam a devolver o ritmo ao dia e a construir uma relação mais gentil com as próprias emoções.",
+   "featured": true,
+   "submitted": false,
+   "review_note": ""
+  },
+  {
+   "id": "p1",
+   "slug": "a1",
+   "title": "Como começar a se entender melhor",
+   "body": "Texto do artigo.",
+   "pub": true,
+   "date": "2026-12-26",
+   "cat": "Psicologia",
+   "cats": [
+    "Psicologia"
+   ],
+   "author_id": "u2",
+   "img": "",
+   "excerpt": "Pequenas práticas diárias ajudam a devolver o ritmo ao dia e a construir uma relação mais gentil com as próprias emoções.",
+   "featured": true,
+   "submitted": false,
+   "review_note": ""
+  },
+  {
+   "id": "p2",
+   "slug": "a2",
+   "title": "Ansiedade e rotina",
+   "body": "Texto do artigo.",
+   "pub": true,
+   "date": "2026-12-24",
+   "cat": "Ansiedade",
+   "cats": [
+    "Ansiedade"
+   ],
+   "author_id": "u2",
+   "img": "",
+   "excerpt": "Pequenas práticas diárias ajudam a devolver o ritmo ao dia e a construir uma relação mais gentil com as próprias emoções.",
+   "featured": true,
+   "submitted": false,
+   "review_note": ""
+  },
+  {
+   "id": "p3",
+   "slug": "a3",
+   "title": "Por que repetimos os mesmos padrões nos relacionamentos",
+   "body": "Texto do artigo.",
+   "pub": true,
+   "date": "2026-11-22",
+   "cat": "Relações",
+   "cats": [
+    "Relações"
+   ],
+   "author_id": "u2",
+   "img": "",
+   "excerpt": "Pequenas práticas diárias ajudam a devolver o ritmo ao dia e a construir uma relação mais gentil com as próprias emoções.",
+   "featured": false,
+   "submitted": false,
+   "review_note": ""
+  },
+  {
+   "id": "p4",
+   "slug": "a4",
+   "title": "A literatura clássica e as inquietações humanas",
+   "body": "Texto do artigo.",
+   "pub": true,
+   "date": "2026-11-20",
+   "cat": "Literatura",
+   "cats": [
+    "Literatura"
+   ],
+   "author_id": "u2",
+   "img": "",
+   "excerpt": "Pequenas práticas diárias ajudam a devolver o ritmo ao dia e a construir uma relação mais gentil com as próprias emoções.",
+   "featured": false,
+   "submitted": false,
+   "review_note": ""
+  },
+  {
+   "id": "p5",
+   "slug": "a5",
+   "title": "Culpa e responsabilidade",
+   "body": "Texto do artigo.",
+   "pub": true,
+   "date": "2026-11-18",
+   "cat": "Psicologia",
+   "cats": [
+    "Psicologia"
+   ],
+   "author_id": "u2",
+   "img": "",
+   "excerpt": "Pequenas práticas diárias ajudam a devolver o ritmo ao dia e a construir uma relação mais gentil com as próprias emoções.",
+   "featured": false,
+   "submitted": false,
+   "review_note": ""
+  },
+  {
+   "id": "p6",
+   "slug": "a6",
+   "title": "O luto que não tem nome",
+   "body": "Texto do artigo.",
+   "pub": true,
+   "date": "2026-10-16",
+   "cat": "Luto",
+   "cats": [
+    "Luto"
+   ],
+   "author_id": "u2",
+   "img": "",
+   "excerpt": "Pequenas práticas diárias ajudam a devolver o ritmo ao dia e a construir uma relação mais gentil com as próprias emoções.",
+   "featured": false,
+   "submitted": false,
+   "review_note": ""
+  },
+  {
+   "id": "p7",
+   "slug": "a7",
+   "title": "Limites: dizer não sem culpa",
+   "body": "Texto do artigo.",
+   "pub": true,
+   "date": "2026-10-14",
+   "cat": "Relações",
+   "cats": [
+    "Relações"
+   ],
+   "author_id": "u2",
+   "img": "",
+   "excerpt": "Pequenas práticas diárias ajudam a devolver o ritmo ao dia e a construir uma relação mais gentil com as próprias emoções.",
+   "featured": false,
+   "submitted": false,
+   "review_note": ""
+  },
+  {
+   "id": "p8",
+   "slug": "a8",
+   "title": "Silêncio e escuta",
+   "body": "Texto do artigo.",
+   "pub": true,
+   "date": "2026-10-12",
+   "cat": "Filosofia",
+   "cats": [
+    "Filosofia"
+   ],
+   "author_id": "u2",
+   "img": "",
+   "excerpt": "Pequenas práticas diárias ajudam a devolver o ritmo ao dia e a construir uma relação mais gentil com as próprias emoções.",
+   "featured": false,
+   "submitted": false,
+   "review_note": ""
+  },
+  {
+   "id": "p9",
+   "slug": "a9",
+   "title": "O que aprendemos com a infância",
+   "body": "Texto do artigo.",
+   "pub": true,
+   "date": "2026-09-10",
+   "cat": "Infância",
+   "cats": [
+    "Infância"
+   ],
+   "author_id": "u2",
+   "img": "",
+   "excerpt": "Pequenas práticas diárias ajudam a devolver o ritmo ao dia e a construir uma relação mais gentil com as próprias emoções.",
+   "featured": false,
+   "submitted": false,
+   "review_note": ""
+  },
+  {
+   "id": "r1",
+   "slug": "rascunho-da-caliope",
+   "title": "Rascunho da Caliope",
+   "body": "Em andamento.",
+   "excerpt": "x",
+   "pub": false,
+   "submitted": false,
+   "review_note": "",
+   "featured": false,
+   "date": "2026-12-01",
+   "cat": "Filosofia",
+   "cats": [
+    "Filosofia"
+   ],
+   "author_id": "u2",
+   "img": ""
+  }
+ ],
+ "profiles": [
+  {
+   "user_id": "u1",
+   "display_name": "Gustavo",
+   "avatar_url": "",
+   "bio": "",
+   "links": {},
+   "sort": 0,
+   "hidden": false
+  },
+  {
+   "user_id": "u2",
+   "display_name": "Caliope",
+   "avatar_url": "",
+   "bio": "",
+   "links": {},
+   "sort": 0,
+   "hidden": false
+  }
+ ],
+ "categories": [
+  {
+   "name": "Ansiedade"
+  },
+  {
+   "name": "Filosofia"
+  },
+  {
+   "name": "Infância"
+  },
+  {
+   "name": "Literatura"
+  },
+  {
+   "name": "Luto"
+  },
+  {
+   "name": "Psicologia"
+  },
+  {
+   "name": "Relações"
+  }
+ ]
+}
