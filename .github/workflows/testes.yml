@@ -44,9 +44,22 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Instalar o navegador dos testes
-        run: |
-          pip install playwright==1.63.0
-          playwright install --with-deps chromium
+          cache: pip # guarda os pacotes do Python entre as rodadas
+          cache-dependency-path: tests/requirements.txt
+      - name: Instalar o Playwright
+        run: pip install -r tests/requirements.txt
+      # O navegador fica guardado entre as rodadas (só é baixado de novo quando a versão do Playwright muda).
+      # De propósito, sem "--with-deps": esse modo baixava fontes e bibliotecas do sistema a cada rodada, e foi esse
+      # download que travou os testes por 13 minutos em 09/12/2026.
+      - name: Navegador dos testes guardado
+        id: navegador
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: navegador-${{ runner.os }}-${{ hashFiles('tests/requirements.txt') }}
+      - name: Baixar o navegador dos testes
+        if: steps.navegador.outputs.cache-hit != 'true'
+        timeout-minutes: 8
+        run: playwright install --only-shell chromium
       - name: Rodar os testes
         run: python tests/rodar.py
