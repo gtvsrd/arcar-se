@@ -17,7 +17,7 @@ blog/
 ├── scripts/             build.mjs e templates.mjs: gerador das páginas de cada artigo
 ├── supabase/            migracoes/ (o banco, em arquivos numerados na ordem de aplicação) e avulsos/ (acertos pontuais); ver supabase/README.md
 ├── assets/              favicon.svg, favicon.png e og-default.png (imagem padrão de prévia de link)
-├── css/                 variables, base, layout, components, featured, responsive
+├── css/                 variables, base, layout, components (gerais), artigo, escritores, editor (só no app), featured, panel, testes, responsive
 └── js/
     ├── vendor/supabase.js   Cliente Supabase 2.45.4 (arquivo local, sem CDN)
     ├── config.js            URL e chave do SEU projeto  <-- você edita

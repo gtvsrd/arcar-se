@@ -65,3 +65,16 @@ bash tests/banco/rodar.sh gravar
 Para uma mudança que só arruma o código (mover funções, dividir arquivos), `tests/retrato.py` tira um retrato do
 site antes e outro depois: o HTML de dez telas do app e de todas as páginas geradas. Se os dois retratos forem
 iguais, nada mudou para quem usa o site. O começo do arquivo mostra os comandos.
+
+O retrato não vê o CSS: mover regras de um arquivo para outro não muda o HTML, mas pode mudar a tela (quando duas
+regras de mesmo peso disputam o mesmo elemento, vale a que vem por último). Para mudanças no CSS, `tests/estilos.py`
+guarda o estilo final de cada elemento em 18 telas do app e das páginas geradas, na tela larga, no celular e no tema
+escuro, e compara dois retratos:
+
+```
+python3 tests/estilos.py /tmp/estilos-antes                         # no código antigo (RAIZ=, como no retrato.py)
+python3 tests/estilos.py /tmp/estilos-depois                        # no código novo
+python3 tests/estilos.py comparar /tmp/estilos-antes /tmp/estilos-depois
+```
+
+Ele não vê estados que não aparecem sozinhos na tela (passar o mouse, imagem selecionada no editor, menus abertos).

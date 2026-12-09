@@ -1,0 +1,786 @@
+/* Editor de artigos (js/utils/rich-editor.js e js/views/editor-views.js): barra de formatação, imagens, vídeo,
+   painel do artigo, categorias, rodinha de limite e rascunho. Só o app carrega este arquivo. */
+
+/* Editor visual de artigos */
+.art--edit {
+  overflow: visible; /* deixa a barra de ferramentas acompanhar a rolagem */
+}
+.rte-wrap {
+  position: relative;
+  border: 1px solid var(--ln);
+  border-radius: 4px;
+  background: var(--bg);
+}
+.rte-tools {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 6px 8px;
+  background: var(--sf);
+  border-bottom: 1px solid var(--ln);
+  border-radius: 4px 4px 0 0;
+}
+.rte-tools select {
+  width: auto;
+  padding: 5px 8px;
+  font-size: 15px;
+}
+.rte-group {
+  display: inline-flex;
+  gap: 2px;
+}
+.rte-ref-ico {
+  font: 600 12px/1 'Source Sans 3', system-ui, sans-serif;
+  letter-spacing: 0.02em;
+}
+.rte-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.rte-btn:hover {
+  border-color: var(--ln);
+  background: var(--bg);
+}
+.rte-btn[aria-pressed='true'] {
+  background: var(--ac);
+  color: var(--ac2);
+}
+.art .rte {
+  min-height: 340px;
+  padding: 14px 16px;
+  overflow-wrap: anywhere;
+  border-radius: 0 0 4px 4px;
+}
+.rte:focus-visible {
+  outline-offset: -3px;
+}
+/* o texto escrito fica centralizado na caixa do editor, na mesma largura da leitura (a coluna de 700px) */
+.art--edit .rte-wrap .rte {
+  margin-inline: auto;
+  background: transparent;
+  border: 0;
+}
+.art--edit .rte-wrap {
+  background: var(--bg);
+}
+.rte img {
+  cursor: pointer;
+}
+.rte img.rte-sel {
+  outline: 3px solid var(--ac);
+  outline-offset: 2px;
+}
+/* Botões embaixo da imagem selecionada e linha que mostra onde a imagem arrastada vai ficar */
+.rte-imgbar {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  background: var(--sf);
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+.rte-drop {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--warm);
+  pointer-events: none;
+}
+.rte-imgbar[hidden],
+.rte-drop[hidden] {
+  display: none;
+}
+
+/* Campo de imagem de capa no editor */
+.img-field {
+  border: 1px dashed var(--ln);
+  border-radius: 6px;
+  padding: 14px;
+  background: var(--bg);
+}
+.img-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+label.sub {
+  font-weight: 400;
+  font-size: 15px;
+  color: var(--mut);
+}
+.img-prev {
+  display: block;
+  width: 100%;
+  max-height: 220px;
+  object-fit: cover;
+  border-radius: 4px;
+  margin-top: 12px;
+}
+
+/* Escolha de categorias no editor */
+.catpick {
+  border: 0;
+  padding: 0;
+  margin: 14px 0 0;
+}
+.catpick legend {
+  font-weight: 600;
+  padding: 0;
+  margin-bottom: 6px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 5px 12px;
+  border: 1px solid var(--ln);
+  border-radius: 16px;
+  background: var(--bg);
+  font-weight: 400;
+  cursor: pointer;
+}
+.chip:has(input:checked) {
+  background: var(--chip);
+  border-color: var(--ac);
+  font-weight: 600;
+}
+.chip:has(input:disabled) {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.chip input {
+  width: auto;
+  margin: 0;
+}
+/* no editor */
+.rte .rte-fig {
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* espaço abaixo da figura selecionada para a barra de botões, que fica embaixo dela */
+.rte .rte-fig.rte-sel {
+  margin-bottom: calc(1.8em + var(--imgbar-h, 44px) + 16px);
+}
+.rte .rte-fig.rte-sel .fig-frame {
+  outline: 3px solid var(--ac);
+  outline-offset: 2px;
+}
+.rte .rte-fig.rte-cropping .fig-frame {
+  outline: none;
+  filter: brightness(0.55);
+}
+.rte-imgbar-main,
+.rte-imgbar-crop {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.rte-imgbar-main[hidden],
+.rte-imgbar-crop[hidden] {
+  display: none;
+}
+.rte-handles {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+}
+.rte-handles[hidden] {
+  display: none;
+}
+.rte-h {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  background: var(--sf);
+  border: 2px solid var(--ac);
+  border-radius: 3px;
+  pointer-events: auto;
+  touch-action: none;
+}
+.rte-h-nw { left: 0; top: 0; cursor: nwse-resize; }
+.rte-h-n { left: 50%; top: 0; cursor: ns-resize; }
+.rte-h-ne { left: 100%; top: 0; cursor: nesw-resize; }
+.rte-h-e { left: 100%; top: 50%; cursor: ew-resize; }
+.rte-h-se { left: 100%; top: 100%; cursor: nwse-resize; }
+.rte-h-s { left: 50%; top: 100%; cursor: ns-resize; }
+.rte-h-sw { left: 0; top: 100%; cursor: nesw-resize; }
+.rte-h-w { left: 0; top: 50%; cursor: ew-resize; }
+.rte-handles.cropping .rte-h {
+  background: var(--warm);
+  border-color: #fff;
+}
+/* área que fica depois do corte: mostra a imagem clara por cima da versão escurecida */
+.rte-cropbox {
+  position: absolute;
+  border: 2px dashed #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+  backdrop-filter: brightness(1.8);
+  -webkit-backdrop-filter: brightness(1.8);
+}
+.rte-cropbox[hidden] {
+  display: none;
+}
+.rte-size {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.7);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.rte-size:empty {
+  display: none;
+}
+@media (pointer: coarse) {
+  .rte-h {
+    width: 24px;
+    height: 24px;
+    margin: -12px 0 0 -12px; /* alças maiores para o dedo */
+  }
+}
+
+/* Editor: as caixas ficam 17px mais largas de cada lado, para o texto digitado ocupar a mesma largura
+   (e quebrar as linhas nos mesmos pontos) que o artigo publicado */
+@media (min-width: 521px) {
+  .art--edit form > input[type='text'],
+  .art--edit form > textarea,
+  .art--edit form > .tl-wrap,
+  .art--edit form > .img-field,
+  .art--edit form > .rte-wrap {
+    width: calc(100% + 34px);
+    max-width: none;
+    margin-left: -17px;
+    margin-right: -17px;
+  }
+  .art--edit form > input[type='text'],
+  .art--edit form > textarea,
+  .art--edit form > .img-field {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+/* Limite do título (editor de artigo): rodinha que enche conforme se escreve, como no Twitter */
+.tl-wrap {
+  position: relative;
+}
+.tl-wrap input {
+  padding-right: 70px;
+}
+.tl {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.tl svg {
+  width: 28px;
+  height: 28px;
+  transform: rotate(-90deg);
+}
+.tl circle {
+  fill: none;
+  stroke-width: 3;
+}
+.tl-bg {
+  stroke: var(--ln);
+}
+.tl-fg {
+  stroke: var(--ac);
+  stroke-linecap: round;
+  transition:
+    stroke-dashoffset 0.15s,
+    stroke 0.2s;
+}
+.tl-num {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--mut);
+}
+.tl.perto .tl-fg {
+  stroke: var(--warm);
+}
+.tl.passou .tl-fg {
+  stroke: var(--err);
+}
+.tl.passou .tl-num {
+  color: var(--err);
+  font-weight: 600;
+}
+#tlhint {
+  color: var(--err);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tl-fg {
+    transition: none;
+  }
+}
+
+/* Editor: aviso de rascunho guardado neste navegador (Restaurar / Descartar) e linha de situação do rascunho automático */
+.box.notice.rasc-aviso {
+  margin-bottom: 18px;
+  border: 1px solid var(--warm); /* borda fina na caixa toda, sem a barra grossa dos outros avisos */
+}
+.rasc-aviso p {
+  margin: 0 0 10px;
+}
+.rasc-st {
+  min-height: 1.4em;
+  margin-top: 14px;
+}
+#sairdlg {
+  width: min(440px, calc(100vw - 32px));
+}
+#sairdlg h2 {
+  margin-top: 0;
+}
+#sairdlg .acts {
+  margin-top: 18px;
+  flex-wrap: nowrap;
+}
+#sairdlg .btn {
+  white-space: nowrap;
+}
+@media (max-width: 440px) {
+  #sairdlg {
+    padding: 20px 16px;
+  }
+  #sairdlg .btn {
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+}
+
+/* Editor: contagem de palavras e tempo de leitura, embaixo do texto */
+.rte-conta {
+  min-height: 1.4em;
+  margin-top: 6px;
+  text-align: right;
+  font-size: 13.5px;
+  color: var(--mut);
+}
+
+/* ---------- Editor: painel do artigo, no lugar das caixas da lateral (Publicação, Categorias, Resumo, Capa) ---------- */
+.ed-painel {
+  display: flex;
+  flex-direction: column;
+}
+.ed-box {
+  margin-bottom: 16px;
+  padding: 16px;
+}
+.ed-box h3 {
+  margin: 0 0 12px;
+}
+.ed-box h3 label {
+  margin: 0;
+  font: inherit;
+  cursor: pointer;
+}
+.ed-box .hint {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+}
+.ed-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+.ed-check input {
+  margin: 0;
+}
+.ed-pub .acts {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ln);
+}
+.ed-pub .rasc-st {
+  min-height: 0;
+  margin-top: 10px;
+}
+.ed-box .catpick {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ed-box .chips {
+  gap: 6px;
+}
+.ed-box .chip {
+  font-size: 14px;
+}
+/* resumo: caixa de texto com a rodinha no canto de baixo */
+.tl-wrap--area textarea {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  padding-right: 12px;
+  padding-bottom: 34px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.tl-wrap--area .tl {
+  top: auto;
+  bottom: 8px;
+  transform: none;
+}
+.tl-wrap--area .tl svg {
+  width: 22px;
+  height: 22px;
+}
+.ed-capa .img-field {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.ed-capa .img-prev {
+  width: 100%;
+  max-height: 150px;
+  object-fit: cover;
+  margin: 0 0 10px;
+  border-radius: 4px;
+}
+.ed-capa input[type='file'] {
+  width: 100%;
+  font-size: 13.5px;
+}
+.ed-capa .img-row {
+  flex-wrap: wrap;
+}
+#side .ed-painel a.btn:hover {
+  color: var(--ac);
+}
+@media (min-width: 821px) {
+  /* barra de formatação numa linha só, na largura da coluna do artigo */
+  .art--edit .rte-tools {
+    gap: 3px;
+    padding: 6px;
+  }
+  .art--edit .rte-group {
+    gap: 1px;
+  }
+  .art--edit .rte-tools select {
+    padding: 4px 4px;
+    font-size: 14px;
+  }
+  .art--edit .rte-btn {
+    width: 30px;
+  }
+  /* Publicação (com o botão de salvar) acompanha a rolagem: depois que as outras caixas sobem, ela fica presa no topo */
+  .editando #side .ed-painel {
+    height: 100%;
+  }
+  .ed-pub {
+    position: sticky;
+    top: 14px;
+    margin-bottom: 0;
+  }
+}
+
+/* topo do editor: o nome da tela à esquerda e o atalho para salvar à direita (o mesmo botão da caixa Publicação) */
+.ed-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  margin: 0 0 32px;
+  padding-bottom: 28px;
+  border-bottom: 1px solid var(--ln);
+}
+.ed-topo h1 {
+  margin: 0;
+  font-size: 38px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.ed-topo .acts {
+  margin: 0;
+}
+@media (max-width: 820px) {
+  .ed-topo h1 {
+    font-size: 30px;
+  }
+  .ed-topo {
+    margin-bottom: 22px;
+    padding-bottom: 18px;
+  }
+}
+/* no editor: a capa do vídeo, com o símbolo de tocar e o botão de remover */
+.rte-video {
+  cursor: default;
+  user-select: none;
+}
+.video-thumb {
+  position: absolute;
+  inset: 0;
+  background: #111 center / cover no-repeat;
+}
+.video-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 64px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.7);
+}
+.video-play::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-40%, -50%);
+  border: 10px solid transparent;
+  border-left: 16px solid #fff;
+  border-right: 0;
+}
+.video-rm {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.7);
+  color: #fff;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.video-rm:hover {
+  background: var(--err);
+}
+
+/* Editor: parágrafo vazio (o que sobra depois de uma imagem, vídeo ou linha) mantém a altura de uma linha, para dar para clicar nele */
+.rte > p:empty {
+  min-height: 1.7em;
+}
+
+/* Editor: prévia do card, no painel (abre e fecha ao clicar no título) */
+.ed-previa summary {
+  cursor: pointer;
+  font-family: 'Fraunces', Georgia, serif;
+  font-weight: 600;
+  font-size: 17px;
+}
+.ed-previa[open] summary {
+  margin-bottom: 14px;
+}
+.previa-card .card {
+  margin: 0;
+}
+
+/* Editor no celular: a barra de formatação fica numa linha só, que rola para os lados (em vez de quebrar em 4 linhas) */
+@media (max-width: 820px) {
+  .rte-tools {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    gap: 4px;
+    /* a ponta direita esmaece: mostra que há mais botões */
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    padding-right: 28px;
+  }
+  .rte-tools::-webkit-scrollbar {
+    display: none;
+  }
+  .rte-tools > * {
+    flex: none;
+  }
+  .rte-tools select {
+    padding: 6px 4px;
+    font-size: 14px;
+  }
+  .rte-btn {
+    width: 36px;
+    height: 38px;
+  }
+}
+
+/* Editor: rótulos "Título" e "Conteúdo" maiores, do mesmo tamanho */
+.ed-rotulo {
+  margin: 22px 0 8px;
+  font-size: 20px;
+  font-weight: 600;
+}
+/* campo do título com a cara do título do artigo (mesma letra dos títulos, grande); cresce para duas linhas */
+.ed-titulo {
+  display: block;
+  width: 100%;
+  padding: 14px 16px;
+  resize: none;
+  overflow: hidden;
+  font: 600 30px/1.25 'Fraunces', Georgia, serif;
+  letter-spacing: -0.01em;
+}
+.tl-wrap .ed-titulo {
+  padding-right: 74px;
+}
+@media (max-width: 820px) {
+  .ed-titulo {
+    font-size: 24px;
+    padding: 12px 14px;
+  }
+  .tl-wrap .ed-titulo {
+    padding-right: 66px;
+  }
+}
+/* Categorias: caixas de seleção uma embaixo da outra; "+" abre a próxima; "×" tira uma das extras */
+.cat-linha {
+  margin-bottom: 8px;
+}
+.cat-rotulo {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 13px;
+  color: var(--mut);
+}
+.cat-campo {
+  display: flex;
+  gap: 6px;
+}
+/* a setinha do navegador dá lugar a uma maior, afastada da borda direita */
+.cat-sel {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.cat-sel select {
+  width: 100%;
+  padding: 10px 44px 10px 12px;
+  font-size: 15px;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+.cat-sel::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 18px;
+  width: 9px;
+  height: 9px;
+  margin-top: -7px;
+  border-right: 2px solid var(--mut);
+  border-bottom: 2px solid var(--mut);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.cat-sel:hover::after,
+.cat-sel:focus-within::after {
+  border-color: var(--ac);
+}
+.cat-tirar,
+.cat-mais {
+  flex: none;
+  border: 1px solid var(--ln);
+  border-radius: 4px;
+  background: var(--sf);
+  color: var(--mut);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.cat-tirar {
+  width: 38px;
+}
+.cat-mais {
+  display: block;
+  width: 100%;
+  height: 38px;
+  border-style: dashed;
+  color: var(--ac);
+}
+.cat-tirar:hover {
+  border-color: var(--err);
+  color: var(--err);
+}
+.cat-mais:hover {
+  border-color: var(--ac);
+  background: color-mix(in srgb, var(--ac) 8%, transparent);
+}
+
+/* Editor: caixa Atalhos do painel (dicas de uso do editor) */
+.ed-atalhos p,
+.ed-atalhos li {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--mut);
+}
+.ed-atalhos p {
+  margin: 0 0 8px;
+}
+.ed-atalhos p:last-child {
+  margin-bottom: 0;
+}
+.ed-dicas {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+}
+.ed-atalhos .ed-dicas li {
+  margin: 0 0 5px;
+  padding: 0;
+  border: 0;
+}
+.ed-atalhos kbd {
+  display: inline-block;
+  min-width: 1.5em;
+  padding: 0 5px;
+  border: 1px solid var(--ln);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--ink);
+  font: 600 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-align: center;
+}
+
+/* Editor: "Descartar esta edição" (criador, na caixa Publicação), abaixo do aviso */
+.ed-descartar {
+  display: block;
+  margin: 8px 0 0;
+  font-size: 14px;
+}

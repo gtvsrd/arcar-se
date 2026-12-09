@@ -1,0 +1,371 @@
+/* Artigo: coluna de leitura, texto (títulos, citações, referências, imagens, vídeo, listas), curtir e compartilhar.
+   O card do artigo e a faixa da capa ficam em components.css. */
+
+.art {
+  background: var(--sf);
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  --pad: 32px;
+  padding: var(--pad);
+  max-width: 100%;
+  overflow: hidden;
+}
+.art .body {
+  font-family: Literata, Georgia, 'Times New Roman', serif; /* texto do artigo e do editor */
+  /* itálico: a Literata é carregada só na versão reta, de propósito; o itálico vira as mesmas letras inclinadas,
+     bem mais fácil de ler do que o desenho cursivo do itálico original (ver index.html, link das fontes) */
+  font-synthesis: weight style;
+  font-size: 17px;
+  line-height: 1.85;
+  max-width: 68ch;
+}
+.body img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 4px;
+  vertical-align: middle;
+}
+.body blockquote {
+  margin: 1em 0;
+  padding: 2px 0 2px 16px;
+  border-left: 4px solid var(--warm);
+  color: var(--mut);
+}
+
+/* Texto justificado: hifeniza no fim da linha (pelos &shy; do site e pelo dicionário do navegador), sem espaços largos */
+.art .body [style*='text-align:justify'],
+.art .body [style*='text-align: justify'] {
+  -webkit-hyphens: auto;
+  hyphens: auto;
+  hyphenate-limit-chars: 6 2 3;
+  overflow-wrap: break-word;
+}
+
+/* ---------- Artigo: mais respiro no título, nas informações e no texto ---------- */
+.art {
+  --pad: 44px;
+}
+/* coluna de leitura centralizada: título, informações e texto com a mesma largura */
+.art:not(.art--edit) > :not(.cover--lg) {
+  max-width: 700px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.art .cover--lg {
+  margin-bottom: 36px;
+}
+.art > .meta {
+  font-size: 14.5px;
+  gap: 6px 12px;
+  margin-bottom: 18px;
+}
+.art > .meta .avatar {
+  width: 28px;
+  height: 28px;
+  font-size: 13px;
+}
+.art > h1 {
+  font-size: 38px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  margin: 0 auto 32px;
+  padding-bottom: 28px;
+  border-bottom: 1px solid var(--ln);
+}
+.art .body {
+  font-size: 18.5px;
+  line-height: 1.8;
+  max-width: 700px;
+}
+.art .body p,
+.art .body ul,
+.art .body ol {
+  margin: 0 0 calc(1.3em - 4px); /* ~20px no texto do artigo */
+}
+/* Referências bibliográficas (botão "Ref." do editor): letra menor, alinhadas à esquerda, espaço simples,
+   um pequeno respiro entre uma e outra; endereços longos quebram em vez de vazar da coluna */
+.body p.ref {
+  font-size: 0.85em;
+  line-height: 1.45;
+  text-align: left;
+  text-indent: 0;
+  margin: 0 0 0.85em;
+  -webkit-hyphens: manual;
+  hyphens: manual;
+  overflow-wrap: anywhere;
+}
+.art .body li + li {
+  margin-top: 0.4em;
+}
+.art .body h2 {
+  font-size: 26px;
+  line-height: 1.3;
+  margin: 1.8em 0 0.7em;
+}
+.art .body h3 {
+  font-size: 21px;
+  line-height: 1.35;
+  margin: 1.6em 0 0.6em;
+}
+.art .body > :first-child {
+  margin-top: 0;
+}
+.art .body blockquote {
+  margin: 1.6em 0;
+  padding: 6px 0 6px 22px;
+  font-style: italic;
+}
+.art .body img {
+  margin: 0.6em 0;
+}
+.art > .acts,
+.art > p:last-child {
+  margin-top: 40px;
+}
+.art .cover--lg {
+  padding: 22px var(--pad); /* categoria alinhada com o texto */
+}
+.art:not(.art--edit) .cover--lg .cover-cats {
+  max-width: 700px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* Tab no texto: um caractere que avança até a próxima parada (a cada 5 espaços), como num editor de texto */
+.art .body {
+  tab-size: 5;
+}
+.body .tab {
+  white-space: pre;
+}
+
+/* ---------- Curtir e compartilhar (abaixo do artigo) ---------- */
+.post-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 44px;
+  padding: 22px 0;
+  border-top: 1px solid var(--ln);
+  border-bottom: 1px solid var(--ln);
+}
+.post-actions svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pa-like,
+.pa-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--ln);
+  border-radius: 20px;
+  background: var(--sf);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.1s ease;
+}
+.pa-like[hidden] {
+  display: none;
+}
+.pa-like:hover,
+.pa-btn:hover {
+  border-color: var(--ac);
+  background: color-mix(in srgb, var(--ac) 8%, var(--sf));
+}
+.pa-like:active,
+.pa-btn:active {
+  transform: translateY(1px);
+}
+.pa-like[aria-pressed='true'] {
+  color: #b3261e;
+  border-color: color-mix(in srgb, #b3261e 45%, var(--ln));
+  background: color-mix(in srgb, #b3261e 8%, var(--sf));
+}
+.pa-like[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+.pa-like {
+  min-width: 40px;
+  justify-content: center;
+}
+.pa-like:has(.pa-like-count:empty) {
+  padding: 0; /* só o coração: botão redondo */
+  width: 40px;
+}
+.pa-like-count {
+  font-variant-numeric: tabular-nums;
+}
+.pa-like-count:empty {
+  display: none;
+}
+.pa-pop svg {
+  animation: pa-pop 0.35s ease;
+}
+@keyframes pa-pop {
+  50% {
+    transform: scale(1.3);
+  }
+}
+.pa-share {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pa-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 20;
+  min-width: 190px;
+  padding: 6px;
+  background: var(--sf);
+  border: 1px solid var(--ln);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+}
+.pa-menu[hidden] {
+  display: none;
+}
+.pa-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.pa-item:hover,
+.pa-item:focus-visible {
+  background: color-mix(in srgb, var(--ac) 10%, var(--sf));
+  outline: none;
+}
+/* ícone oficial do WhatsApp (assets/icons/whatsapp.svg, Simple Icons, CC0) na cor da marca */
+.pa-ico {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  display: inline-block;
+}
+.pa-ico-wa {
+  background: #25d366;
+  -webkit-mask: url('../assets/icons/whatsapp.svg') center / contain no-repeat;
+  mask: url('../assets/icons/whatsapp.svg') center / contain no-repeat;
+}
+.pa-hint {
+  font-size: 14px;
+  color: var(--ac);
+  font-weight: 600;
+}
+.pa-hint:empty {
+  display: none;
+}
+:root[data-theme='dark'] .pa-like[aria-pressed='true'] {
+  color: #ff8a80;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .pa-like[aria-pressed='true'] {
+    color: #ff8a80;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pa-like,
+  .pa-btn {
+    transition: none;
+  }
+  .pa-pop svg {
+    animation: none;
+  }
+}
+
+/* ---------- Imagem do artigo (uma por artigo): sempre centralizada, com tamanho, corte e legenda ---------- */
+.body .fig {
+  margin: 1.8em auto;
+  max-width: 100%;
+}
+.body .fig-frame {
+  overflow: hidden;
+  border-radius: 6px;
+  line-height: 0;
+}
+.body .fig img {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  margin: 0;
+  border-radius: 0;
+}
+.body .fig figcaption {
+  margin-top: 10px;
+  font-family: 'Source Sans 3', system-ui, sans-serif;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--mut);
+  text-align: center;
+  font-style: italic;
+}
+
+/* Linha divisória do artigo ("---"): um traço curto e fino, centralizado */
+.body hr {
+  width: 30%;
+  min-width: 80px;
+  margin: 2.4em auto;
+  border: 0;
+  border-top: 1px solid var(--mut);
+  opacity: 0.6;
+}
+
+/* Vídeo do YouTube no artigo ("{video} endereço"): largura do texto, em 16:9 */
+.body .video {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  margin: 1.8em 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #111;
+}
+.body .video iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+/* subitens de lista */
+.body li > ul,
+.body li > ol,
+.body ul > ul,
+.body ul > ol,
+.body ol > ul,
+.body ol > ol {
+  margin: 0.3em 0 0.3em;
+}

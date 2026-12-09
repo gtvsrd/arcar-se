@@ -117,6 +117,8 @@ export function pageShell({ site, root, title, head, main, adminHref, bodyAttrs 
     <link rel="stylesheet" href="${root}css/base.css" />
     <link rel="stylesheet" href="${root}css/layout.css" />
     <link rel="stylesheet" href="${root}css/components.css" />
+    <link rel="stylesheet" href="${root}css/artigo.css" />
+    <link rel="stylesheet" href="${root}css/escritores.css" />
     <link rel="stylesheet" href="${root}css/featured.css" />
     <link rel="stylesheet" href="${root}css/responsive.css" />
     <script src="${root}js/theme.js"></script>
