@@ -47,7 +47,7 @@ function cardBaseHTML(p, d) {
    <article class="card"><a class="cover-link" href="${d.href}" tabindex="-1" aria-hidden="true">${coverHTML(p)}</a>
    <div class="cb"><h2><a href="${d.href}">${esc(p.title)}</a>${d.selo || ''}</h2>
    <div class="meta">${bylineHTML(d.autor)}<span>${d.hero ? fmt(p.date) : fmtShort(p.date)}</span></div><p>${esc(p.excerpt)}</p>
-   <div class="card-foot">${tempoLeituraHTML(p.body)}${d.leituras || ''}<a class="more" href="${d.href}">Ler artigo</a></div></div></article>`;
+   <div class="card-foot">${tempoLeituraHTML(p)}${d.leituras || ''}<a class="more" href="${d.href}">Ler artigo</a></div></div></article>`;
 }
 
 /**
@@ -56,7 +56,7 @@ function cardBaseHTML(p, d) {
  *      acoes (HTML de curtir/compartilhar), cartaoAutor (HTML do card do escritor) e voltar (endereço do "Voltar").
  */
 function articleBaseHTML(p, d) {
-  return `<article class="art">${coverHTML(p, true, d.raiz || '')}<div class="meta">${bylineHTML(d.autor)}<span>${fmt(p.date)}</span>${tempoLeituraHTML(p.body)}${d.leituras || ''}${d.selo || ''}</div>
+  return `<article class="art">${coverHTML(p, true, d.raiz || '')}<div class="meta">${bylineHTML(d.autor)}<span>${fmt(p.date)}</span>${tempoLeituraHTML(p)}${d.leituras || ''}${d.selo || ''}</div>
    <h1>${esc(p.title)}</h1><div class="body">${hyphenateJustified(md(p.body))}</div>
    ${d.acoes || ''}
    ${d.cartaoAutor || ''}

@@ -41,11 +41,12 @@ function route() {
       'Categoria: ' + esc(v),
     );
   else if (a === 'busca') {
-    const q = v.toLowerCase();
-    cards(
-      visible().filter((p) => (p.title + p.excerpt + p.body).toLowerCase().includes(q)),
-      'Resultados para “' + esc(v) + '”',
-    );
+    // a lista de artigos vem sem o texto: a busca roda no banco (buscarArtigos, em api.js)
+    const aqui = location.hash;
+    $('#main').innerHTML = esqueletoHTML();
+    buscarArtigos(v)
+      .then((ids) => location.hash === aqui && cards(visible().filter((p) => ids.has(p.id)), 'Resultados para “' + esc(v) + '”'))
+      .catch(() => location.hash === aqui && ($('#main').innerHTML = '<div class="box">Não foi possível buscar agora. Tente de novo em instantes.</div>'));
   } else if (a === 'novo') editor('post');
   else if (a === 'editar') editor('post', v);
   else if (a === 'editarpagina') editor('page', v);

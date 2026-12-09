@@ -67,6 +67,7 @@ function bindDel() {
         }
         try {
           const gone = db.posts.find((p) => p.id === b.dataset.del);
+          if (gone) await carregarTextos([gone]);
           const imagens = gone ? postImages(gone) : []; // antes de excluir: a edição pendente some junto com o artigo
           await deletePost(b.dataset.del);
           deleteUnusedImages(imagens);
@@ -86,6 +87,21 @@ function shareUrl(p) {
   return builtSlugs.has(p.slug) ? new URL(`post/${p.slug}/`, base).href : `${base}#/post/${p.slug}`;
 }
 
+/** A lista de artigos vem sem o texto: mostra o esqueleto da tela, busca o texto de `p` e então chama `abrir`, se a
+ *  pessoa ainda estiver na mesma tela. Usado pelo artigo (post) e pelo editor. */
+async function comTexto(p, abrir) {
+  const aqui = location.hash;
+  $('#main').innerHTML = esqueletoHTML();
+  let ok = false;
+  try {
+    await carregarTextos([p]);
+    ok = typeof p.body === 'string';
+  } catch (e) {}
+  if (location.hash !== aqui) return;
+  if (ok) abrir();
+  else $('#main').innerHTML = '<div class="box">Não foi possível abrir este artigo agora. Tente de novo em instantes.</div>';
+}
+
 /** Desenha um artigo completo. */
 function post(key) {
   const p = findPost(key);
@@ -93,6 +109,7 @@ function post(key) {
     $('#main').innerHTML = '<div class="box">Artigo não encontrado. <a href="#/">Voltar ao início</a></div>';
     return;
   }
+  if (typeof p.body !== 'string') return comTexto(p, () => post(key)); // a lista de artigos vem sem o texto
   trocar(
     '#main',
     editBarHTML(p, `#/editar/${p.id}`) +

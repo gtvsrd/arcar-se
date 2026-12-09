@@ -39,7 +39,8 @@ const canDelete = (p) => admin || (canEdit(p) && !p.pub);
  * O banco só entrega a cada um o que pode ver: ao administrador, todas; ao criador, as dele.
  */
 const editOf = (p) => (p && db.edits[p.id]) || null;
-/** Imagens de um artigo (capa e as do texto), contando as da edição pendente dele: para apagar as que sobrarem sem uso. */
+/** Imagens de um artigo (capa e as do texto), contando as da edição pendente dele: para apagar as que sobrarem sem uso.
+ *  O texto do artigo precisa estar carregado (carregarTextos). */
 const postImages = (p) => {
   const e = editOf(p);
   return [p.img, ...mdImages(p.body), ...(e ? [e.img, ...mdImages(e.body)] : [])];
@@ -61,12 +62,45 @@ const visible = () =>
 /** Situação do artigo: 'published', 'review' (enviado ao admin), 'returned' (devolvido com observação) ou 'draft'. */
 const postStatus = (p) => (p.pub ? 'published' : p.submitted ? 'review' : p.review_note ? 'returned' : 'draft');
 
+/** Colunas dos artigos na lista: todas menos o texto (body), que só vem quando o artigo é aberto (carregarTextos).
+ *  `palavras` é contada pelo banco a partir do texto (supabase/migracoes/11-lista-sem-texto.sql). */
+const POST_COLUNAS = 'id,title,slug,cat,cats,excerpt,img,pub,date,featured,author_id,submitted,review_note,first_pub,palavras';
+
+/** Busca o texto (body) dos artigos da lista que ainda não o têm. Um artigo que o banco não devolve fica sem texto. */
+async function carregarTextos(ps) {
+  const faltam = ps.filter((p) => p && typeof p.body !== 'string');
+  if (!faltam.length) return;
+  const { data, error } = await sb.from('posts').select('id,body').in('id', faltam.map((p) => p.id));
+  if (error) throw error;
+  const porId = new Map(data.map((x) => [x.id, x.body]));
+  faltam.forEach((p) => porId.has(p.id) && (p.body = porId.get(p.id)));
+}
+
+/** Busca o texto de todos os artigos que a pessoa pode ver (limpeza de imagens sem uso e busca sem o banco). */
+async function carregarTodosOsTextos() {
+  if (db.posts.every((p) => typeof p.body === 'string')) return;
+  const { data, error } = await sb.from('posts').select('id,body');
+  if (error) throw error;
+  const porId = new Map(data.map((x) => [x.id, x.body]));
+  db.posts.forEach((p) => porId.has(p.id) && (p.body = porId.get(p.id)));
+}
+
+/** Ids dos artigos cujo título, resumo ou texto contêm `q` (sem diferença de maiúsculas). A busca roda no banco; se ele
+ *  ainda não tiver a função (migração 11 não aplicada), baixa os textos e procura aqui. */
+async function buscarArtigos(q) {
+  const { data, error } = await sb.rpc('buscar_artigos', { p_q: q });
+  if (!error) return new Set(data);
+  await carregarTodosOsTextos();
+  const t = q.toLowerCase();
+  return new Set(db.posts.filter((p) => (p.title + p.excerpt + p.body).toLowerCase().includes(t)).map((p) => p.id));
+}
+
 /** Carrega artigos, páginas, perfis e visualizações do banco para o cache (perfis e visualizações são opcionais). */
 async function loadAll() {
   // edições pendentes: só a equipe tem (visitantes nem perguntam ao banco)
   const logado = !!(await sb.auth.getSession()).data.session;
   const [p, g, pr, v, ct, cx, ed, oc] = await Promise.all([
-    sb.from('posts').select('*').order('date', { ascending: false }),
+    sb.from('posts').select(POST_COLUNAS).order('date', { ascending: false }),
     sb.from('pages').select('*'),
     sb.from('profiles').select('*'),
     sb.from('post_views').select('*'),
@@ -75,8 +109,10 @@ async function loadAll() {
     logado ? sb.from('post_edits').select('*') : { data: [] },
     sb.rpc('hidden_authors'),
   ]);
-  if (p.error || g.error) throw p.error || g.error;
-  db.posts = p.data;
+  // sem a coluna `palavras` (migração 11 ainda não aplicada no banco), a lista vem como antes, com o texto
+  const posts = p.error ? await sb.from('posts').select('*').order('date', { ascending: false }) : p;
+  if (posts.error || g.error) throw posts.error || g.error;
+  db.posts = posts.data;
   db.pages = {};
   g.data.forEach((x) => (db.pages[x.slug] = { title: x.title, body: x.body }));
   db.profiles = {};
@@ -244,11 +280,15 @@ async function logout() {
 
 /** Cria (sem id) ou atualiza (com id) um artigo. */
 async function savePost({ id, ...fields }) {
+  const antes = id && db.posts.find((p) => p.id === id);
+  const texto = 'body' in fields ? fields.body : antes && antes.body; // o texto que o artigo fica tendo, se já se sabe
   const { error } = id ? await sb.from('posts').update(fields).eq('id', id) : await sb.from('posts').insert(fields);
   if (error) throw error;
   if (fields.slug) marcarEditado(fields.slug);
   await loadAll();
-  if (id) marcarEditado((db.posts.find((p) => p.id === id) || {}).slug);
+  const novo = id && db.posts.find((p) => p.id === id);
+  if (novo && typeof novo.body !== 'string' && typeof texto === 'string') novo.body = texto; // sem buscar de novo ao reabrir
+  if (id) marcarEditado((novo || {}).slug);
 }
 
 /** Exclui um artigo. */
@@ -405,6 +445,8 @@ async function deleteCover(url) {
 
 /** Apaga do Storage as imagens da lista que nenhum artigo, edição pendente ou página usa mais. */
 async function deleteUnusedImages(urls) {
+  if (!urls.some(Boolean)) return;
+  await carregarTodosOsTextos(); // a lista de artigos não traz o texto, e as imagens do meio do texto contam
   const inUse = new Set([
     ...db.posts.flatMap((p) => [p.img, ...mdImages(p.body)]),
     ...Object.values(db.edits).flatMap((e) => [e.img, ...mdImages(e.body)]),

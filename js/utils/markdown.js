@@ -190,13 +190,17 @@ function md(t) {
 /** Quantas palavras o texto do artigo tem (sem contar a formatação do Markdown). */
 const contarPalavras = (body) => (plainText(body || '').match(/\S+/g) || []).length;
 
+/** Palavras de um artigo: contadas do texto quando ele está carregado; senão, as que o banco contou (coluna palavras,
+ *  com a mesma regra), porque a lista de artigos vem sem o texto. */
+const palavrasDe = (p) => (typeof p.body === 'string' ? contarPalavras(p.body) : p.palavras || 0);
+
 /** Tempo de leitura em minutos: 200 palavras por minuto (leitura comum em português), no mínimo 1. Calculado do texto,
  *  então vale para qualquer artigo, novo ou antigo. */
 const tempoLeitura = (body) => Math.max(1, Math.round(contarPalavras(body) / 200));
 
-/** Tempo de leitura como aparece no site: "4 min" (por extenso na dica ao passar o mouse). */
-const tempoLeituraHTML = (body) => {
-  const m = tempoLeitura(body);
+/** Tempo de leitura de um artigo como aparece no site: "4 min" (por extenso na dica ao passar o mouse). */
+const tempoLeituraHTML = (p) => {
+  const m = Math.max(1, Math.round(palavrasDe(p) / 200));
   return `<span class="tleitura" title="Tempo de leitura: ${m} ${m === 1 ? 'minuto' : 'minutos'}">${m} min</span>`;
 };
 

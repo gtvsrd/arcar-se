@@ -1,0 +1,18 @@
+1. palavras contadas sem a marcação (título, negrito, link, imagem, lista, divisória, vídeo):
+7
+2. ninguém grava a coluna palavras (é calculada):
+ERROR:  column "palavras" can only be updated to DEFAULT
+DETAIL:  Column "palavras" is a generated column.
+3. mudou o texto, mudou a contagem:
+3
+4. visitante busca no texto e no título, sem diferença de maiúsculas (inclusive acentuadas):
+1
+1
+5. visitante não acha o rascunho:
+0
+6. outro criador não acha o rascunho:
+0
+7. o autor acha o próprio rascunho, com acento em maiúscula ou minúscula:
+1
+8. o administrador acha:
+1
