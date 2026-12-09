@@ -82,6 +82,11 @@ try {
   console.warn('Aviso: perfis indisponíveis (rode supabase/painel-e-criadores.sql). O site sai sem nome de autor.');
 }
 const profiles = Object.fromEntries(profileRows.map((x) => [x.user_id, x]));
+// escritores com o card oculto: o banco não entrega o perfil; para assinar os artigos vêm só o nome e a foto
+// (supabase/perfis-ocultos.sql). Sem esse SQL, a consulta acima ainda traz todos os perfis e esta não existe.
+try {
+  for (const x of await getJson(`${SUPABASE_URL}/rest/v1/rpc/hidden_authors`, 1)) profiles[x.user_id] ||= { ...x, bio: '', links: {}, sort: 0, hidden: true };
+} catch (e) {}
 // escritores (página /escritores/): opcional; sem o supabase/escritores.sql a página sai vazia e o navegador tenta de novo
 let writers = [];
 try {

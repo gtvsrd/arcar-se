@@ -65,7 +65,7 @@ const postStatus = (p) => (p.pub ? 'published' : p.submitted ? 'review' : p.revi
 async function loadAll() {
   // edições pendentes: só a equipe tem (visitantes nem perguntam ao banco)
   const logado = !!(await sb.auth.getSession()).data.session;
-  const [p, g, pr, v, ct, cx, ed] = await Promise.all([
+  const [p, g, pr, v, ct, cx, ed, oc] = await Promise.all([
     sb.from('posts').select('*').order('date', { ascending: false }),
     sb.from('pages').select('*'),
     sb.from('profiles').select('*'),
@@ -73,6 +73,7 @@ async function loadAll() {
     sb.from('categories').select('name').order('name'),
     sb.from('side_boxes').select('*').order('sort').order('created_at'),
     logado ? sb.from('post_edits').select('*') : { data: [] },
+    sb.rpc('hidden_authors'),
   ]);
   if (p.error || g.error) throw p.error || g.error;
   db.posts = p.data;
@@ -80,6 +81,9 @@ async function loadAll() {
   g.data.forEach((x) => (db.pages[x.slug] = { title: x.title, body: x.body }));
   db.profiles = {};
   (pr.data || []).forEach((x) => (db.profiles[x.user_id] = x));
+  // escritor com o card oculto: o banco só entrega o perfil a ele mesmo e ao administrador. Para assinar os artigos
+  // publicados, chegam à parte só o nome e a foto (supabase/perfis-ocultos.sql)
+  (oc.data || []).forEach((x) => (db.profiles[x.user_id] ||= { ...x, bio: '', links: {}, sort: 0, hidden: true }));
   db.categories = (ct.data || []).map((x) => x.name);
   db.categoriesOn = !ct.error; // false se o SQL das categorias ainda não foi aplicado
   db.viewsOn = !v.error; // false se o SQL do contador ainda não foi aplicado
