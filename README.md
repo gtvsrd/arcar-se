@@ -107,6 +107,7 @@ A versão aparece no rodapé (ex.: `v1.0.1`) e fica em `site.config.json`, no ca
 
 Histórico:
 
+- `1.11.0` — a edição de um artigo publicado feita por criador passa por revisão: o artigo continua no ar e a edição fica pendente até o administrador aprovar ou devolver (Painel › Revisar edição); artigo publicado só é excluído pelo administrador. Requer `supabase/revisao-de-edicoes.sql`. Também: o link de retorno do login só aceita caminhos do próprio site, e a janela Devolver ganhou Cancelar à esquerda e Devolver à direita.
 - `1.10.2` — editor: a tela de carregamento já aparece no formato do editor, com o painel na lateral (antes mostrava o formato antigo e pulava); a caixa Avisos do painel passa a se chamar Atalhos.
 - `1.10.1` — editor: as dicas de uso foram para a caixa Avisos do painel; campo do título na mesma largura da caixa do texto.
 - `1.10.0` — editor: categorias em caixas de seleção (a primeira é a principal; "+" abre a próxima, até 3), título em caixa grande com a letra dos títulos, rótulos Título e Conteúdo maiores, prévia do card no painel e barra de formatação numa linha só no celular. A data do artigo passa a ser a da primeira publicação (supabase/data-de-publicacao.sql).
