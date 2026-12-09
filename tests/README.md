@@ -59,3 +59,9 @@ Quando uma regra muda de propósito, confira a diferença que o teste mostra e g
 ```
 bash tests/banco/rodar.sh gravar
 ```
+
+## Reorganizar código sem mudar o site
+
+Para uma mudança que só arruma o código (mover funções, dividir arquivos), `tests/retrato.py` tira um retrato do
+site antes e outro depois: o HTML de dez telas do app e de todas as páginas geradas. Se os dois retratos forem
+iguais, nada mudou para quem usa o site. O começo do arquivo mostra os comandos.
