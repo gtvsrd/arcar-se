@@ -1,0 +1,32 @@
+1. 25 leituras do mesmo endereço (total deve parar em 20):
+20
+2. outro endereço soma normalmente (21):
+21
+3. mesmo endereço real (cf-connecting-ip) trocando o x-forwarded-for a cada chamada: 30 chamadas somam só 20 (total 41):
+41
+4. artigo não publicado ou inexistente (0 e 0):
+0|0
+5. curtidas: três pessoas de endereços diferentes curtem (3):
+1
+2
+3
+6. um estranho tenta zerar com 50 "desfazer" (continua 3):
+3
+7. o estranho tenta inflar com 50 curtidas (para em 3 + 20 = 23) e depois desfaz 50 (volta a 3, não abaixo):
+23
+3
+8. quem curtiu desfaz a própria curtida (2):
+2
+9. visitante não lê as marcas nem chama as funções internas (3 erros):
+ERROR:  permission denied for table post_marks
+ERROR:  permission denied for table mark_salts
+ERROR:  permission denied for function visitor_mark
+10. o que fica guardado: nenhuma marca contém o IP; marcas de 64 caracteres:
+7 marcas, com IP dentro: 0, tamanho 64-64
+11. curtida de ontem pode ser desfeita hoje (2 -> 1); de anteontem, não (fica 1):
+1
+1
+12. limpeza: marcas e temperos com mais de dois dias somem (0 e 0):
+0 e 0
+13. sem endereço (SQL Editor): soma sem limite, como antes (25 chamadas somam 25):
+25

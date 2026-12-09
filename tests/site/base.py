@@ -1,0 +1,151 @@
+"""
+Base dos testes do site: abre o Arcar.se num navegador de verdade (Playwright) com um Supabase de mentira.
+
+Nada aqui fala com o banco real: toda chamada a *.supabase.co é respondida por `responder`, a partir de
+`dados.json` e do que os testes gravam durante a execução (estado em `S`).
+
+Endereços (definidos por tests/rodar.py; os padrões servem para rodar um arquivo sozinho):
+  ARCAR_APP   o repositório servido como está (o app)
+  ARCAR_SITE  o site gerado por scripts/build.mjs (páginas prontas dos artigos)
+"""
+
+import base64
+import copy
+import json
+import os
+import sys
+import time
+from contextlib import contextmanager
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+from playwright.sync_api import sync_playwright
+
+APP = os.environ.get('ARCAR_APP', 'http://localhost:8013/')
+SITE = os.environ.get('ARCAR_SITE', 'http://localhost:8014/')
+RAIZ = Path(__file__).resolve().parents[2]
+BASE = json.loads((Path(__file__).parent / 'dados.json').read_text(encoding='utf8'))
+
+# ---------- Supabase de mentira ----------
+# role/uid: quem está logado ('admin', 'creator' ou None). data: as tabelas. edits: edições pendentes (post_edits).
+# log: tudo o que o site gravou, como (método, tabela, corpo). saves/bodies: só as gravações em posts.
+S = {'role': None, 'uid': None, 'data': None, 'edits': {}, 'log': []}
+saves, bodies = [], []
+
+
+def reset():
+    """Volta os dados ao começo (dados.json) e esquece o que foi gravado."""
+    S['data'] = copy.deepcopy(BASE)
+    S['edits'] = {}
+    S['log'] = []
+    saves.clear()
+    bodies.clear()
+
+
+def _b64(o):
+    return base64.urlsafe_b64encode(json.dumps(o).encode()).decode().rstrip('=')
+
+
+def sessao(uid):
+    """Sessão do Supabase como a que fica guardada no navegador de quem entrou."""
+    exp = int(time.time()) + 9000000
+    jwt = _b64({'alg': 'HS256'}) + '.' + _b64({'sub': uid, 'role': 'authenticated', 'exp': exp, 'aud': 'authenticated'}) + '.x'
+    return {
+        'access_token': jwt, 'refresh_token': 'r', 'expires_in': 999999, 'expires_at': exp, 'token_type': 'bearer',
+        'user': {'id': uid, 'email': uid + '@b.c', 'aud': 'authenticated', 'role': 'authenticated', 'app_metadata': {}, 'user_metadata': {}},
+    }
+
+
+def responder(route):
+    """Responde a uma chamada ao Supabase como o banco responderia (com as mesmas regras de quem vê o quê)."""
+    r = route.request
+    u = r.url
+    q = parse_qs(urlparse(u).query)
+
+    def J(o, st=200):
+        return route.fulfill(status=st, content_type='application/json', body=json.dumps(o))
+
+    if '/rpc/my_role' in u:
+        return J(S['role'])
+    if '/rest/v1/post_edits' in u:
+        S['log'].append((r.method, 'post_edits', r.post_data_json if r.method in ('POST', 'PATCH') else None))
+        if r.method == 'GET':  # o admin vê todas; o criador, as dele; visitante, nenhuma
+            return J([e for e in S['edits'].values() if S['role'] == 'admin' or e['author_id'] == S['uid']] if S['role'] else [])
+        if r.method == 'POST':  # upsert
+            d = r.post_data_json
+            atual = S['edits'].get(d['post_id'], {'review_note': '', 'submitted': False, 'excerpt': '', 'img': ''})
+            if S['role'] != 'admin' and d.get('submitted') and not atual.get('submitted'):
+                atual['review_note'] = ''  # reenviou: limpa a devolução (como o gatilho do banco)
+            atual.update(d)
+            S['edits'][d['post_id']] = atual
+            return J([], 201)
+        pid = q['post_id'][0].replace('eq.', '')
+        if r.method == 'PATCH':
+            S['edits'][pid].update(r.post_data_json)
+        elif r.method == 'DELETE':
+            S['edits'].pop(pid, None)
+        return J([], 204)
+    if '/rest/v1/posts' in u and r.method in ('POST', 'PATCH', 'DELETE'):
+        S['log'].append((r.method, 'posts', r.post_data_json if r.method != 'DELETE' else None))
+        saves.append(r.method)
+        bodies.append(r.post_data)
+        if r.method == 'PATCH':
+            pid = q['id'][0].replace('eq.', '')
+            for p in S['data']['posts']:
+                if p['id'] == pid:
+                    p.update(r.post_data_json)
+        return J([], 201)
+    for k, v in S['data'].items():
+        if f'/rest/v1/{k}' in u:
+            return J(v)
+    return J([])
+
+
+# ---------- navegador ----------
+@contextmanager
+def navegador():
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        try:
+            yield b
+        finally:
+            b.close()
+
+
+def abrir(b, uid=None, role=None, w=1280, hh=1000):
+    """Nova aba, como `uid` no papel `role` (sem os dois: visitante). Erros de script ficam em pg.errs."""
+    S['role'] = role
+    S['uid'] = uid
+    ctx = b.new_context(viewport={'width': w, 'height': hh})
+    pg = ctx.new_page()
+    pg.errs = []
+    pg.on('pageerror', lambda e: pg.errs.append(str(e)))
+    if uid:
+        ctx.add_init_script("localStorage.setItem('sb-zwnauuiwqdsjlurwptvd-auth-token', %s)" % json.dumps(json.dumps(sessao(uid))))
+    pg.route('**/*.supabase.co/**', responder)
+    pg.route('**/fonts.g*/**', lambda r: r.abort())  # as fontes do Google não fazem falta aos testes
+    return pg
+
+
+def ir(pg, rota, seletor):
+    """Vai para uma rota do app (#/...) e espera `seletor` aparecer."""
+    pg.goto(APP + '#/')
+    pg.wait_for_timeout(250)
+    pg.goto(APP + rota)
+    pg.wait_for_selector(seletor)
+    pg.wait_for_timeout(250)
+
+
+# ---------- resultado ----------
+ok = []
+
+
+def chk(nome, cond, extra=''):
+    ok.append(bool(cond))
+    print(('OK   ' if cond else 'FALHA'), nome, '' if cond else extra)
+
+
+def fim():
+    """Última linha do teste: 'N de M'. Sai com erro se alguma verificação falhou (o rodar.py e o GitHub leem isso)."""
+    print(sum(ok), 'de', len(ok))
+    sys.exit(0 if ok and all(ok) else 1)

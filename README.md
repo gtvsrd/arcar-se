@@ -12,7 +12,8 @@ blog/
 ├── index.html           Esqueleto e ordem dos scripts
 ├── site.config.json     Endereço do site, nome e descrição (usado nas páginas geradas)  <-- você edita
 ├── .nojekyll            Faz o GitHub Pages servir os arquivos como estão
-├── .github/workflows/   publicar-site.yml: gera as páginas e publica no GitHub Pages
+├── .github/workflows/   publicar-site.yml: gera as páginas e publica no GitHub Pages; testes.yml: roda os testes a cada envio
+├── tests/               Testes do site e das regras do banco (tests/README.md); rodam com python3 tests/rodar.py
 ├── scripts/             build.mjs e templates.mjs: gerador das páginas de cada artigo
 ├── supabase/            schema.sql (banco novo) e arquivos de migração (banco já existente), incl. painel-e-criadores.sql
 ├── assets/              favicon.svg, favicon.png e og-default.png (imagem padrão de prévia de link)

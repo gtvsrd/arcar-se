@@ -1,0 +1,59 @@
+# Testes do Arcar.se
+
+Conferem, a cada mudança, que o site e as regras do banco continuam se comportando como deveriam.
+Nenhum teste fala com o banco real: o site roda contra um Supabase de mentira, e as regras do banco são
+aplicadas num PostgreSQL de teste.
+
+## Rodar
+
+```
+python3 tests/rodar.py            # tudo
+python3 tests/rodar.py editor     # só os testes do site com "editor" no nome
+python3 tests/rodar.py banco      # só os do banco
+```
+
+No fim aparece uma linha por teste (`passou`, `FALHOU` ou `pulado`) e o veredito. O GitHub roda o mesmo comando
+a cada envio de código (`.github/workflows/testes.yml`); o resultado fica na aba Actions.
+
+O que precisa estar instalado:
+
+- **Site:** Python com Playwright (`pip install playwright` e `playwright install chromium`) e Node 18 ou mais novo.
+- **Banco:** o programa `psql` e um PostgreSQL de teste, indicado pelas variáveis `PGHOST`, `PGUSER` e
+  `PGPASSWORD`. Sem isso, os testes do banco são pulados.
+
+## O que há
+
+| Pasta | O que confere |
+| --- | --- |
+| `site/test_editor_*.py` | Editor de artigos: rascunho automático e aviso ao sair, atalhos de digitação e de teclado, linha divisória, imagens, vídeo, sublistas, contagem de palavras. |
+| `site/test_revisao_de_edicoes.py` | Edição de artigo publicado por criador (edição pendente, aprovar, devolver, descartar), exclusão só pelo administrador, link de retorno do login. |
+| `site/test_login_verificacao.py` | Verificação contra robôs na janela de login. |
+| `banco/cenarios/*.sql` | Regras de segurança do banco: o que cada papel (visitante, criador, administrador) consegue ler e gravar. |
+
+## Como os testes do site funcionam
+
+`site/base.py` abre o site num navegador sem janela e responde, no lugar do Supabase, a toda chamada que o site
+faz, a partir de `site/dados.json`. Cada teste é uma sequência de passos (clicar, digitar, salvar) seguida de
+verificações com nome: `chk('o que deveria acontecer', condição)`. A última linha do arquivo, `fim()`, soma o
+resultado.
+
+Para um teste novo, copie um arquivo `test_*.py` parecido, troque os passos e rode `python3 tests/rodar.py <nome>`.
+
+## Como os testes do banco funcionam
+
+`banco/rodar.sh` cria um banco vazio, aplica `banco/stub.sql` (o que o Supabase já traz pronto: usuários, papéis,
+`auth.uid()`) e depois os arquivos de `supabase/`, na ordem em que foram rodados no Supabase. Em seguida executa
+cada cenário e compara o que saiu com o arquivo de mesmo nome em `banco/esperado/`.
+
+Num cenário, "quem está logado" é escolhido assim:
+
+```sql
+set role authenticated; set request.jwt.claim.sub = '<id do usuário>';  -- alguém logado
+set role anon;                                                          -- visitante
+```
+
+Quando uma regra muda de propósito, confira a diferença que o teste mostra e grave a saída nova como a esperada:
+
+```
+bash tests/banco/rodar.sh gravar
+```

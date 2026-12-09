@@ -1,0 +1,13 @@
+1. visitante lê profiles (só o visível):
+Visível | bio pública
+2. visitante: assinatura dos ocultos (só quem tem artigo publicado; só nome e foto):
+00000000-0000-0000-0000-0000000000c3|Oculto Com Artigo|https://x/o.jpg
+3. visitante: página Escritores (sem ocultos):
+Visível
+4. escritor oculto lê (o visível e o próprio):
+Oculto Sem Artigo
+Visível
+5. escritor oculto edita o próprio card (ok) e tenta se desocultar (continua oculto):
+nova bio oculto=true
+6. administrador lê todos:
+4
