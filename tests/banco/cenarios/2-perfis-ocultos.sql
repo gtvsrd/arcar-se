@@ -1,5 +1,5 @@
 -- O card de um escritor oculto só é lido por ele e pelo administrador; a assinatura dos artigos continua.
--- (supabase/perfis-ocultos.sql)
+-- (supabase/migracoes/09-perfis-ocultos.sql)
 \set ON_ERROR_STOP off
 \pset format unaligned
 \pset tuples_only on

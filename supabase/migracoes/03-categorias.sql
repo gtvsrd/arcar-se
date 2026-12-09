@@ -1,6 +1,6 @@
 -- Arcar.se: categorias gerenciadas pelo administrador e até 3 categorias por artigo.
 -- Rode UMA vez no Supabase (SQL Editor > New query > cole TODO o conteúdo > Run). Pode rodar de novo sem estragar nada.
--- Depende do schema.sql e do painel-e-criadores.sql.
+-- Depende do 01-base.sql e do 02-painel-e-criadores.sql.
 
 -- Lista oficial de categorias (todos leem; só o administrador cria, renomeia e exclui)
 create table if not exists public.categories (

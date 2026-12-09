@@ -1,5 +1,5 @@
 -- Edição de artigo publicado por criador passa por revisão; artigo publicado só o administrador exclui.
--- (supabase/revisao-de-edicoes.sql)
+-- (supabase/migracoes/08-revisao-de-edicoes.sql)
 \set ON_ERROR_STOP off
 \pset format unaligned
 \pset tuples_only on

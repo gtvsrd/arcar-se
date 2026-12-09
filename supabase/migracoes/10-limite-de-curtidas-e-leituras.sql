@@ -4,7 +4,7 @@
 -- mesmo endereço, e todas continuam contando.
 -- O IP não fica guardado: guarda-se uma marca embaralhada dele, que muda a cada dia e é apagada depois de dois dias.
 -- Rode UMA vez no Supabase (SQL Editor > New query > cole TODO o conteúdo > Run). Pode rodar de novo sem estragar nada.
--- Depende do painel-e-criadores.sql (post_views, register_view) e do curtidas.sql (post_likes, like_post).
+-- Depende do 02-painel-e-criadores.sql (post_views, register_view) e do 04-curtidas.sql (post_likes, like_post).
 
 -- 1. Marcas do dia: quantas leituras e curtidas cada marca já somou em cada artigo
 create table if not exists public.post_marks (

@@ -72,39 +72,39 @@ try {
     getJson(`${SUPABASE_URL}/rest/v1/pages?select=*&order=slug.asc`),
   ]);
 } catch (e) {
-  fail('não foi possível ler os dados do Supabase (' + e.message + ').\nSe a mensagem citar a coluna "slug", rode supabase/migracao-slugs.sql no SQL Editor.');
+  fail('não foi possível ler os dados do Supabase (' + e.message + ').\nSe a mensagem citar a coluna "slug", rode supabase/avulsos/migracao-slugs.sql no SQL Editor.');
 }
 // perfis (nome e foto dos autores): opcionais; se o SQL do painel ainda não foi aplicado, o site sai sem autor
 let profileRows = [];
 try {
   profileRows = await getJson(`${SUPABASE_URL}/rest/v1/profiles?select=*`, 1);
 } catch (e) {
-  console.warn('Aviso: perfis indisponíveis (rode supabase/painel-e-criadores.sql). O site sai sem nome de autor.');
+  console.warn('Aviso: perfis indisponíveis (rode supabase/migracoes/02-painel-e-criadores.sql). O site sai sem nome de autor.');
 }
 const profiles = Object.fromEntries(profileRows.map((x) => [x.user_id, x]));
 // escritores com o card oculto: o banco não entrega o perfil; para assinar os artigos vêm só o nome e a foto
-// (supabase/perfis-ocultos.sql). Sem esse SQL, a consulta acima ainda traz todos os perfis e esta não existe.
+// (supabase/migracoes/09-perfis-ocultos.sql). Sem esse SQL, a consulta acima ainda traz todos os perfis e esta não existe.
 try {
   for (const x of await getJson(`${SUPABASE_URL}/rest/v1/rpc/hidden_authors`, 1)) profiles[x.user_id] ||= { ...x, bio: '', links: {}, sort: 0, hidden: true };
 } catch (e) {}
-// escritores (página /escritores/): opcional; sem o supabase/escritores.sql a página sai vazia e o navegador tenta de novo
+// escritores (página /escritores/): opcional; sem o supabase/migracoes/05-escritores.sql a página sai vazia e o navegador tenta de novo
 let writers = [];
 try {
   writers = await getJson(`${SUPABASE_URL}/rest/v1/rpc/writers`, 1);
 } catch (e) {
-  console.warn('Aviso: lista de escritores indisponível (rode supabase/escritores.sql). A página sai sem cards.');
+  console.warn('Aviso: lista de escritores indisponível (rode supabase/migracoes/05-escritores.sql). A página sai sem cards.');
 }
-// caixas da lateral (aba Caixas do painel): opcional; sem o supabase/caixas-da-lateral.sql vale o Avisos antigo (pages)
+// caixas da lateral (aba Caixas do painel): opcional; sem o supabase/migracoes/06-caixas-da-lateral.sql vale o Avisos antigo (pages)
 let boxes = null;
 try {
   boxes = await getJson(`${SUPABASE_URL}/rest/v1/side_boxes?select=*&order=sort,created_at`, 1);
   if (!Array.isArray(boxes)) boxes = null;
 } catch (e) {
-  console.warn('Aviso: caixas da lateral indisponíveis (rode supabase/caixas-da-lateral.sql). Vale o Avisos antigo.');
+  console.warn('Aviso: caixas da lateral indisponíveis (rode supabase/migracoes/06-caixas-da-lateral.sql). Vale o Avisos antigo.');
 }
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 for (const p of posts)
-  if (!SLUG.test(p.slug || '')) fail(`o artigo "${p.title}" não tem um slug válido. Rode supabase/migracao-slugs.sql no Supabase.`);
+  if (!SLUG.test(p.slug || '')) fail(`o artigo "${p.title}" não tem um slug válido. Rode supabase/avulsos/migracao-slugs.sql no Supabase.`);
 for (const g of pages) if (!SLUG.test(g.slug || '')) fail(`a página "${g.title}" tem um slug inválido: ${g.slug}`);
 if (new Set(posts.map((p) => p.slug)).size !== posts.length) fail('há slugs repetidos nos artigos.');
 

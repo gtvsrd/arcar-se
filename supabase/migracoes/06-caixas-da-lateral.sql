@@ -2,7 +2,7 @@
 -- Avisos: caixa fixa logo abaixo da busca (pode ser ocultada). Caixas livres: adicionadas e excluídas à vontade,
 -- aparecem depois de todas as outras caixas, na ordem escolhida no painel.
 -- Rode UMA vez no Supabase (SQL Editor > New query > cole TODO o conteúdo > Run). Pode rodar de novo sem estragar nada.
--- Depende do painel-e-criadores.sql (is_admin()).
+-- Depende do 02-painel-e-criadores.sql (is_admin()).
 
 create table if not exists public.side_boxes (
   id uuid primary key default gen_random_uuid(),

@@ -82,7 +82,7 @@ async function loadAll() {
   db.profiles = {};
   (pr.data || []).forEach((x) => (db.profiles[x.user_id] = x));
   // escritor com o card oculto: o banco só entrega o perfil a ele mesmo e ao administrador. Para assinar os artigos
-  // publicados, chegam à parte só o nome e a foto (supabase/perfis-ocultos.sql)
+  // publicados, chegam à parte só o nome e a foto (supabase/migracoes/09-perfis-ocultos.sql)
   (oc.data || []).forEach((x) => (db.profiles[x.user_id] ||= { ...x, bio: '', links: {}, sort: 0, hidden: true }));
   db.categories = (ct.data || []).map((x) => x.name);
   db.categoriesOn = !ct.error; // false se o SQL das categorias ainda não foi aplicado

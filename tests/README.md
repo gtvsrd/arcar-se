@@ -43,7 +43,8 @@ Para um teste novo, copie um arquivo `test_*.py` parecido, troque os passos e ro
 ## Como os testes do banco funcionam
 
 `banco/rodar.sh` cria um banco vazio, aplica `banco/stub.sql` (o que o Supabase já traz pronto: usuários, papéis,
-`auth.uid()`) e depois os arquivos de `supabase/`, na ordem em que foram rodados no Supabase. Em seguida executa
+`auth.uid()`) e depois os arquivos de `supabase/migracoes/`, na ordem dos números; todos, menos a base, são aplicados
+uma segunda vez para garantir que rodar de novo não dá erro. Em seguida executa
 cada cenário e compara o que saiu com o arquivo de mesmo nome em `banco/esperado/`.
 
 Num cenário, "quem está logado" é escolhido assim:

@@ -1,6 +1,6 @@
 -- Arcar.se: painel de gestão, criadores, perfis (nome e foto), autoria e contador de visualizações.
 -- Rode UMA vez no Supabase (SQL Editor > New query > cole TODO o conteúdo > Run). Pode rodar de novo sem estragar nada.
--- Depende do schema.sql (tabelas posts, pages, admins e a função is_admin()).
+-- Depende do 01-base.sql (tabelas posts, pages, admins e a função is_admin()).
 
 -- ============================================================
 -- 1. Perfis (nome de exibição e foto) e criadores
