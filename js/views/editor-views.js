@@ -153,6 +153,8 @@ function ligarRodinha(campo, pre, max, perto) {
  * (api.js, editOf) e só substitui o artigo quando o administrador aprova, na tela de revisão.
  */
 function editor(kind, id, rasc, revisar) {
+  const artigo = kind === 'post' && id ? findPost(id) : null;
+  if (artigo && typeof artigo.body !== 'string') return comTexto(artigo, () => editor(kind, id, rasc, revisar)); // a lista vem sem o texto
   const ctx = editorDados(kind, id, rasc, revisar);
   if (!ctx) return; // sem permissão, ou a edição já foi revista: editorDados mudou de tela
   editorPrincipal(ctx);

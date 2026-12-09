@@ -4,7 +4,7 @@
  * administrador, Destaque, Publicado e, havendo uma edição de criador à espera, Revisar edição.
  * Usada no app (tela do artigo) e nas páginas geradas de cada artigo (carregada por static-page.js quando há sessão).
  *
- * Depende de: api.js (admin, canEdit, db, savePost, deletePost, deleteUnusedImages), markdown.js (mdImages),
+ * Depende de: api.js (admin, canEdit, db, savePost, deletePost, deleteUnusedImages, carregarTextos), markdown.js (mdImages),
  * helpers.js (esc, toast) e featured-views.js (HERO_MAX).
  */
 
@@ -54,6 +54,7 @@ function initEditBar(el, p, { onChange, onDelete }) {
     }
     del.disabled = true;
     try {
+      await carregarTextos([p]);
       const imagens = postImages(p); // antes de excluir: a edição pendente some junto com o artigo
       await deletePost(p.id);
       deleteUnusedImages(imagens);

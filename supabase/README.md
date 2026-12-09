@@ -26,6 +26,7 @@ Todos, menos o `01-base.sql`, podem ser rodados de novo sem estragar nada.
 | `08-revisao-de-edicoes.sql` | Edição de artigo publicado por criador passa por revisão; publicado só o administrador exclui. |
 | `09-perfis-ocultos.sql` | Perfil de escritor oculto só é lido por ele e pelo administrador. |
 | `10-limite-de-curtidas-e-leituras.sql` | Limite de curtidas e leituras por endereço, sem guardar o IP. |
+| `11-lista-sem-texto.sql` | Palavras de cada artigo contadas pelo banco e busca no banco, para o site baixar a lista de artigos sem o texto. Rode antes de publicar a versão do site que usa. |
 
 O banco do site em produção tem todos aplicados, até o `10`.
 

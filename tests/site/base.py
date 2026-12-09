@@ -13,6 +13,7 @@ import base64
 import copy
 import json
 import os
+import re
 import sys
 import time
 from contextlib import contextmanager
@@ -56,6 +57,23 @@ def sessao(uid):
     }
 
 
+def palavras(body):
+    """Palavras do texto, como o banco conta (coluna posts.palavras, supabase/migracoes/11-lista-sem-texto.sql)."""
+    t = re.sub(r'!\[[^\]]*\]\([^)\s]*\)(\{[^}]*\})?', ' ', body or '')
+    t = re.sub(r'\[([^\]]+)\]\([^)\s]*\)', r'\1', t)
+    t = re.sub(r'^\{(centro|direita|justificado|referencia)\} *', '', t, flags=re.M)
+    t = re.sub(r'^---$', '', t, flags=re.M)
+    t = re.sub(r'^\{video\} .*$', '', t, flags=re.M)
+    t = re.sub(r'^(#{2,3} |> | *- | *\d+\. )', '', t, flags=re.M)
+    t = re.sub(r'\\([\\*\[\]~+#\-.{>])|\*+|\+\+|~~', lambda m: m.group(1) or '', t)
+    return len(re.findall(r'\S+', t))
+
+
+def pode_ler(p):
+    """Regra de leitura de posts no banco: publicados para todos; o administrador vê todos; o criador, os dele."""
+    return p['pub'] or S['role'] == 'admin' or (S['role'] == 'creator' and p.get('author_id') == S['uid'])
+
+
 def responder(route):
     """Responde a uma chamada ao Supabase como o banco responderia (com as mesmas regras de quem vê o quê)."""
     r = route.request
@@ -67,6 +85,20 @@ def responder(route):
 
     if '/rpc/my_role' in u:
         return J(S['role'])
+    if '/rpc/buscar_artigos' in u:
+        t = (r.post_data_json or {}).get('p_q', '').lower()
+        return J([p['id'] for p in S['data']['posts'] if pode_ler(p) and t in (p['title'] + p.get('excerpt', '') + p.get('body', '')).lower()])
+    if '/rest/v1/posts' in u and r.method == 'GET':
+        # como o PostgREST: só as colunas pedidas (a lista vem sem o texto) e, com id=in.(...), só aqueles artigos
+        linhas = [{**p, 'palavras': palavras(p.get('body', ''))} for p in S['data']['posts']]
+        if 'id' in q:
+            ids = q['id'][0].removeprefix('in.(').removesuffix(')').split(',')
+            linhas = [p for p in linhas if p['id'] in ids and pode_ler(p)]
+        cols = q.get('select', ['*'])[0]
+        if cols != '*':
+            nomes = cols.split(',')
+            linhas = [{k: p[k] for k in nomes if k in p} for p in linhas]
+        return J(linhas)
     if '/rest/v1/post_edits' in u:
         S['log'].append((r.method, 'post_edits', r.post_data_json if r.method in ('POST', 'PATCH') else None))
         if r.method == 'GET':  # o admin vê todas; o criador, as dele; visitante, nenhuma
