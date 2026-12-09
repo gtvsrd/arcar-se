@@ -1,5 +1,7 @@
 /**
- * Telas fixas: menu do topo e coluna lateral
+ * Telas fixas: menu do topo e coluna lateral.
+ * O HTML do menu e das caixas fica em side-views.js (o mesmo das páginas geradas); aqui se junta a ele o que só o
+ * app sabe: os artigos que quem está vendo pode ver, os endereços e o que muda para a equipe logada.
  */
 
 /** Quantos artigos de criadores esperam revisão (só o admin vê). */
@@ -29,12 +31,7 @@ const navPages = () => [
 
 /** Desenha o menu do topo e, para a equipe logada, a barra com perfil, Painel, Novo e Sair. */
 function renderNav() {
-  $('#nav').innerHTML =
-    '<a href="#/">Início</a>' +
-    navPages()
-      .map(([href, label]) => `<a href="${href}">${esc(label)}</a>`)
-      .join('') +
-    (staff() ? '' : '<button id="in">Entrar</button>');
+  $('#nav').innerHTML = navLinksHTML('#/', navPages()) + (staff() ? '' : '<button id="in">Entrar</button>');
   renderStaffBar();
   const i = $('#in');
   if (i)
@@ -67,38 +64,16 @@ function renderStaffBar() {
  * `boxes`: as caixas editáveis a usar (a prévia do painel passa as que estão sendo editadas).
  */
 function sideBoxesHTML(boxes = db.boxesOn ? db.boxes : null) {
-  const ps = visible(),
-    cats = {};
-  ps.forEach((p) => catsOf(p).forEach((c) => (cats[c] = (cats[c] || 0) + 1)));
-  return `${sideBox('busca', 'Buscar', '<input type="text" id="q" placeholder="Digite e tecle Enter" aria-label="Buscar artigos">')}
-   ${avisosHTML(boxes, db.pages.avisos)}
-   ${sideBox(
-     'categorias',
-     'Categorias',
-     `<ul>${
-       Object.keys(cats)
-         .sort()
-         .map((c) => `<li><a href="#/cat/${encodeURIComponent(c)}">${esc(c)}</a><span>${cats[c]}</span></li>`)
-         .join('') || '<li>Nenhuma ainda</li>'
-     }</ul>`,
-   )}
-   ${sideBox(
-     'recentes',
-     'Artigos recentes',
-     `<ul>${ps
-       .slice(0, 5)
-       .map((p) => `<li><a href="${postUrl(p)}">${esc(p.title)}</a></li>`)
-       .join('')}</ul>`,
-   )}
-   ${sideBox(
-     'paginas',
-     'Páginas',
-     `<ul>${navPages()
-       .map(([href, label]) => `<li><a href="${href}">${esc(label)}</a></li>`)
-       .join('')}</ul>`,
-   )}
-   ${testesBoxHTML()}
-   ${livresHTML(boxes || [])}`;
+  const ps = visible();
+  return sideBoxesBaseHTML({
+    boxes,
+    aviso: db.pages.avisos,
+    cats: contarCategorias(ps),
+    raiz: '',
+    recentes: ps.slice(0, 5).map((p) => [postUrl(p), p.title]),
+    paginas: navPages(),
+    testes: testesBoxHTML(),
+  });
 }
 
 /** Desenha a coluna lateral (com o botão do modo leitura acima das caixas). */

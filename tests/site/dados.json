@@ -241,5 +241,12 @@
   {
    "name": "Relações"
   }
+ ],
+ "pages": [
+  {
+   "slug": "sobre",
+   "title": "Sobre",
+   "body": "O **Arcar.se** é um blog de teste.\n\nSegundo parágrafo da página."
+  }
  ]
 }
