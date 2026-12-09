@@ -10,7 +10,7 @@ function route() {
   stopCarousel();
   document.body.classList.toggle('on-panel', a === 'painel');
   // modo leitura só nas páginas dos artigos (começa desligado; fora delas a coluna lateral volta sempre ao normal)
-  const editando = a === 'novo' || a === 'editar' || a === 'editarpagina';
+  const editando = a === 'novo' || a === 'editar' || a === 'editarpagina' || a === 'revisar';
   document.body.classList.toggle('pagina-artigo', a === 'post');
   document.body.classList.toggle('editando', editando); // no editor, a lateral dá lugar ao painel do artigo (editor-views.js)
   document.documentElement.classList.remove('lado-recolhido');
@@ -18,8 +18,8 @@ function route() {
   renderSide();
   renderFaixa(a === '' || a === 'post', a === 'post' ? (findPost(v) || {}).slug || v : ''); // faixa de artigos: página inicial e artigos
   window.scrollTo(0, 0);
-  const guard = ['novo', 'editar', 'editarpagina', 'conta', 'painel'];
-  if (guard.includes(a) && (a === 'editarpagina' ? !admin : !staff())) {
+  const guard = ['novo', 'editar', 'editarpagina', 'revisar', 'conta', 'painel'];
+  if (guard.includes(a) && (a === 'editarpagina' || a === 'revisar' ? !admin : !staff())) {
     $('#main').innerHTML = '<div class="box">Esta área é restrita. Use o botão <b>Entrar</b> no topo da página.</div>';
     return;
   }
@@ -49,6 +49,7 @@ function route() {
   } else if (a === 'novo') editor('post');
   else if (a === 'editar') editor('post', v);
   else if (a === 'editarpagina') editor('page', v);
+  else if (a === 'revisar') editor('post', v, null, true); // administrador revê a edição que um criador fez num artigo publicado
   else if (a === 'testes') testes(v);
   else if (a === 'conta') account();
   else if (a === 'redefinir') resetPassword();

@@ -40,10 +40,15 @@ function panel(v) {
   else panelPosts();
 }
 
-/** Pede ao admin a observação ao devolver um artigo. Devolve o texto ou null se cancelar. */
-function askReturnNote() {
+/** Texto de ajuda da janela de devolução quando é um artigo em revisão (o de uma edição vem de quem chama). */
+const RETURN_HINT = 'O artigo volta para rascunho e o criador vê esta observação ao abrir o painel.';
+const EDIT_LABEL = { review: 'Edição em revisão', returned: 'Edição devolvida', draft: 'Edição em rascunho' };
+
+/** Pede ao admin a observação ao devolver um artigo (ou uma edição). Devolve o texto ou null se cancelar. */
+function askReturnNote(ajuda = RETURN_HINT) {
   return new Promise((resolve) => {
     const d = $('#rdlg');
+    d.querySelector('.hint').textContent = ajuda;
     $('#rnote').value = '';
     d.showModal();
     $('#rok').onclick = () => {
@@ -69,7 +74,11 @@ function panelPosts() {
     authorName(a).localeCompare(authorName(b), 'pt-BR'),
   );
   const opt = (v, l, cur) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(l)}</option>`;
+  // edições de artigos publicados (api.js, pendingEdit): o admin vê as enviadas para revisão; o criador, as dele
+  const comEdicao = mine.filter(pendingEdit);
+  const edicoes = (st) => comEdicao.filter((p) => editStatus(pendingEdit(p)) === st);
   const pend = count('review');
+  const pendEd = edicoes('review');
 
   const cols = [
     ['title', 'Título'],
@@ -84,11 +93,21 @@ function panelPosts() {
   $('#pbody').innerHTML = `
    ${pend && admin ? `<div class="box notice"><b>${pend}</b> ${pend === 1 ? 'artigo aguarda' : 'artigos aguardam'} sua revisão. <a href="#/painel" id="seerev">Ver somente esses</a></div>` : ''}
    ${
+     pendEd.length && admin
+       ? `<div class="box notice"><b>${pendEd.length}</b> ${pendEd.length === 1 ? 'edição de artigo publicado aguarda' : 'edições de artigos publicados aguardam'} sua revisão:<ul>${pendEd
+           .map((p) => `<li><a href="#/revisar/${p.id}">${esc(p.title)}</a> — ${esc(authorName(pendingEdit(p).author_id))}</li>`)
+           .join('')}</ul></div>`
+       : ''
+   }
+   ${
      !admin
        ? (() => {
-           const back = mine.filter((p) => postStatus(p) === 'returned');
+           const back = [
+             ...mine.filter((p) => postStatus(p) === 'returned').map((p) => [p, p.review_note]),
+             ...edicoes('returned').map((p) => [p, pendingEdit(p).review_note]),
+           ];
            return back.length
-             ? `<div class="box notice"><b>Devolvido pelo administrador:</b><ul>${back.map((p) => `<li><a href="#/editar/${p.id}">${esc(p.title)}</a> — ${esc(p.review_note)}</li>`).join('')}</ul></div>`
+             ? `<div class="box notice"><b>Devolvido pelo administrador:</b><ul>${back.map(([p, nota]) => `<li><a href="#/editar/${p.id}">${esc(p.title)}</a> — ${esc(nota)}</li>`).join('')}</ul></div>`
              : '';
          })()
        : ''
@@ -97,7 +116,7 @@ function panelPosts() {
      <div><b>${mine.length}</b><span>${admin ? 'Artigos' : 'Meus artigos'}</span></div>
      <div><b>${count('published')}</b><span>Publicados</span></div>
      <div><b>${count('draft', 'returned')}</b><span>Rascunhos</span></div>
-     <div><b>${pend}</b><span>Em revisão</span></div>
+     <div><b>${pend + pendEd.length}</b><span>Em revisão</span></div>
      ${db.viewsOn ? `<div><b>${total.toLocaleString('pt-BR')}</b><span>Leituras</span></div>` : ''}
    </div>
    <form class="pfilters" id="pf" onsubmit="return false" aria-label="Filtros">
@@ -138,7 +157,7 @@ function panelPosts() {
           (!t || `${p.title} ${catsOf(p).join(' ')} ${authorName(p.author_id)}`.toLowerCase().includes(t)) &&
           (!PF.cat || catsOf(p).includes(PF.cat)) &&
           (!PF.author || (p.author_id || '-') === PF.author || (!p.author_id && PF.author === '-')) &&
-          (!PF.status || postStatus(p) === PF.status) &&
+          (!PF.status || postStatus(p) === PF.status || (pendingEdit(p) && editStatus(pendingEdit(p)) === PF.status)) &&
           (PF.feat !== '1' || p.featured) &&
           (PF.feat !== '0' || !p.featured) &&
           (!PF.from || day(p) >= PF.from) &&
@@ -149,7 +168,9 @@ function panelPosts() {
 
   const row = (p) => {
     const st = postStatus(p),
-      a = authorOf(p);
+      a = authorOf(p),
+      ed = pendingEdit(p), // edição pendente de artigo publicado
+      est = ed && editStatus(ed);
     const who = a
       ? `${a.avatar_url ? `<img class="avatar" src="${esc(a.avatar_url)}" alt="" width="20" height="20" loading="lazy">` : `<span class="avatar avatar--ph" aria-hidden="true">${esc([...a.display_name][0].toUpperCase())}</span>`}${esc(a.display_name)}`
       : '<span class="mut">—</span>';
@@ -158,19 +179,22 @@ function panelPosts() {
        p.img
          ? `<img class="pt-capa" src="${esc(p.img)}" alt="" loading="lazy">`
          : `<span class="pt-capa pt-capa--cor" style="background:${colorOf(p.cat)}" aria-hidden="true"></span>` /* sem capa: a cor da categoria, como nos cards */
-     }<div class="pt-txt"><a href="#/post/${esc(p.slug || p.id)}">${esc(p.title)}</a>${st === 'returned' ? `<div class="pnote">${esc(p.review_note)}</div>` : ''}
+     }<div class="pt-txt"><a href="#/post/${esc(p.slug || p.id)}">${esc(p.title)}</a>${st === 'returned' ? `<div class="pnote">${esc(p.review_note)}</div>` : ''}${
+       est === 'returned' ? `<div class="pnote">${esc(ed.review_note)}</div>` : ''
+     }
        <div class="pt-acts">${[
+         admin && ed ? `<a href="#/revisar/${p.id}">Revisar edição</a>` : '',
          canEdit(p) ? `<a href="#/editar/${p.id}">Editar</a>` : '',
          admin && p.pub ? `<button type="button" data-pact="unpub" data-id="${p.id}">Tirar do ar</button>` : '',
          admin && !p.pub ? `<button type="button" data-pact="pub" data-id="${p.id}">Publicar</button>` : '',
          admin && p.submitted && !p.pub ? `<button type="button" data-pact="ret" data-id="${p.id}">Devolver</button>` : '',
-         canEdit(p) ? `<button type="button" class="pt-del" data-del="${p.id}">Excluir</button>` : '',
+         canDelete(p) ? `<button type="button" class="pt-del" data-del="${p.id}">Excluir</button>` : '',
        ]
          .filter(Boolean)
          .join('')}</div></div></div></td>
      <td data-l="Categoria">${esc(catsOf(p).join(', '))}</td>
      ${admin ? `<td data-l="Autor"><span class="who">${who}</span></td>` : ''}
-     <td data-l="Situação"><span class="st st--${st}">${STATUS_LABEL[st]}</span></td>
+     <td data-l="Situação"><span class="st st--${st}">${STATUS_LABEL[st]}</span>${ed ? ` <span class="st st--${est === 'returned' ? 'returned' : est === 'review' ? 'review' : 'draft'}">${EDIT_LABEL[est]}</span>` : ''}</td>
      <td data-l="Destaque">${p.featured ? '<span title="Em destaque">★</span>' : '<span class="mut">—</span>'}</td>
      <td data-l="Data">${shortDate(p.date)}</td>
      ${db.viewsOn ? `<td class="num" data-l="Leituras">${p.pub ? viewsOf(p).toLocaleString('pt-BR') : '<span class="mut">—</span>'}</td>` : ''}

@@ -17,7 +17,7 @@ const AUTH_LINK = {
 const appUrl = () => new URL(document.body.dataset.root || './', location.href).href;
 
 const sb = isConfigured() ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
-let db = { posts: [], pages: {}, profiles: {}, views: {}, categories: [] }; // cache usado pelas telas
+let db = { posts: [], pages: {}, profiles: {}, views: {}, categories: [], edits: {} }; // cache usado pelas telas
 let admin = false; // true se o administrador está logado
 let creator = false; // true se um criador (colaborador) está logado
 let me = null; // { id, email } do usuário da equipe logado
@@ -27,8 +27,30 @@ let manifestGeradoEm = 0; // quando o build gerou as páginas (ms)
 /** Admin ou criador logado. */
 const staff = () => admin || creator;
 
-/** O usuário atual pode editar/excluir este artigo? Admin em todos; criador só nos que ele mesmo criou. */
+/** O usuário atual pode editar este artigo? Admin em todos; criador só nos que ele mesmo criou. */
 const canEdit = (p) => admin || (creator && !!me && p.author_id === me.id);
+
+/** Pode excluir? Admin em todos; criador só os próprios que não estão publicados (a regra também está no banco). */
+const canDelete = (p) => admin || (canEdit(p) && !p.pub);
+
+/**
+ * Edição pendente de um artigo publicado: o criador não altera o artigo no ar; o que ele muda fica guardado à parte
+ * (tabela post_edits) até o administrador aprovar. Devolve a edição do artigo `p`, ou null.
+ * O banco só entrega a cada um o que pode ver: ao administrador, todas; ao criador, as dele.
+ */
+const editOf = (p) => (p && db.edits[p.id]) || null;
+/** Imagens de um artigo (capa e as do texto), contando as da edição pendente dele: para apagar as que sobrarem sem uso. */
+const postImages = (p) => {
+  const e = editOf(p);
+  return [p.img, ...mdImages(p.body), ...(e ? [e.img, ...mdImages(e.body)] : [])];
+};
+/** Situação da edição pendente: 'review' (enviada ao admin), 'returned' (devolvida com observação) ou 'draft'. */
+const editStatus = (e) => (e.submitted ? 'review' : e.review_note ? 'returned' : 'draft');
+/** A edição pendente que interessa a quem está vendo: o criador vê a dele; o administrador, só as já enviadas. */
+const pendingEdit = (p) => {
+  const e = editOf(p);
+  return e && (!admin || e.submitted) ? e : null;
+};
 
 /** Artigos que o usuário atual pode ver (admin vê tudo; criador vê os publicados e os próprios), do mais novo ao mais antigo. */
 const visible = () =>
@@ -41,13 +63,16 @@ const postStatus = (p) => (p.pub ? 'published' : p.submitted ? 'review' : p.revi
 
 /** Carrega artigos, páginas, perfis e visualizações do banco para o cache (perfis e visualizações são opcionais). */
 async function loadAll() {
-  const [p, g, pr, v, ct, cx] = await Promise.all([
+  // edições pendentes: só a equipe tem (visitantes nem perguntam ao banco)
+  const logado = !!(await sb.auth.getSession()).data.session;
+  const [p, g, pr, v, ct, cx, ed] = await Promise.all([
     sb.from('posts').select('*').order('date', { ascending: false }),
     sb.from('pages').select('*'),
     sb.from('profiles').select('*'),
     sb.from('post_views').select('*'),
     sb.from('categories').select('name').order('name'),
     sb.from('side_boxes').select('*').order('sort').order('created_at'),
+    logado ? sb.from('post_edits').select('*') : { data: [] },
   ]);
   if (p.error || g.error) throw p.error || g.error;
   db.posts = p.data;
@@ -62,6 +87,8 @@ async function loadAll() {
   db.boxes = db.boxesOn ? cx.data : [];
   db.views = {};
   (v.data || []).forEach((x) => (db.views[x.post_id] = Number(x.views)));
+  db.edits = {};
+  (ed.data || []).forEach((x) => (db.edits[x.post_id] = x));
 }
 
 /** Todas as categorias conhecidas (lista oficial + as já usadas em artigos), em ordem alfabética. */
@@ -219,6 +246,27 @@ async function deletePost(id) {
   await loadAll();
 }
 
+/** Criador: guarda (ou atualiza) a edição pendente de um artigo publicado dele. O artigo no ar não muda. */
+async function savePostEdit(postId, fields) {
+  const { error } = await sb.from('post_edits').upsert({ post_id: postId, author_id: me.id, ...fields });
+  if (error) throw error;
+  await loadAll();
+}
+
+/** Apaga a edição pendente de um artigo (o criador descarta a dele; o administrador, depois de aprovar). */
+async function deletePostEdit(postId) {
+  const { error } = await sb.from('post_edits').delete().eq('post_id', postId);
+  if (error) throw error;
+  await loadAll();
+}
+
+/** Administrador: devolve a edição ao criador com uma observação. O artigo no ar continua como está. */
+async function returnPostEdit(postId, note) {
+  const { error } = await sb.from('post_edits').update({ submitted: false, review_note: note }).eq('post_id', postId);
+  if (error) throw error;
+  await loadAll();
+}
+
 /** Cria (sem id) ou atualiza (com id) uma caixa da coluna lateral. Devolve a caixa salva. */
 async function saveBox({ id, ...fields }) {
   const { data, error } = id
@@ -343,10 +391,11 @@ async function deleteCover(url) {
       .catch(() => {});
 }
 
-/** Apaga do Storage as imagens da lista que nenhum artigo ou página usa mais. */
+/** Apaga do Storage as imagens da lista que nenhum artigo, edição pendente ou página usa mais. */
 async function deleteUnusedImages(urls) {
   const inUse = new Set([
     ...db.posts.flatMap((p) => [p.img, ...mdImages(p.body)]),
+    ...Object.values(db.edits).flatMap((e) => [e.img, ...mdImages(e.body)]),
     ...Object.values(db.pages).flatMap((g) => mdImages(g.body)),
     ...(db.boxes || []).flatMap((b) => mdImages(b.body)),
   ]);

@@ -50,7 +50,7 @@ async function start() {
 /** Formato da tela da rota atual antes de os dados chegarem (o route() confirma depois). */
 function prepararTela() {
   const a = location.hash.replace(/^#\/?/, '').split('/')[0];
-  const editando = a === 'novo' || a === 'editar' || a === 'editarpagina';
+  const editando = a === 'novo' || a === 'editar' || a === 'editarpagina' || a === 'revisar';
   document.body.classList.toggle('on-panel', a === 'painel');
   document.body.classList.toggle('pagina-artigo', a === 'post');
   document.body.classList.toggle('editando', editando); // editor: a lateral é o painel do artigo (ver router.js)
@@ -79,7 +79,7 @@ function esqueletoHTML() {
       <div class="esq-abas">${'<span class="esq esq-linha"></span>'.repeat(5)}</div>
       <div class="esq-cards">${'<span class="esq esq-card"></span>'.repeat(5)}</div>
       <div class="box">${linhas(6)}</div></div>`;
-  if (a === 'novo' || a === 'editar' || a === 'editarpagina')
+  if (a === 'novo' || a === 'editar' || a === 'editarpagina' || a === 'revisar')
     // editor: nome da tela, campo do título e a caixa do texto
     return `<div class="art art--edit esq-tela" aria-busy="true" aria-label="Carregando o editor"><span class="esq esq-titulo"></span>
       <span class="esq esq-linha" style="width:70px"></span><span class="esq esq-campo"></span>

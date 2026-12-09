@@ -1,6 +1,7 @@
 /**
  * Barra de edição rápida, acima do artigo (na coluna dele), para quem pode editá-lo.
- * Mesmo visual da barra da equipe. Atalhos: Editar, Excluir e, só para o administrador, Destaque e Publicado.
+ * Mesmo visual da barra da equipe. Atalhos: Editar, Excluir (o criador só exclui o que não está publicado) e, só para o
+ * administrador, Destaque, Publicado e, havendo uma edição de criador à espera, Revisar edição.
  * Usada no app (tela do artigo) e nas páginas geradas de cada artigo (carregada por static-page.js quando há sessão).
  *
  * Depende de: api.js (admin, canEdit, db, savePost, deletePost, deleteUnusedImages), markdown.js (mdImages),
@@ -9,7 +10,11 @@
 
 /** Rótulo da situação do artigo, à esquerda da barra. */
 function editBarStatus(p) {
-  return { published: 'Publicado', review: 'Em revisão', returned: 'Devolvido', draft: 'Rascunho' }[postStatus(p)];
+  const ed = pendingEdit(p); // edição pendente de artigo publicado (api.js)
+  return (
+    { published: 'Publicado', review: 'Em revisão', returned: 'Devolvido', draft: 'Rascunho' }[postStatus(p)] +
+    (ed ? ' · ' + { review: 'edição em revisão', returned: 'edição devolvida', draft: 'edição em rascunho' }[editStatus(ed)] : '')
+  );
 }
 
 /** HTML da barra. `editHref`: endereço da tela de edição. Vazio se o usuário não pode editar o artigo. */
@@ -19,7 +24,9 @@ function editBarHTML(p, editHref) {
     `<button type="button" class="eb-toggle" data-eb="${k}" aria-pressed="${on}" title="${hint}"><span class="eb-switch" aria-hidden="true"></span>${label}</button>`;
   return `<div class="editbar" role="toolbar" aria-label="Edição rápida do artigo">
    <span class="editbar-title"><span class="eb-label">Edição rápida</span> <span class="editbar-status">${editBarStatus(p)}</span></span>
-   <div class="editbar-links"><a href="${esc(editHref)}">Editar</a><button type="button" data-eb="del">Excluir</button>${
+   <div class="editbar-links">${admin && pendingEdit(p) ? `<a href="${esc(editHref.replace('#/editar/', '#/revisar/'))}">Revisar edição</a>` : ''}<a href="${esc(editHref)}">Editar</a>${
+     canDelete(p) ? '<button type="button" data-eb="del">Excluir</button>' : ''
+   }${
      admin
        ? `<span class="eb-toggles">${toggle('feat', !!p.featured, 'Destaque', 'Mostrar no carrossel da página inicial')}${toggle('pub', !!p.pub, 'Publicado', 'Visível para os leitores')}</span>`
        : ''
@@ -35,7 +42,7 @@ function initEditBar(el, p, { onChange, onDelete }) {
   if (!el || !p) return;
   ajustarEditBar(el);
   const del = el.querySelector('[data-eb="del"]');
-  del.onclick = async () => {
+  if (del) del.onclick = async () => {
     if (del.dataset.ok !== '1') {
       del.dataset.ok = '1';
       del.textContent = 'Confirmar exclusão';
@@ -47,8 +54,9 @@ function initEditBar(el, p, { onChange, onDelete }) {
     }
     del.disabled = true;
     try {
+      const imagens = postImages(p); // antes de excluir: a edição pendente some junto com o artigo
       await deletePost(p.id);
-      deleteUnusedImages([p.img, ...mdImages(p.body)]);
+      deleteUnusedImages(imagens);
       toast('Artigo excluído');
       onDelete();
     } catch (err) {
