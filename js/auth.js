@@ -3,6 +3,84 @@
  */
 
 /**
+ * Verificação contra robôs (Cloudflare Turnstile) na janela de login. Só existe se js/config.js tiver a chave do site.
+ * Enquanto a janela está aberta, o Turnstile confere o navegador sozinho e entrega um código; quase sempre a pessoa não
+ * vê nada (só aparece uma caixa se ele precisar de um clique). O código vai junto com Entrar, Primeiro acesso e Esqueci
+ * a senha, e é o Supabase que confere. Cada código vale para uma tentativa: depois de usar, pede-se outro.
+ * O programa do Turnstile só é baixado quando a janela abre: visitantes comuns não o carregam.
+ */
+const captcha = (function () {
+  const chave = typeof TURNSTILE_SITEKEY === 'string' ? TURNSTILE_SITEKEY.trim() : '';
+  let baixando = null; // o programa do Turnstile, baixado uma vez
+  let id = null; // widget desenhado na janela
+  let pronto = null; // a verificação sendo desenhada (baixar o programa e montar o widget)
+  let codigo = '';
+  let usado = false;
+  const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  const baixar = () =>
+    (baixando ??= new Promise((ok, falha) => {
+      const s = document.createElement('script');
+      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      s.async = true;
+      s.onload = ok;
+      s.onerror = () => {
+        baixando = null; // sem rede ou bloqueado: tenta de novo na próxima abertura
+        s.remove();
+        falha();
+      };
+      document.head.appendChild(s);
+    }));
+  return {
+    ligado: !!chave,
+    /** Janela aberta: desenha a verificação dentro de `box` e começa a conferir. */
+    mostrar(box) {
+      if (!chave || !box || id !== null || pronto) return;
+      pronto = this.desenhar(box).finally(() => (pronto = null));
+    },
+    async desenhar(box) {
+      try {
+        await baixar();
+        const janela = box.closest('dialog');
+        if (id !== null || !box.isConnected || !window.turnstile || (janela && !janela.open)) return; // fechou enquanto baixava
+        id = window.turnstile.render(box, {
+          sitekey: chave,
+          theme: typeof currentTheme === 'function' ? currentTheme() : 'auto',
+          language: 'pt-BR',
+          size: 'flexible',
+          appearance: 'interaction-only', // só aparece se precisar de um clique
+          callback: (t) => (codigo = t),
+          'expired-callback': () => (codigo = ''),
+          'error-callback': () => ((codigo = ''), true), // true: o erro foi tratado aqui (o Turnstile tenta de novo sozinho)
+        });
+      } catch (e) {
+        /* sem a verificação: se o Supabase a exigir, a tela avisa ao tentar entrar */
+      }
+    },
+    /** Janela fechada: tira a verificação (a próxima abertura começa do zero). */
+    tirar() {
+      if (id !== null && window.turnstile) window.turnstile.remove(id);
+      id = null;
+      codigo = '';
+    },
+    /** Código para a próxima chamada. Se a conferência ainda não terminou, espera um pouco por ela. */
+    async pegar() {
+      if (!chave) return undefined;
+      if (pronto) await Promise.race([pronto, espera(8000)]); // ainda baixando o programa
+      for (let i = 0; i < 40 && !codigo && id !== null; i++) await espera(200);
+      usado = true;
+      return codigo || undefined;
+    },
+    /** Depois de uma tentativa: o código usado não vale mais, pede outro. */
+    renovar() {
+      if (!usado) return;
+      usado = false;
+      codigo = '';
+      if (id !== null && window.turnstile) window.turnstile.reset(id);
+    },
+  };
+})();
+
+/**
  * Liga os eventos da janela de login.
  * `aoEntrar(papel)`: o que fazer depois de entrar. Sem ele (no app), redesenha a tela atual.
  */
@@ -34,6 +112,11 @@ function initAuth({ aoEntrar } = {}) {
   first.onclick = () => setMode(mode === 'first' ? 'login' : 'first');
   forgot.onclick = () => setMode(mode === 'forgot' ? 'login' : 'forgot');
   $('#dlg').addEventListener('close', () => setMode('login'));
+  // verificação contra robôs: acompanha a janela (aberta: confere; fechada: sai)
+  const dlg = $('#dlg');
+  const verificacao = () => (dlg.open ? captcha.mostrar($('#lcap')) : captcha.tirar());
+  new MutationObserver(verificacao).observe(dlg, { attributes: true, attributeFilter: ['open'] });
+  verificacao();
 
   ok.onclick = async () => {
     ok.disabled = true;
@@ -46,19 +129,19 @@ function initAuth({ aoEntrar } = {}) {
       if (mode === 'forgot') {
         if (!email) err.textContent = 'Informe o e-mail da sua conta.';
         else {
-          await sendPasswordReset(email);
+          await sendPasswordReset(email, await captcha.pegar());
           err.classList.add('ok');
           err.textContent = 'Se este e-mail tiver acesso, enviamos um link para criar uma nova senha. Confira também o spam.';
         }
       } else if (mode === 'first') {
         if (!email || pass.length < 6) err.textContent = 'Informe o e-mail e uma senha de pelo menos 6 caracteres.';
         else {
-          await firstAccess(email, pass);
+          await firstAccess(email, pass, await captcha.pegar());
           err.classList.add('ok');
           err.textContent = 'Enviamos um e-mail de confirmação. Clique no link dele e depois use "Entrar".';
         }
       } else {
-        const r = await login(email, pass);
+        const r = await login(email, pass, await captcha.pegar());
         if (r === 'admin' || r === 'creator') {
           $('#dlg').close();
           $('#p').value = '';
@@ -80,8 +163,13 @@ function initAuth({ aoEntrar } = {}) {
       err.textContent =
         e && (e.status === 429 || /rate.?limit/i.test(e.code || e.message || ''))
           ? 'Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.'
-          : 'Não foi possível concluir. Tente novamente.';
+          : erroDeVerificacao(e)
+            ? captcha.ligado
+              ? 'A verificação de segurança não terminou. Aguarde alguns segundos e tente de novo. Se continuar, recarregue a página.'
+              : 'Não foi possível concluir a verificação de segurança. Recarregue a página e tente de novo.'
+            : 'Não foi possível concluir. Tente novamente.';
     }
+    captcha.renovar(); // o código da verificação vale para uma tentativa só
     ok.disabled = false;
   };
   $('#u').onkeydown = $('#p').onkeydown = (e) => {
