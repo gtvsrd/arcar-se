@@ -46,6 +46,7 @@ Acertos pontuais, que não fazem parte da estrutura e não entram num banco novo
 
 | Arquivo | Para quê |
 | --- | --- |
+| `apagar-paginas-antigas.sql` | Apaga as páginas antigas "avisos" e "contato", que o site já ignora. Opcional. |
 | `trocar-autoria.sql` | Passa a autoria dos artigos para um administrador escolhido pelo e-mail. Pode ser útil de novo. |
 | `migracao-slugs.sql` | Dá endereço legível aos artigos de um banco criado antes de 22/10/2026. |
 | `renomear-para-arcar-se.sql` | Trocou "Diário de Bordo" por "Arcar-se" nos textos salvos. Já usado. |

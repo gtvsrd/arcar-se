@@ -19,7 +19,7 @@ function autorCardHTML(p) {
 
 /** Contador de leituras do artigo (só dos publicados). */
 const viewsHTML = (p) =>
-  p.pub && db.viewsOn ? `<span class="views" data-views="${p.id}">${viewsLabel(viewsOf(p))}</span>` : '';
+  p.pub && db.viewsOk ? `<span class="views" data-views="${p.id}">${viewsLabel(viewsOf(p))}</span>` : '';
 
 /** HTML de um card de artigo (usado na grade, no carrossel de destaques e na prévia do editor). */
 function cardHTML(p, hero = false) {

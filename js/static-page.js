@@ -56,7 +56,6 @@ const authNav = (function () {
       box.innerHTML = `<a href="${ROOT}#/entrar/${encodeURIComponent(location.pathname)}" id="in">Entrar</a>`;
       const entrar = document.getElementById('in');
       entrar.onclick = (e) => {
-        if (!document.getElementById('dlg')) return; // página antiga, sem a janela: segue o link
         e.preventDefault();
         abrirLogin();
       };

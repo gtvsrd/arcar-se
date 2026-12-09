@@ -104,17 +104,19 @@ function squareImage(file, size = 320) {
   });
 }
 
-/** Categorias de um artigo (até 3; a primeira é a principal). Funciona também com o banco antigo, que só tem "cat". */
+/** Categorias de um artigo (até 3; a primeira é a principal, a mesma de "cat"). */
 const catsOf = (p) => (Array.isArray(p.cats) && p.cats.length ? p.cats : [p.cat]);
 
 /** Nome das páginas fixas no menu e na lista "Páginas": fixo, independente do título editado na página. */
 const PAGE_LABELS = { sobre: 'Sobre', contato: 'Contato' };
 const pageLabel = (slug, title) => PAGE_LABELS[slug] || title;
 
-/** Páginas que existem no banco mas não aparecem no menu nem têm página própria (Contato virou Escritores; avisos é o quadro da lateral). */
+/**
+ * Páginas antigas que ainda podem existir no banco e não aparecem em lugar nenhum: Contato virou Escritores, e o
+ * quadro de avisos passou para as caixas da lateral (supabase/avulsos/apagar-paginas-antigas.sql as apaga).
+ */
 const HIDDEN_PAGES = ['contato', 'avisos'];
 
-/** Quadro de avisos da lateral: texto padrão até o administrador editar no painel (fica em pages, slug "avisos"). */
 /**
  * Limite do título dos artigos: o que cabe em duas linhas inteiras no destaque da página inicial (desktop, fonte Fraunces
  * 30px, texto de ~594px: em testes com 300 títulos de cada tamanho, 100% cabem em duas linhas até 64 caracteres).
@@ -128,23 +130,14 @@ const BIO_MAX = 250;
 /** Link de voltar ("← Testes", "← Voltar aos artigos"…): sem sublinhado, estilo em css/components.css (.voltar). */
 const voltarHTML = (href, label) => `<a class="voltar" href="${esc(href)}">← ${esc(label)}</a>`;
 
+/** Texto de boas-vindas do Avisos: o que o botão "restaurar" do painel (aba Caixas) põe de volta. */
 const NOTICE_DEFAULT = {
   title: 'Avisos',
   body: '**Boas-vindas ao Arcar.se!** O blog acaba de ser inaugurado.\n\nAqui você encontra textos de psicologia para se entender melhor e assumir a própria história, escritos para o público em geral, estudantes e profissionais. Leia, curta e compartilhe com quem possa gostar. Novos artigos chegam em breve.',
 };
-/** HTML do quadro de avisos (vazio se o administrador apagou o texto). Usado enquanto o SQL das caixas não foi rodado. */
-function noticeHTML(page) {
-  const n = page || NOTICE_DEFAULT;
-  if (!String(n.body || '').trim()) return '';
-  return sideBox('avisos', n.title || NOTICE_DEFAULT.title, `<div class="avisos-body">${md(n.body)}</div>`, 'box--avisos', 'flecha');
-}
-/**
- * Caixas editáveis da lateral (tabela side_boxes; ver o painel, aba Caixas).
- * `boxes`: as linhas do banco, ou null se a tabela ainda não existe (aí vale o Avisos antigo, `oldNotice`).
- */
-function avisosHTML(boxes, oldNotice) {
-  if (!boxes) return noticeHTML(oldNotice);
-  const a = boxes.find((b) => b.kind === 'avisos');
+/** Caixa Avisos da lateral (tabela side_boxes; ver o painel, aba Caixas). Nada se estiver oculta ou sem texto. */
+function avisosHTML(boxes) {
+  const a = (boxes || []).find((b) => b.kind === 'avisos');
   if (!a || a.hidden || !String(a.body || '').trim()) return '';
   return sideBox('avisos', a.title || 'Avisos', `<div class="avisos-body">${md(a.body)}</div>`, 'box--avisos', a.icon || 'flecha');
 }
