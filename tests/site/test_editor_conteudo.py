@@ -35,7 +35,7 @@ with navegador() as b:
         pg.locator('#b figure.fig img[src^="blob:"]').first.click(); K.press('Delete'); pg.wait_for_timeout(250)
     pg.fill('#t','Com duas imagens'); pg.select_option('#catlista select', index=1); pg.click('.ed-topo button[type=submit]'); pg.wait_for_timeout(1500)
     corpo=json.loads(bodies[-1])['body'] if bodies else ''
-    chk('I4 salva artigo com duas imagens', len(bodies)==1 and corpo.count('![')==2 and pg.locator('#f').count()==0, repr(corpo)[:200])
+    chk('I4 salva artigo com duas imagens', len(bodies)==1 and corpo.count('![')==2 and saiu(pg), repr(corpo)[:200])
     # ---- vídeo ----
     novo(); K.type('Antes do vídeo'); pg.click('[data-a="video"]'); pg.wait_for_selector('#rte-video[open]'); pg.fill('#rv-url','https://exemplo.com/video'); K.press('Enter'); pg.wait_for_timeout(200)
     chk('V1 endereço que não é do YouTube é recusado', pg.locator('#rte-video[open]').count()==1 and 'YouTube' in pg.inner_text('#rv-err'))

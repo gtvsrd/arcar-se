@@ -136,6 +136,15 @@ def ir(pg, rota, seletor):
     pg.wait_for_timeout(250)
 
 
+def saiu(pg, espera=10000):
+    """O editor fechou? Espera o formulário sumir (até `espera` ms): numa máquina lenta, sair leva mais que um instante."""
+    try:
+        pg.wait_for_selector('#f', state='detached', timeout=espera)
+        return True
+    except Exception:
+        return False
+
+
 # ---------- resultado ----------
 ok = []
 
