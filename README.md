@@ -108,6 +108,7 @@ A versão aparece no rodapé (ex.: `v1.0.1`) e fica em `site.config.json`, no ca
 
 Histórico:
 
+- `1.12.7` — bastidores: o HTML do menu e da coluna lateral, que existia em dois lugares, fica só em `js/views/side-views.js`; mais testes da leitura.
 - `1.12.6` — as datas dos artigos passam a aparecer sempre no fuso do site, também no app (antes, quem lia de outro fuso podia ver um dia no app e outro na página do artigo). Bastidores: o HTML do card e do artigo, que existia em dois lugares, fica só em `js/views/card-views.js`; testes novos para a parte de leitura.
 - `1.12.5` — bastidores: os arquivos do banco foram para `supabase/migracoes/`, numerados na ordem de aplicação, e os acertos pontuais para `supabase/avulsos/` (ver `supabase/README.md`); nada muda no banco.
 - `1.12.4` — bastidores: os testes guardam o navegador e os pacotes do Python entre as rodadas e deixaram de baixar fontes e bibliotecas do sistema a cada vez (o download que travou uma rodada por 13 minutos).
