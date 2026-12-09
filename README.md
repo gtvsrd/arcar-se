@@ -108,6 +108,7 @@ A versão aparece no rodapé (ex.: `v1.0.1`) e fica em `site.config.json`, no ca
 
 Histórico:
 
+- `1.12.9` — bastidores: `js/utils/helpers.js` e `css/components.css` divididos por assunto (caixas da lateral, lista dos testes, imagens; artigo, escritores e editor, este só no app); `tests/estilos.py` compara o estilo final das telas antes e depois de mexer no CSS.
 - `1.12.8` — bastidores: sai o código de compatibilidade com banco antigo (o Avisos antigo, avisos de "falta aplicar tal SQL"); a geração do site passa a parar, em vez de publicar faltando autores ou caixas, se o Supabase não responder a alguma consulta.
 - `1.12.7` — bastidores: o HTML do menu e da coluna lateral, que existia em dois lugares, fica só em `js/views/side-views.js`; mais testes da leitura.
 - `1.12.6` — as datas dos artigos passam a aparecer sempre no fuso do site, também no app (antes, quem lia de outro fuso podia ver um dia no app e outro na página do artigo). Bastidores: o HTML do card e do artigo, que existia em dois lugares, fica só em `js/views/card-views.js`; testes novos para a parte de leitura.
