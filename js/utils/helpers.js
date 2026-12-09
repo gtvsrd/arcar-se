@@ -5,18 +5,25 @@
 const $ = (s) => document.querySelector(s);
 /** Escapa caracteres HTML para evitar injeção de código. */
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-/** Formata uma data ISO em português. */
+/**
+ * Fuso do site. As datas dos artigos aparecem neste fuso para todo leitor, esteja onde estiver: assim o app e as
+ * páginas geradas mostram sempre o mesmo dia. Tem de ser o mesmo "timezone" de site.config.json (o build confere).
+ */
+const SITE_TZ = 'America/Sao_Paulo';
+/** Formata uma data ISO em português: "16 de outubro de 2026". */
 const fmt = (d) =>
   new Date(d).toLocaleDateString('pt-BR', {
     day: '2-digit',
     month: 'long',
     year: 'numeric',
+    timeZone: SITE_TZ,
   });
 /** Data curta para os cards: "16 out 2026". */
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const fmtShort = (d) => {
-  const x = new Date(d);
-  return `${String(x.getDate()).padStart(2, '0')} ${MESES[x.getMonth()]} ${x.getFullYear()}`;
+  // "2026-10-16" no fuso do site (o formato en-CA já vem como ano-mês-dia)
+  const [ano, mes, dia] = new Date(d).toLocaleDateString('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: SITE_TZ }).split('-');
+  return `${dia} ${MESES[Number(mes) - 1]} ${ano}`;
 };
 const cols = ['#cfe0d8', '#efddb3', '#d8dcc9', '#e7d3c3', '#c9d9dc', '#ddd6e6'];
 /** Escolhe sempre a mesma cor para uma mesma categoria. */

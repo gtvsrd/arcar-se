@@ -45,9 +45,12 @@ if (!SUPABASE_URL || !SUPABASE_KEY || /SEU-PROJETO|SUA-CHAVE/.test(SUPABASE_URL 
 
 // ---------- funções compartilhadas com o app (mesmo código do navegador, para o texto sair idêntico) ----------
 const helpers = vm.runInNewContext(
-  read('js/utils/helpers.js') + '\n' + read('js/utils/markdown.js') + '\n({ esc, fmt, fmtShort, colorOf, md, plainText, tempoLeituraHTML, slugify, catsOf, hyphenateJustified, pageLabel, noticeHTML, avisosHTML, livresHTML, testesBoxHTML, sideBox, SIDE_TOGGLE })',
+  read('js/utils/helpers.js') + '\n' + read('js/utils/markdown.js') + '\n({ SITE_TZ, esc, fmt, fmtShort, colorOf, md, plainText, tempoLeituraHTML, slugify, catsOf, hyphenateJustified, pageLabel, noticeHTML, avisosHTML, livresHTML, testesBoxHTML, sideBox, SIDE_TOGGLE })',
   {},
 );
+
+if (helpers.SITE_TZ !== (config.timezone || 'America/Sao_Paulo'))
+  fail(`o fuso do site está diferente em dois lugares: "${config.timezone}" em site.config.json e "${helpers.SITE_TZ}" em js/utils/helpers.js (SITE_TZ). Deixe os dois iguais.`);
 
 // ---------- dados ----------
 async function getJson(url, tries = 3) {

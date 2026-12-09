@@ -68,6 +68,15 @@ with navegador() as b:
     art_site = pg.locator('.art').evaluate(SEM_O_QUE_VARIA)
     chk('páginas geradas: sem erros de script', not pg.errs, str(pg.errs)[:200]); pg.context.close()
 
+    # ---------- leitor em outro fuso: as datas são as mesmas (as do fuso do site) ----------
+    reset(); pg = abrir(b, fuso='Asia/Tokyo')
+    ir(pg, '#/', '.grid .card')
+    card_longe = pg.locator('.grid .card').first.evaluate(SEM_O_QUE_VARIA)
+    ir(pg, '#/post/a0', '.art h1')
+    art_longe = pg.locator('.art').evaluate(SEM_O_QUE_VARIA)
+    chk('D1 leitor em Tóquio vê as mesmas datas que um em São Paulo', card_longe == html_app and art_longe == art_app, card_longe[card_longe.find('class="meta"'):][:160])
+    pg.context.close()
+
     # ---------- o card e o artigo são os mesmos no app e nas páginas geradas ----------
     def onde(x, y):
         # onde os dois textos se separam, com um pouco do que vem em volta (para a mensagem da falha)
