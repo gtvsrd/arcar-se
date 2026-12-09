@@ -116,7 +116,8 @@ def abrir(b, uid=None, role=None, w=1280, hh=1000):
     """Nova aba, como `uid` no papel `role` (sem os dois: visitante). Erros de script ficam em pg.errs."""
     S['role'] = role
     S['uid'] = uid
-    ctx = b.new_context(viewport={'width': w, 'height': hh})
+    # no fuso do site (site.config.json): as páginas geradas saem com as datas nesse fuso, e o app usa o do leitor
+    ctx = b.new_context(viewport={'width': w, 'height': hh}, timezone_id='America/Sao_Paulo', locale='pt-BR')
     pg = ctx.new_page()
     pg.errs = []
     pg.on('pageerror', lambda e: pg.errs.append(str(e)))

@@ -43,50 +43,10 @@ const safeJson = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
 
 const isHttp = (u) => /^https?:\/\//i.test(u || '');
 
-/** Faixa do topo do card/artigo: imagem de capa (se houver) ou cor da categoria. `root` é o caminho até a raiz do site. */
-export function coverHTML(p, { large = false, root, site }) {
-  const { esc, colorOf, catsOf } = site.helpers;
-  const img = isHttp(p.img) ? `<img src="${esc(p.img)}" alt="" loading="lazy">` : '';
-  const cat =
-    '<div class="cover-cats">' +
-    catsOf(p)
-      .map((c, i) => {
-        const cls = 'cover-cat' + (i ? ' cover-cat--more' : '');
-        return large
-          ? `<a class="${cls}" href="${root}#/cat/${encodeURIComponent(c)}">${esc(c)}</a>`
-          : `<span class="${cls}">${esc(c)}</span>`;
-      })
-      .join('') +
-    '</div>';
-  return `<div class="cover${large ? ' cover--lg' : ''}${isHttp(p.img) ? ' has-img' : ''}" style="background:${colorOf(p.cat)}">${img}${cat}</div>`;
-}
-
-/** Autor com foto pequena (iniciais se não houver foto); vazio se o autor não definiu o nome. */
-export function bylineHTML(p, site) {
-  const { esc } = site.helpers;
-  const a = p.author_id && site.profiles && site.profiles[p.author_id];
-  if (!a || !a.display_name) return '';
-  const av = isHttp(a.avatar_url)
-    ? `<img class="avatar" src="${esc(a.avatar_url)}" alt="" width="24" height="24" loading="lazy">`
-    : `<span class="avatar avatar--ph" aria-hidden="true">${esc([...a.display_name][0].toUpperCase())}</span>`;
-  return `<span class="byline">${av}<span>Por <strong>${esc(a.display_name)}</strong></span></span>`;
-}
-
 /** Card de quem escreveu, no fim do artigo (mesmo writerCardHTML do app; nada se o perfil estiver oculto ou sem nome). */
 function autorCard(p, site) {
   const a = p.author_id && site.profiles && site.profiles[p.author_id];
   return a && a.display_name && !a.hidden && site.writerCard ? site.writerCard(a, true) : '';
-}
-
-/** Card de artigo (mesmo HTML do app, sem os botões de administrador). */
-export function cardHTML(p, { root, site, hero = false }) {
-  const { esc, fmt, fmtShort } = site.helpers;
-  const href = `${root}post/${p.slug}/`;
-  return `
-   <article class="card"><a class="cover-link" href="${href}" tabindex="-1" aria-hidden="true">${coverHTML(p, { root, site })}</a>
-   <div class="cb"><h2><a href="${href}">${esc(p.title)}</a></h2>
-   <div class="meta">${bylineHTML(p, site)}<span>${hero ? fmt(p.date) : fmtShort(p.date)}</span></div><p>${esc(p.excerpt)}</p>
-   <div class="card-foot">${site.helpers.tempoLeituraHTML(p.body)}<a class="more" href="${href}">Ler artigo</a></div></div></article>`;
 }
 
 /** Páginas do menu e da lista "Páginas": as fixas (Sobre…) e Escritores (a antiga Contato virou Escritores). */
@@ -259,11 +219,14 @@ export function postPage(p, site) {
     },
   }).concat(`\n    <meta property="article:published_time" content="${esc(p.date)}" />`)
     .concat(site.helpers.catsOf(p).map((c) => `\n    <meta property="article:section" content="${esc(c)}" />`).join(''));
-  const main = `<article class="art">${coverHTML(p, { large: true, root, site })}<div class="meta">${bylineHTML(p, site)}<span>${fmt(p.date)}</span>${site.helpers.tempoLeituraHTML(p.body)}<span class="views" id="views" hidden></span></div>
-   <h1>${esc(p.title)}</h1><div class="body">${site.helpers.hyphenateJustified(md(p.body))}</div>
-   ${site.postActions({ id: p.id, slug: p.slug, url, title: p.title })}
-   ${autorCard(p, site)}
-   <p><a class="voltar" href="${root}">← Voltar aos artigos</a></p></article>`;
+  // o mesmo HTML do artigo no app (js/views/card-views.js, via build.mjs); aqui entram só os endereços desta página
+  const main = site.article(p, {
+    raiz: root,
+    leituras: '<span class="views" id="views" hidden></span>',
+    acoes: site.postActions({ id: p.id, slug: p.slug, url, title: p.title }),
+    cartaoAutor: autorCard(p, site),
+    voltar: root,
+  });
   return pageShell({
     site,
     root,
@@ -358,7 +321,7 @@ export function homeMain(site) {
     hero +
     (rest.length || !hero ? '<h1>Últimos artigos</h1>' : '') +
     (rest.length
-      ? '<div class="grid">' + rest.map((p) => cardHTML(p, { root, site })).join('') + '</div>'
+      ? '<div class="grid">' + rest.map((p) => site.card(p, { root })).join('') + '</div>'
       : hero
         ? ''
         : '<div class="box">Nenhum artigo encontrado.</div>')

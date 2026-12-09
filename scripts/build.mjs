@@ -15,7 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
-import { cardHTML, homeMain, headMeta, navHTML, sideHTML, postPage, fixedPage, notFoundPage, writersPage, redirectPage } from './templates.mjs';
+import { homeMain, headMeta, navHTML, sideHTML, postPage, fixedPage, notFoundPage, writersPage, redirectPage } from './templates.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.resolve(ROOT, process.env.OUT_DIR || '_site');
@@ -129,12 +129,25 @@ const faixaCtx = { document: undefined };
 vm.createContext(faixaCtx);
 vm.runInContext(fs.readFileSync(path.join(ROOT, 'js/views/faixa-views.js'), 'utf8') + '\n;this.faixaHTML = faixaHTML;', faixaCtx);
 site.faixa = (root, excluirSlug = '') => {
-  const lista = posts.filter((p) => p.slug !== excluirSlug);
+  const lista = posts.filter((p) => p.slug !== excluirSlug).map(semImagemRuim);
   if (!lista.length) return '';
   const html = faixaCtx.faixaHTML(lista, (p) => ({ href: `${root}post/${p.slug}/`, data: helpers.fmtShort(p.date), cats: helpers.catsOf(p), cor: helpers.colorOf(p.cat) }));
   return `<section id="faixa" class="faixa" aria-label="Todos os artigos">${html}</section>`;
 };
-featCtx.cardHTML = (p, hero) => cardHTML(p, { root: '', site, hero });
+// card e artigo: mesmo card-views.js do app. Daqui saem só os endereços das páginas geradas e o autor de cada artigo
+// (imagens e fotos só entram se forem endereços http, como sempre foi nas páginas geradas).
+const cardCtx = { ...helpers };
+vm.createContext(cardCtx);
+vm.runInContext(fs.readFileSync(path.join(ROOT, 'js/views/card-views.js'), 'utf8') + '\n;this.cardBaseHTML = cardBaseHTML; this.articleBaseHTML = articleBaseHTML;', cardCtx);
+const soHttp = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
+const semImagemRuim = (p) => ({ ...p, img: soHttp(p.img) });
+const autorDe = (p) => {
+  const a = p.author_id && profiles[p.author_id];
+  return a && a.display_name ? { ...a, avatar_url: soHttp(a.avatar_url) } : null;
+};
+site.card = (p, { root, hero = false }) => cardCtx.cardBaseHTML(semImagemRuim(p), { href: `${root}post/${p.slug}/`, autor: autorDe(p), hero });
+site.article = (p, d) => cardCtx.articleBaseHTML(semImagemRuim(p), { autor: autorDe(p), ...d });
+featCtx.cardHTML = (p, hero) => site.card(p, { root: '', hero });
 // faixa de curtir/compartilhar: mesmo HTML do app (js/post-actions.js)
 const paCtx = { document: { addEventListener() {} } };
 vm.createContext(paCtx);
