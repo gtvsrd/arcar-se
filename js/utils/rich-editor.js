@@ -237,6 +237,25 @@ const RTE_TOOLS = [
  * Imagens novas só são enviadas ao salvar, para não deixar arquivos órfãos se o artigo for abandonado.
  */
 function createRichEditor(mount, body, labelId) {
+  const ed = rteMontar(mount, body, labelId);
+  rteSelecao(ed);
+  rteFiguras(ed);
+  rteHistorico(ed);
+  rteConteudo(ed);
+  rteAlcas(ed);
+  rteEstado(ed);
+  rteDialogos(ed);
+  rteBarra(ed);
+  rteTeclado(ed);
+  rteColar(ed);
+  return rteApi(ed);
+}
+
+/** Monta o HTML do editor (barra de formatação, área do texto, barra e alças da imagem) e o objeto `ed`, que as
+ * outras partes partilham: os elementos, as imagens ainda não enviadas e o estado (seleção guardada, imagem
+ * selecionada, corte em andamento). */
+function rteMontar(mount, body, labelId) {
+  const ed = { mount };
   mount.innerHTML = `<div class="rte-tools" role="toolbar" aria-label="Formatação do texto">
      <select id="rte-block" aria-label="Estilo do parágrafo" title="Estilo do parágrafo. Ctrl+Alt+0: parágrafo, Ctrl+Alt+2: título, Ctrl+Alt+3: subtítulo">
        <option value="p">Parágrafo</option><option value="h2">Título</option><option value="h3">Subtítulo</option><option value="blockquote">Citação</option>
@@ -270,43 +289,47 @@ function createRichEditor(mount, body, labelId) {
      <span class="rte-size" aria-live="polite"></span>
    </div>
    <div class="rte-drop" id="rte-drop" hidden></div>`;
-  const root = mount.querySelector('#b');
+  ed.root = mount.querySelector('#b');
   // as laterais da caixa (ao lado da coluna de escrita) também levam o cursor para o texto
   mount.addEventListener('mousedown', (e) => {
     if (e.target !== mount) return;
     e.preventDefault();
-    root.focus();
+    ed.root.focus();
   });
-  const blockSel = mount.querySelector('#rte-block');
-  const imgBar = mount.querySelector('#rte-imgbar');
-  const handles = mount.querySelector('#rte-handles');
-  const cropBox = handles.querySelector('.rte-cropbox');
-  const sizeTag = handles.querySelector('.rte-size');
-  const dropLine = mount.querySelector('#rte-drop');
-  const pending = new Map(); // endereço temporário (blob:) -> imagem ainda não enviada
-  let lastRange = null; // última seleção dentro do editor (a lista de estilos tira o foco dele)
-  let frozenRange = null; // seleção guardada enquanto um diálogo está aberto
-  let selectedImg = null; // figura (imagem do artigo) selecionada
-  let crop = null; // corte em andamento: { fig, d, full, box: [x, y, l, a] }
+  ed.blockSel = mount.querySelector('#rte-block');
+  ed.imgBar = mount.querySelector('#rte-imgbar');
+  ed.handles = mount.querySelector('#rte-handles');
+  ed.cropBox = ed.handles.querySelector('.rte-cropbox');
+  ed.sizeTag = ed.handles.querySelector('.rte-size');
+  ed.dropLine = mount.querySelector('#rte-drop');
+  ed.pending = new Map(); // endereço temporário (blob:) -> imagem ainda não enviada
+  ed.lastRange = null; // última seleção dentro do editor (a lista de estilos tira o foco dele)
+  ed.frozenRange = null; // seleção guardada enquanto um diálogo está aberto
+  ed.selectedImg = null; // figura (imagem do artigo) selecionada
+  ed.crop = null; // corte em andamento: { fig, d, full, box: [x, y, l, a] }
 
-  root.innerHTML = md(body) || '<p><br></p>';
+  ed.root.innerHTML = md(body) || '<p><br></p>';
   document.execCommand('defaultParagraphSeparator', false, 'p');
   document.execCommand('styleWithCSS', false, false);
+  return ed;
+}
 
-  const selectionInside = () => {
+/** Seleção e comandos: guardar e devolver a seleção, abrir diálogos sem perdê-la e aplicar comandos do navegador. */
+function rteSelecao(ed) {
+  ed.selectionInside = () => {
     const s = getSelection();
-    return s.rangeCount && root.contains(s.getRangeAt(0).commonAncestorContainer) ? s : null;
+    return s.rangeCount && ed.root.contains(s.getRangeAt(0).commonAncestorContainer) ? s : null;
   };
   /** A seleção atual, se ainda estiver no editor; senão, a última que esteve. */
   const currentRange = () => {
-    const s = selectionInside();
-    return s ? s.getRangeAt(0).cloneRange() : lastRange;
+    const s = ed.selectionInside();
+    return s ? s.getRangeAt(0).cloneRange() : ed.lastRange;
   };
   /** Devolve o foco ao editor, na mesma seleção de antes. */
-  const restore = () => {
-    const range = frozenRange || currentRange();
-    frozenRange = null;
-    root.focus();
+  ed.restore = () => {
+    const range = ed.frozenRange || currentRange();
+    ed.frozenRange = null;
+    ed.root.focus();
     if (range) {
       const s = getSelection();
       s.removeAllRanges();
@@ -314,44 +337,47 @@ function createRichEditor(mount, body, labelId) {
     }
   };
   /** Abre um diálogo guardando a seleção: enquanto ele está aberto, o navegador pode movê-la (o Firefox a leva para o começo do texto). */
-  const openDialog = (dlg) => {
-    frozenRange = currentRange();
+  ed.openDialog = (dlg) => {
+    ed.frozenRange = currentRange();
     dlg.showModal();
   };
-  const exec = (cmd, val) => {
-    restore();
+  ed.exec = (cmd, val) => {
+    ed.restore();
     document.execCommand(cmd, false, val);
-    syncState();
+    ed.syncState();
   };
   /** O bloco de primeiro nível do editor em que o cursor está. */
-  const currentBlock = () => {
-    const s = selectionInside();
+  ed.currentBlock = () => {
+    const s = ed.selectionInside();
     if (!s) return null;
     let n = s.anchorNode;
-    if (n === root) return root.children[Math.min(s.anchorOffset, root.children.length - 1)] || null;
-    while (n && n.parentNode !== root) n = n.parentNode;
+    if (n === ed.root) return ed.root.children[Math.min(s.anchorOffset, ed.root.children.length - 1)] || null;
+    while (n && n.parentNode !== ed.root) n = n.parentNode;
     return n;
   };
-  const selectNode = (node) => {
+  ed.selectNode = (node) => {
     const r = document.createRange();
     r.selectNode(node);
     const s = getSelection();
     s.removeAllRanges();
     s.addRange(r);
-    lastRange = r;
+    ed.lastRange = r;
   };
-  const closestInEditor = (sel) => {
-    const s = selectionInside();
+  ed.closestInEditor = (sel) => {
+    const s = ed.selectionInside();
     if (!s) return null;
     const n = s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentNode;
     const hit = n.closest(sel);
-    return hit && root.contains(hit) ? hit : null;
+    return hit && ed.root.contains(hit) ? hit : null;
   };
-  const hasContent = (el) => el.matches('hr, .video') || el.textContent.trim() || el.querySelector('img, hr, .video');
-  const figs = () => [...root.querySelectorAll('figure.fig')];
+  ed.hasContent = (el) => el.matches('hr, .video') || el.textContent.trim() || el.querySelector('img, hr, .video');
+  ed.figs = () => [...ed.root.querySelectorAll('figure.fig')];
+}
 
+/** Imagens e vídeos dentro do editor: como aparecem, a barra de botões e as alças sobre a imagem selecionada. */
+function rteFiguras(ed) {
   /** Dados de uma figura (endereço, descrição, largura, corte, proporção e legenda), sem escape. */
-  const figData = (f) => {
+  ed.figData = (f) => {
     const im = f.querySelector('img');
     const a = figAttrs(`w=${f.dataset.w || ''} c=${f.dataset.c || ''} r=${f.dataset.r || ''}`);
     const capEl = f.querySelector('figcaption');
@@ -363,28 +389,28 @@ function createRichEditor(mount, body, labelId) {
     };
   };
   /** HTML da figura no editor: não se digita dentro dela; ela é selecionada, arrastada e ajustada pelas alças. */
-  const figHtml = (d) =>
+  ed.figHtml = (d) =>
     figureHTML({ src: esc(d.src), alt: esc(d.alt), w: d.w, c: d.c, r: d.r, cap: esc(d.cap || '') }).replace(
       '<figure class="fig"',
       '<figure class="fig rte-fig" contenteditable="false" draggable="true"',
     );
   /** Vídeo no editor: em vez do player, a capa do vídeo com um botão de remover (não se digita dentro dele). */
-  const videoEditorHTML = (v) =>
+  ed.videoEditorHTML = (v) =>
     `<div class="video rte-video" contenteditable="false" data-video="${v.id}"${v.start ? ` data-start="${v.start}"` : ''}><span class="video-thumb" style="background-image:url(https://i.ytimg.com/vi/${v.id}/hqdefault.jpg)"></span><span class="video-play"></span><button type="button" class="video-rm" title="Remover vídeo" aria-label="Remover vídeo">×</button></div>`;
   /** Troca os players (vindos do Markdown) pela versão de edição. */
-  function upgradeVideos() {
-    root.querySelectorAll('.video:not(.rte-video)').forEach((v) => {
-      if (/^[\w-]{11}$/.test(v.dataset.video || '')) v.outerHTML = videoEditorHTML({ id: v.dataset.video, start: +v.dataset.start || 0 });
+  ed.upgradeVideos = function upgradeVideos() {
+    ed.root.querySelectorAll('.video:not(.rte-video)').forEach((v) => {
+      if (/^[\w-]{11}$/.test(v.dataset.video || '')) v.outerHTML = ed.videoEditorHTML({ id: v.dataset.video, start: +v.dataset.start || 0 });
       else v.remove();
     });
-  }
+  };
   /** Prepara as figuras para o editor (e transforma imagem sozinha numa linha em figura). */
-  function upgradeFigures(scope = root) {
+  ed.upgradeFigures = function upgradeFigures(scope = ed.root) {
     scope.querySelectorAll(':scope > p').forEach((p) => {
       const im = p.querySelector('img');
       if (im && p.children.length === 1 && !p.textContent.trim() && /^https?:|^blob:/i.test(im.getAttribute('src') || '')) {
         const t = document.createElement('div');
-        t.innerHTML = figHtml({ src: im.getAttribute('src'), alt: im.getAttribute('alt') || '', w: FIG_MAX, c: null, r: null, cap: '' });
+        t.innerHTML = ed.figHtml({ src: im.getAttribute('src'), alt: im.getAttribute('alt') || '', w: FIG_MAX, c: null, r: null, cap: '' });
         p.replaceWith(t.firstElementChild);
       }
     });
@@ -394,73 +420,76 @@ function createRichEditor(mount, body, labelId) {
       f.setAttribute('draggable', 'true');
       f.querySelectorAll('img').forEach((i) => i.setAttribute('draggable', 'false'));
     });
-  }
-  upgradeFigures();
-  upgradeVideos();
-
+  };
+  ed.upgradeFigures();
+  ed.upgradeVideos();
 
   /** Mostra a barra de botões embaixo da figura selecionada e as alças sobre ela (redimensionar ou cortar). */
-  const placeImgBar = () => {
-    imgBar.hidden = !selectedImg;
-    handles.hidden = !selectedImg;
-    if (!selectedImg || !selectedImg.isConnected) {
-      imgBar.hidden = handles.hidden = true;
+  ed.placeImgBar = () => {
+    ed.imgBar.hidden = !ed.selectedImg;
+    ed.handles.hidden = !ed.selectedImg;
+    if (!ed.selectedImg || !ed.selectedImg.isConnected) {
+      ed.imgBar.hidden = ed.handles.hidden = true;
       return;
     }
-    const box = mount.getBoundingClientRect(),
-      fr = selectedImg.querySelector('.fig-frame').getBoundingClientRect();
-    imgBar.querySelector('.rte-imgbar-main').hidden = !!crop;
-    imgBar.querySelector('.rte-imgbar-crop').hidden = !crop;
+    const box = ed.mount.getBoundingClientRect(),
+      fr = ed.selectedImg.querySelector('.fig-frame').getBoundingClientRect();
+    ed.imgBar.querySelector('.rte-imgbar-main').hidden = !!ed.crop;
+    ed.imgBar.querySelector('.rte-imgbar-crop').hidden = !ed.crop;
     // alças: na moldura (redimensionar) ou na área escolhida dentro da imagem inteira (cortar)
     let r = fr;
-    cropBox.hidden = !crop;
-    if (crop) {
-      const [x, y, cw, ch] = crop.box;
+    ed.cropBox.hidden = !ed.crop;
+    if (ed.crop) {
+      const [x, y, cw, ch] = ed.crop.box;
       r = { left: fr.left + (fr.width * x) / 100, top: fr.top + (fr.height * y) / 100, width: (fr.width * cw) / 100, height: (fr.height * ch) / 100 };
-      Object.assign(cropBox.style, { left: '0', top: '0', width: '100%', height: '100%' });
+      Object.assign(ed.cropBox.style, { left: '0', top: '0', width: '100%', height: '100%' });
     }
-    Object.assign(handles.style, {
+    Object.assign(ed.handles.style, {
       left: r.left - box.left + 'px',
       top: r.top - box.top + 'px',
       width: r.width + 'px',
       height: r.height + 'px',
     });
-    handles.classList.toggle('cropping', !!crop);
+    ed.handles.classList.toggle('cropping', !!ed.crop);
     // barra embaixo da imagem (e da legenda), centralizada; abre espaço abaixo da figura para não cobrir o texto.
     // Se a parte de baixo da imagem estiver fora da tela, a barra fica presa no rodapé da tela (sem subir acima da imagem
     // nem passar por baixo da barra de ferramentas do editor).
-    mount.style.setProperty('--imgbar-h', imgBar.offsetHeight + 'px');
-    const fig = selectedImg.getBoundingClientRect(),
-      bh = imgBar.offsetHeight,
-      toolsBottom = Math.max(0, mount.querySelector('.rte-tools')?.getBoundingClientRect().bottom || 0);
+    ed.mount.style.setProperty('--imgbar-h', ed.imgBar.offsetHeight + 'px');
+    const fig = ed.selectedImg.getBoundingClientRect(),
+      bh = ed.imgBar.offsetHeight,
+      toolsBottom = Math.max(0, ed.mount.querySelector('.rte-tools')?.getBoundingClientRect().bottom || 0);
     let top = fig.bottom + 8; // posição na tela
     top = Math.min(top, innerHeight - bh - 8); // sempre visível no rodapé da tela
     top = Math.max(top, fr.top + 8, toolsBottom + 8); // nunca acima da imagem nem sob a barra de ferramentas
     top = Math.min(top, box.bottom - bh - 4); // dentro do editor
-    imgBar.style.top = top - box.top + 'px';
-    imgBar.style.left = Math.max(4, Math.min(fr.left - box.left + fr.width / 2 - imgBar.offsetWidth / 2, box.width - imgBar.offsetWidth - 4)) + 'px';
+    ed.imgBar.style.top = top - box.top + 'px';
+    ed.imgBar.style.left = Math.max(4, Math.min(fr.left - box.left + fr.width / 2 - ed.imgBar.offsetWidth / 2, box.width - ed.imgBar.offsetWidth - 4)) + 'px';
   };
-  addEventListener('resize', () => root.isConnected && placeImgBar());
+  addEventListener('resize', () => ed.root.isConnected && ed.placeImgBar());
   // ao rolar a página, a barra acompanha (fica visível no rodapé da tela enquanto a imagem estiver à vista)
-  addEventListener('scroll', () => root.isConnected && selectedImg && placeImgBar(), { passive: true, capture: true });
+  addEventListener('scroll', () => ed.root.isConnected && ed.selectedImg && ed.placeImgBar(), { passive: true, capture: true });
   // a imagem pode terminar de carregar (ou mudar de tamanho) depois de selecionada: reposiciona as alças
-  root.addEventListener('load', () => selectedImg && placeImgBar(), true);
-  const sizeWatch = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => selectedImg && !drag && placeImgBar()) : null;
-  const selectImg = (f) => {
-    if (crop && crop.fig !== f) cancelCrop();
-    root.querySelectorAll('.rte-sel').forEach((x) => x.classList.remove('rte-sel')); // desfazer pode trazer de volta uma marca antiga
-    selectedImg = f;
+  ed.root.addEventListener('load', () => ed.selectedImg && ed.placeImgBar(), true);
+  const sizeWatch = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => ed.selectedImg && !ed.drag && ed.placeImgBar()) : null;
+  ed.selectImg = (f) => {
+    if (ed.crop && ed.crop.fig !== f) ed.cancelCrop();
+    ed.root.querySelectorAll('.rte-sel').forEach((x) => x.classList.remove('rte-sel')); // desfazer pode trazer de volta uma marca antiga
+    ed.selectedImg = f;
     if (f) f.classList.add('rte-sel');
     if (sizeWatch) {
       sizeWatch.disconnect();
       if (f) sizeWatch.observe(f);
     }
-    sizeTag.textContent = '';
-    placeImgBar();
+    ed.sizeTag.textContent = '';
+    ed.placeImgBar();
   };
+}
 
+/** Base das mudanças que valem como um passo só do Ctrl+Z: o conteúdo é copiado, alterado na cópia e aplicado de
+ * volta por um único comando do navegador. */
+function rteHistorico(ed) {
   /** Deixa um elemento num parágrafo só dele, separando o texto de antes e o de depois. Devolve esse parágrafo e o primeiro bloco da divisão. */
-  function isolateImg(copy, im) {
+  ed.isolateImg = function isolateImg(copy, im) {
     let block = im;
     while (block.parentNode !== copy) block = block.parentNode;
     if (block === im) {
@@ -484,13 +513,13 @@ function createRichEditor(mount, body, labelId) {
     }
     const leftEl = left.firstElementChild,
       rightEl = right.firstElementChild;
-    if (rightEl && hasContent(rightEl)) own.after(rightEl);
-    if (leftEl && hasContent(leftEl)) {
+    if (rightEl && ed.hasContent(rightEl)) own.after(rightEl);
+    if (leftEl && ed.hasContent(leftEl)) {
       own.before(leftEl);
       return { own, first: leftEl };
     }
     return { own, first: own };
-  }
+  };
 
   const asMd = (el) => htmlToMd(el, (src) => 'https://x/' + encodeURIComponent(src));
   /**
@@ -499,68 +528,72 @@ function createRichEditor(mount, body, labelId) {
    */
   function replaceAll(html) {
     const y = scrollY;
-    root.focus();
+    ed.root.focus();
     const r = document.createRange();
-    r.selectNodeContents(root);
+    r.selectNodeContents(ed.root);
     const s = getSelection();
     s.removeAllRanges();
     s.addRange(r);
     // o Edge/Chrome jogaria o conteúdo para dentro da lista ou citação, se o texto começar com uma delas;
     // por isso, nesse caso, primeiro esvazia o editor e volta ao parágrafo comum, sempre por comandos que o Ctrl+Z desfaz
-    if (root.firstElementChild && /^(UL|OL|BLOCKQUOTE)$/.test(root.firstElementChild.tagName)) {
+    if (ed.root.firstElementChild && /^(UL|OL|BLOCKQUOTE)$/.test(ed.root.firstElementChild.tagName)) {
       document.execCommand('delete');
-      const list = closestInEditor('ul,ol');
+      const list = ed.closestInEditor('ul,ol');
       if (list) document.execCommand(list.tagName === 'UL' ? 'insertUnorderedList' : 'insertOrderedList');
-      if (closestInEditor('blockquote')) document.execCommand('formatBlock', false, '<p>');
+      if (ed.closestInEditor('blockquote')) document.execCommand('formatBlock', false, '<p>');
     }
     document.execCommand('insertHTML', false, html);
     const want = document.createElement('div');
     want.innerHTML = html;
-    if (asMd(root) !== asMd(want)) root.innerHTML = html; // último recurso: o texto certo vale mais que o histórico
-    upgradeFigures();
-    upgradeVideos();
+    if (asMd(ed.root) !== asMd(want)) ed.root.innerHTML = html; // último recurso: o texto certo vale mais que o histórico
+    ed.upgradeFigures();
+    ed.upgradeVideos();
     scrollTo(0, y);
   }
   /** Cópia do conteúdo sem as marcas de seleção, com a figura `f` marcada para ser achada depois. */
-  const copyWith = (f) => {
-    const copy = root.cloneNode(true);
+  ed.copyWith = (f) => {
+    const copy = ed.root.cloneNode(true);
     copy.querySelectorAll('.rte-sel').forEach((x) => x.classList.remove('rte-sel'));
-    const cf = f ? copy.querySelectorAll('figure.fig')[figs().indexOf(f)] : null;
+    const cf = f ? copy.querySelectorAll('figure.fig')[ed.figs().indexOf(f)] : null;
     if (cf) cf.setAttribute('data-moving', '1');
     return { copy, cf };
   };
   /** Aplica a cópia, seleciona de novo a figura marcada e a mantém à vista. */
-  function commit(copy) {
-    [...copy.children].forEach((c, i, all) => i < all.length - 1 && !hasContent(c) && c.remove()); // linhas vazias que sobraram
+  ed.commit = function commit(copy) {
+    [...copy.children].forEach((c, i, all) => i < all.length - 1 && !ed.hasContent(c) && c.remove()); // linhas vazias que sobraram
     const last = copy.lastElementChild;
     if (!last || last.matches('figure')) copy.insertAdjacentHTML('beforeend', '<p><br></p>'); // para continuar escrevendo depois dela
-    if (copy.innerHTML === root.innerHTML) return;
+    if (copy.innerHTML === ed.root.innerHTML) return;
     replaceAll(copy.innerHTML);
-    const f = root.querySelector('[data-moving]');
+    const f = ed.root.querySelector('[data-moving]');
     if (f) {
       f.removeAttribute('data-moving');
-      selectImg(f);
+      ed.selectImg(f);
       f.scrollIntoView({ block: 'nearest' });
-    } else selectImg(null);
-    syncState();
-  }
+    } else ed.selectImg(null);
+    ed.syncState();
+  };
+}
 
+/** Mudanças no texto feitas num passo só do Ctrl+Z: mover, inserir, trocar e remover imagens, vídeos e linhas
+ * divisórias, o formato das referências e o Limpar formatação. */
+function rteConteudo(ed) {
   /**
    * Referências: liga (ou desliga) o formato das referências bibliográficas nos parágrafos selecionados.
    * Num passo só do Ctrl+Z. `ligar` omitido: liga se algum ainda não estiver no formato, senão desliga.
    */
-  function toggleRef(ligar) {
-    const s = selectionInside();
+  ed.toggleRef = function toggleRef(ligar) {
+    const s = ed.selectionInside();
     if (!s) return;
     const r = s.getRangeAt(0);
-    const kids = [...root.children];
+    const kids = [...ed.root.children];
     const idx = kids
       .map((c, i) => (r.intersectsNode(c) && /^(P|DIV|H[1-6]|BLOCKQUOTE)$/.test(c.tagName) ? i : -1))
       .filter((i) => i >= 0);
     if (!idx.length) return;
     if (ligar === undefined) ligar = idx.some((i) => !kids[i].classList.contains('ref'));
     if (!ligar && !idx.some((i) => kids[i].classList.contains('ref'))) return;
-    const { copy } = copyWith(null);
+    const { copy } = ed.copyWith(null);
     idx.forEach((i) => {
       let el = copy.children[i];
       if (ligar) {
@@ -579,10 +612,10 @@ function createRichEditor(mount, body, labelId) {
       }
     });
     const n = idx.length;
-    commit(copy);
+    ed.commit(copy);
     // seleciona de novo os mesmos parágrafos
-    const a = root.children[idx[0]],
-      z = root.children[Math.min(idx[0] + n - 1, root.children.length - 1)];
+    const a = ed.root.children[idx[0]],
+      z = ed.root.children[Math.min(idx[0] + n - 1, ed.root.children.length - 1)];
     if (a && z) {
       const nr = document.createRange();
       nr.setStart(a, 0);
@@ -591,20 +624,20 @@ function createRichEditor(mount, body, labelId) {
       sel.removeAllRanges();
       sel.addRange(nr);
     }
-    syncState();
-  }
+    ed.syncState();
+  };
 
   /** Muda a figura de lugar: `where` é 'up', 'down' ou o índice do bloco antes do qual ela deve ficar. Só entre parágrafos. */
-  function moveImage(f, where) {
-    const { copy, cf } = copyWith(f);
+  ed.moveImage = function moveImage(f, where) {
+    const { copy, cf } = ed.copyWith(f);
     let ref = typeof where === 'number' ? copy.children[where] || null : null;
-    while (ref && (ref === cf || !hasContent(ref))) ref = ref.nextElementSibling;
+    while (ref && (ref === cf || !ed.hasContent(ref))) ref = ref.nextElementSibling;
     let own = cf;
     while (own.parentNode !== copy) own = own.parentNode;
-    if (own !== cf) own = isolateImg(copy, cf).own; // figura dentro de outro bloco: tira de lá
+    if (own !== cf) own = ed.isolateImg(copy, cf).own; // figura dentro de outro bloco: tira de lá
     const sib = (dir) => {
       let n = dir === 'up' ? own.previousElementSibling : own.nextElementSibling;
-      while (n && !hasContent(n)) n = dir === 'up' ? n.previousElementSibling : n.nextElementSibling;
+      while (n && !ed.hasContent(n)) n = dir === 'up' ? n.previousElementSibling : n.nextElementSibling;
       return n;
     };
     if (where === 'up' && !sib('up')) return toast('A imagem já está no começo do texto');
@@ -612,100 +645,192 @@ function createRichEditor(mount, body, labelId) {
     if (where === 'up') sib('up').before(own);
     else if (where === 'down') sib('down').after(own);
     else if (ref !== own) copy.insertBefore(own, ref);
-    commit(copy);
-  }
+    ed.commit(copy);
+  };
   /** Troca os dados da figura (largura, corte, legenda, imagem) como um passo só do Ctrl+Z. */
-  function setFig(f, d) {
-    const { copy, cf } = copyWith(f);
+  ed.setFig = function setFig(f, d) {
+    const { copy, cf } = ed.copyWith(f);
     const t = document.createElement('div');
-    t.innerHTML = figHtml(d);
+    t.innerHTML = ed.figHtml(d);
     const nf = t.firstElementChild;
     nf.setAttribute('data-moving', '1');
     cf.replaceWith(nf);
-    commit(copy);
-  }
+    ed.commit(copy);
+  };
   /** Insere a figura onde está o cursor, numa linha só dela (o parágrafo é dividido se preciso). */
-  function insertFigure(d) {
-    restore();
+  ed.insertFigure = function insertFigure(d) {
+    ed.restore();
     const s = getSelection();
     const mark = document.createElement('span');
     mark.setAttribute('data-mark', '1');
-    if (s.rangeCount && root.contains(s.getRangeAt(0).commonAncestorContainer)) {
+    if (s.rangeCount && ed.root.contains(s.getRangeAt(0).commonAncestorContainer)) {
       const r = s.getRangeAt(0);
       r.deleteContents();
       r.insertNode(mark);
-    } else root.appendChild(mark);
-    const { copy } = copyWith(null);
+    } else ed.root.appendChild(mark);
+    const { copy } = ed.copyWith(null);
     mark.remove();
     const m = copy.querySelector('[data-mark]');
-    const { own } = isolateImg(copy, m);
+    const { own } = ed.isolateImg(copy, m);
     const t = document.createElement('div');
-    t.innerHTML = figHtml(d);
+    t.innerHTML = ed.figHtml(d);
     const nf = t.firstElementChild;
     nf.setAttribute('data-moving', '1');
     own.replaceWith(nf);
-    commit(copy);
-  }
+    ed.commit(copy);
+  };
 
+  /** Tira a figura do texto (um passo do Ctrl+Z). */
+  ed.removeFigure = function removeFigure(f) {
+    const { copy, cf } = ed.copyWith(f);
+    cf.remove();
+    ed.commit(copy);
+  };
+  /** Reduz um arquivo de imagem e devolve o endereço temporário usado até o artigo ser salvo. */
+  ed.prepareFile = async (file) => {
+    const blob = await resizeImage(file);
+    const url = URL.createObjectURL(blob);
+    ed.pending.set(url, blob);
+    return url;
+  };
+  /** Remove o vídeo `v` do texto (num passo só do Ctrl+Z). */
+  ed.removerVideo = function removerVideo(v) {
+    const { copy } = ed.copyWith(null);
+    const c = copy.querySelectorAll('.rte-video')[[...ed.root.querySelectorAll('.rte-video')].indexOf(v)];
+    if (!c) return;
+    c.remove();
+    ed.commit(copy);
+  };
+
+  /** Insere as imagens coladas ou arrastadas, uma embaixo da outra, na ordem em que vieram. */
+  ed.insertFiles = async function insertFiles(files) {
+    let falhou = 0;
+    for (const file of files) {
+      try {
+        const src = await ed.prepareFile(file);
+        if (ed.selectedImg && ed.selectedImg.nextElementSibling) {
+          // a anterior acabou de entrar (e ficou selecionada): a próxima vai logo depois dela
+          const r = document.createRange();
+          r.setStart(ed.selectedImg.nextElementSibling, 0);
+          r.collapse(true);
+          const s = getSelection();
+          s.removeAllRanges();
+          s.addRange(r);
+          ed.lastRange = ed.frozenRange = r;
+        }
+        ed.insertFigure({ src, alt: '', w: FIG_MAX, c: null, r: null, cap: '' });
+      } catch (e) {
+        falhou++;
+      }
+    }
+    if (falhou) toast(falhou === 1 ? 'Não foi possível ler uma das imagens' : `Não foi possível ler ${falhou} imagens`);
+  };
+
+  /**
+   * Insere um bloco (linha divisória ou vídeo) depois do bloco em que o cursor está, ou no lugar dele se estiver
+   * vazio (ou for só o "---" digitado). Num passo só do Ctrl+Z; o cursor vai para o parágrafo seguinte.
+   */
+  ed.inserirBloco = function inserirBloco(html) {
+    const bloco = ed.currentBlock();
+    const { copy } = ed.copyWith(null);
+    const alvo = bloco ? copy.children[[...ed.root.children].indexOf(bloco)] : copy.lastElementChild;
+    const t = document.createElement('div');
+    t.innerHTML = html;
+    const novoEl = t.firstElementChild;
+    novoEl.setAttribute('data-novo', '1');
+    if (alvo && alvo.tagName === 'P' && !alvo.querySelector('img, hr, .video') && /^(---)?$/.test(alvo.textContent.trim())) alvo.replaceWith(novoEl);
+    else if (alvo) alvo.after(novoEl);
+    else copy.append(novoEl);
+    if (!novoEl.nextElementSibling) novoEl.insertAdjacentHTML('afterend', '<p><br></p>');
+    ed.commit(copy);
+    const novo = ed.root.querySelector('[data-novo]');
+    if (!novo) return;
+    novo.removeAttribute('data-novo');
+    const depois = novo.nextElementSibling;
+    if (depois) {
+      const r = document.createRange();
+      r.setStart(depois, 0);
+      r.collapse(true);
+      const s = getSelection();
+      s.removeAllRanges();
+      s.addRange(r);
+      ed.lastRange = r;
+    }
+  };
+  ed.inserirDivisor = () => ed.inserirBloco('<hr>');
+
+  /** Limpar formatação: tira negrito, link, título, alinhamento e o formato de referência do trecho selecionado. */
+  ed.limpar = () => {
+    ed.restore();
+    ed.toggleRef(false);
+    ed.exec('removeFormat');
+    ed.exec('unlink');
+    ed.exec('formatBlock', '<p>');
+    ed.exec('justifyLeft');
+  };
+}
+
+/** Redimensionar e cortar a imagem selecionada pelas alças. */
+function rteAlcas(ed) {
   // ---------- redimensionar e cortar pelas alças ----------
   /** Entra no modo de corte: mostra a imagem inteira, na mesma escala, com a área escolhida destacada. */
-  function startCrop(f) {
+  ed.startCrop = function startCrop(f) {
     const im = f.querySelector('img');
     if (!im.naturalWidth) return toast('Espere a imagem carregar para cortar');
-    const d = figData(f);
+    const d = ed.figData(f);
     const box = d.c ? [...d.c] : [0, 0, 100, 100];
     const full = Math.min(FIG_MAX, (d.w * 100) / box[2]); // largura da imagem inteira, mantendo a escala atual
-    crop = { fig: f, d, full, box, r: +((im.naturalHeight / im.naturalWidth) * 100).toFixed(2) };
+    ed.crop = { fig: f, d, full, box, r: +((im.naturalHeight / im.naturalWidth) * 100).toFixed(2) };
     f.classList.add('rte-cropping');
     f.style.width = full + '%';
     const fr = f.querySelector('.fig-frame');
     fr.removeAttribute('style');
     im.removeAttribute('style');
-    placeImgBar();
-  }
+    ed.placeImgBar();
+  };
   /** Sai do corte sem mudar nada. */
-  function cancelCrop() {
-    if (!crop) return;
-    const { fig, d } = crop;
-    crop = null;
+  ed.cancelCrop = function cancelCrop() {
+    if (!ed.crop) return;
+    const { fig, d } = ed.crop;
+    ed.crop = null;
     const t = document.createElement('div');
-    t.innerHTML = figHtml(d);
+    t.innerHTML = ed.figHtml(d);
     fig.classList.remove('rte-cropping');
     fig.style.width = d.w + '%';
     fig.querySelector('.fig-frame').replaceWith(t.firstElementChild.querySelector('.fig-frame'));
-    upgradeFigures();
-    placeImgBar();
-  }
+    ed.upgradeFigures();
+    ed.placeImgBar();
+  };
   /** Aplica o corte (ou tira, com `reset`), mantendo a escala da imagem. */
-  function applyCrop(reset) {
-    if (!crop) return;
-    const { fig, d, full, r } = crop;
-    const box = reset ? [0, 0, 100, 100] : crop.box.map((n) => +n.toFixed(2));
+  ed.applyCrop = function applyCrop(reset) {
+    if (!ed.crop) return;
+    const { fig, d, full, r } = ed.crop;
+    const box = reset ? [0, 0, 100, 100] : ed.crop.box.map((n) => +n.toFixed(2));
     const whole = box[0] <= 0.5 && box[1] <= 0.5 && box[2] >= 99.5 && box[3] >= 99.5;
     const w = Math.round(Math.min(FIG_MAX, Math.max(FIG_MIN, (full * box[2]) / 100)));
-    cancelCrop();
-    setFig(fig, { ...d, w, c: whole ? null : box, r: whole ? null : r });
-  }
+    ed.cancelCrop();
+    ed.setFig(fig, { ...d, w, c: whole ? null : box, r: whole ? null : r });
+  };
 
-  let drag = null;
-  handles.addEventListener('pointerdown', (e) => {
+  ed.drag = null;
+  ed.handles.addEventListener('pointerdown', (e) => {
     const h = e.target.dataset && e.target.dataset.h;
-    if (!h || !selectedImg) return;
+    if (!h || !ed.selectedImg) return;
     e.preventDefault();
     e.target.setPointerCapture(e.pointerId);
-    const f = selectedImg,
+    const f = ed.selectedImg,
       fr = f.querySelector('.fig-frame').getBoundingClientRect(),
-      col = root.getBoundingClientRect(),
-      cs = getComputedStyle(root),
+      col = ed.root.getBoundingClientRect(),
+      cs = getComputedStyle(ed.root),
       colW = col.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-    drag = { h, f, fr, colW, d: figData(f), w: +f.dataset.w || FIG_MAX, box: crop ? [...crop.box] : null };
+    ed.drag = { h, f, fr, colW, d: ed.figData(f), w: +f.dataset.w || FIG_MAX, box: ed.crop ? [...ed.crop.box] : null };
   });
-  handles.addEventListener('pointermove', (e) => {
-    if (!drag) return;
-    const { h, f, fr, colW } = drag;
-    if (crop) {
+  ed.handles.addEventListener('pointermove', (e) => {
+    if (!ed.drag) return;
+    const { h, f, fr, colW } = ed.drag;
+    if (ed.crop) {
       // corte: a borda puxada vai até onde está o ponteiro (mínimo de 10% da imagem em cada direção)
-      let [x, y, cw, ch] = drag.box;
+      let [x, y, cw, ch] = ed.drag.box;
       const px = ((e.clientX - fr.left) / fr.width) * 100,
         py = ((e.clientY - fr.top) / fr.height) * 100;
       const cl = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -721,8 +846,8 @@ function createRichEditor(mount, body, labelId) {
         y = ny;
       }
       if (h.includes('s')) ch = cl(py, y + 10, 100) - y;
-      crop.box = [x, y, cw, ch];
-      sizeTag.textContent = `${Math.round(cw)}% × ${Math.round(ch)}%`;
+      ed.crop.box = [x, y, cw, ch];
+      ed.sizeTag.textContent = `${Math.round(cw)}% × ${Math.round(ch)}%`;
     } else {
       // redimensionar: a imagem continua centralizada e proporcional; vale tanto puxar as laterais quanto o topo/base
       const cx = fr.left + fr.width / 2;
@@ -732,36 +857,39 @@ function createRichEditor(mount, body, labelId) {
         wpx = (hpx * fr.width) / fr.height;
       } else wpx = Math.abs(e.clientX - cx) * 2;
       const w = Math.round(Math.min(FIG_MAX, Math.max(FIG_MIN, (wpx / colW) * 100)));
-      drag.w = w;
+      ed.drag.w = w;
       f.style.width = w + '%';
-      sizeTag.textContent = w + '%';
+      ed.sizeTag.textContent = w + '%';
     }
-    placeImgBar();
+    ed.placeImgBar();
   });
   const endDrag = () => {
-    if (!drag) return;
-    const { f, d, w } = drag;
-    drag = null;
-    if (crop) return placeImgBar(); // o corte só vale ao clicar em Concluir
+    if (!ed.drag) return;
+    const { f, d, w } = ed.drag;
+    ed.drag = null;
+    if (ed.crop) return ed.placeImgBar(); // o corte só vale ao clicar em Concluir
     f.style.width = d.w + '%'; // volta ao que era e aplica de novo como um passo do Ctrl+Z
-    if (w !== d.w) setFig(f, { ...d, w });
-    setTimeout(() => (sizeTag.textContent = ''), 900);
+    if (w !== d.w) ed.setFig(f, { ...d, w });
+    setTimeout(() => (ed.sizeTag.textContent = ''), 900);
   };
-  handles.addEventListener('pointerup', endDrag);
-  handles.addEventListener('pointercancel', endDrag);
+  ed.handles.addEventListener('pointerup', endDrag);
+  ed.handles.addEventListener('pointercancel', endDrag);
+}
 
+/** Botões da barra acompanhando a formatação de onde o cursor está. */
+function rteEstado(ed) {
   /** Atualiza os botões para mostrar a formatação de onde o cursor está. */
-  function syncState() {
-    const s = selectionInside();
-    if (!s || frozenRange) return;
-    lastRange = s.getRangeAt(0).cloneRange();
-    placeImgBar();
-    mount.querySelectorAll('.rte-btn').forEach((b) => {
+  ed.syncState = function syncState() {
+    const s = ed.selectionInside();
+    if (!s || ed.frozenRange) return;
+    ed.lastRange = s.getRangeAt(0).cloneRange();
+    ed.placeImgBar();
+    ed.mount.querySelectorAll('.rte-btn').forEach((b) => {
       const a = b.dataset.a;
       let on = false;
-      if (a === 'link') on = !!closestInEditor('a');
-      else if (a === 'image') on = !!selectedImg;
-      else if (a === 'ref') on = !!closestInEditor('p.ref');
+      if (a === 'link') on = !!ed.closestInEditor('a');
+      else if (a === 'image') on = !!ed.selectedImg;
+      else if (a === 'ref') on = !!ed.closestInEditor('p.ref');
       else if (!['undo', 'redo', 'clear'].includes(a)) {
         try {
           on = document.queryCommandState(a);
@@ -770,16 +898,19 @@ function createRichEditor(mount, body, labelId) {
       if (['undo', 'redo', 'clear', 'hr', 'video'].includes(a)) b.removeAttribute('aria-pressed');
       else b.setAttribute('aria-pressed', on);
     });
-    const blockEl = closestInEditor('h1,h2,h3,h4,h5,h6,blockquote');
+    const blockEl = ed.closestInEditor('h1,h2,h3,h4,h5,h6,blockquote');
     const tag = blockEl ? blockEl.tagName.toLowerCase() : 'p';
-    blockSel.value = tag === 'h1' ? 'h2' : /^h[4-6]$/.test(tag) ? 'h3' : tag;
-  }
+    ed.blockSel.value = tag === 'h1' ? 'h2' : /^h[4-6]$/.test(tag) ? 'h3' : tag;
+  };
   const onSelection = () => {
-    if (!root.isConnected) return document.removeEventListener('selectionchange', onSelection);
-    syncState();
+    if (!ed.root.isConnected) return document.removeEventListener('selectionchange', onSelection);
+    ed.syncState();
   };
   document.addEventListener('selectionchange', onSelection);
+}
 
+/** Diálogos de link, legenda, vídeo e imagem (ficam fora do formulário do artigo, para o Enter não salvar o artigo). */
+function rteDialogos(ed) {
   // ---------- diálogos (ficam fora do formulário do artigo, para o Enter não salvar o artigo) ----------
   const dialogs = document.createElement('div');
   dialogs.innerHTML = `<dialog id="rte-link"><form method="dialog"><h2>Link</h2>
@@ -805,25 +936,25 @@ function createRichEditor(mount, body, labelId) {
       <div class="err" id="ri-err"></div>
       <div class="acts"><button class="btn alt" type="button" id="ri-cancel">Cancelar</button><button class="btn del" type="button" id="ri-rm">Remover</button><button class="btn acts-dir" type="submit" id="ri-ok">Inserir</button></div>
     </form></dialog>`;
-  mount.closest('.art').appendChild(dialogs);
+  ed.mount.closest('.art').appendChild(dialogs);
   const q = (s) => dialogs.querySelector(s);
 
   /** Link: aplica à seleção ou, sem seleção, insere um texto novo. */
   const linkDlg = q('#rte-link');
   let editingLink = null;
-  function openLinkDialog() {
-    editingLink = closestInEditor('a');
-    const hasText = selectionInside() && !getSelection().isCollapsed;
+  ed.openLinkDialog = function openLinkDialog() {
+    editingLink = ed.closestInEditor('a');
+    const hasText = ed.selectionInside() && !getSelection().isCollapsed;
     q('#rl-url').value = editingLink ? editingLink.getAttribute('href') : '';
     q('#rl-text').value = '';
     q('#rl-textrow').hidden = !!editingLink || !!hasText;
     q('#rl-rm').hidden = !editingLink;
     q('#rl-err').textContent = '';
-    openDialog(linkDlg);
+    ed.openDialog(linkDlg);
     q('#rl-url').focus();
-  }
+  };
   // fechar com Esc não passa pelos botões do diálogo
-  linkDlg.addEventListener('close', () => (frozenRange = null));
+  linkDlg.addEventListener('close', () => (ed.frozenRange = null));
   linkDlg.querySelector('form').onsubmit = (e) => {
     e.preventDefault();
     let url = q('#rl-url').value.trim();
@@ -833,66 +964,56 @@ function createRichEditor(mount, body, labelId) {
       return;
     }
     linkDlg.close();
-    restore();
+    ed.restore();
     if (editingLink) {
-      selectNode(editingLink);
-      exec('createLink', url);
+      ed.selectNode(editingLink);
+      ed.exec('createLink', url);
     } else if (getSelection().isCollapsed) {
       const text = q('#rl-text').value.trim() || url;
-      exec('insertHTML', `<a href="${esc(url)}">${esc(text)}</a>`);
-    } else exec('createLink', url);
+      ed.exec('insertHTML', `<a href="${esc(url)}">${esc(text)}</a>`);
+    } else ed.exec('createLink', url);
   };
   q('#rl-rm').onclick = () => {
     linkDlg.close();
-    restore();
-    selectNode(editingLink);
-    exec('unlink');
+    ed.restore();
+    ed.selectNode(editingLink);
+    ed.exec('unlink');
   };
   q('#rl-cancel').onclick = () => {
     linkDlg.close();
-    restore();
+    ed.restore();
   };
 
   /** Legenda: escrever, trocar ou tirar. */
   const capDlg = q('#rte-cap');
   let capFig = null;
-  function openCaptionDialog(f) {
+  ed.openCaptionDialog = function openCaptionDialog(f) {
     capFig = f;
-    q('#rc-text').value = figData(f).cap;
-    q('#rc-rm').hidden = !figData(f).cap;
-    openDialog(capDlg);
+    q('#rc-text').value = ed.figData(f).cap;
+    q('#rc-rm').hidden = !ed.figData(f).cap;
+    ed.openDialog(capDlg);
     q('#rc-text').focus();
-  }
-  capDlg.addEventListener('close', () => (frozenRange = null));
+  };
+  capDlg.addEventListener('close', () => (ed.frozenRange = null));
   capDlg.querySelector('form').onsubmit = (e) => {
     e.preventDefault();
     capDlg.close();
-    setFig(capFig, { ...figData(capFig), cap: q('#rc-text').value.replace(/\s+/g, ' ').trim() });
+    ed.setFig(capFig, { ...ed.figData(capFig), cap: q('#rc-text').value.replace(/\s+/g, ' ').trim() });
   };
   q('#rc-rm').onclick = () => {
     capDlg.close();
-    setFig(capFig, { ...figData(capFig), cap: '' });
+    ed.setFig(capFig, { ...ed.figData(capFig), cap: '' });
   };
   q('#rc-cancel').onclick = () => capDlg.close();
 
-  /** Tira a figura do texto (um passo do Ctrl+Z). */
-  function removeFigure(f) {
-    const { copy, cf } = copyWith(f);
-    cf.remove();
-    commit(copy);
-  }
-  /** Reduz um arquivo de imagem e devolve o endereço temporário usado até o artigo ser salvo. */
-  const prepareFile = async (file) => {
-    const blob = await resizeImage(file);
-    const url = URL.createObjectURL(blob);
-    pending.set(url, blob);
-    return url;
-  };
-
-  /** Imagem: insere uma nova ou edita a selecionada. */
   // ---------- vídeo do YouTube ----------
   const videoDlg = q('#rte-video');
-  videoDlg.addEventListener('close', () => (frozenRange = null));
+  ed.openVideoDialog = () => {
+    q('#rv-url').value = '';
+    q('#rv-err').textContent = '';
+    ed.openDialog(videoDlg);
+  };
+  videoDlg.addEventListener('close', () => (ed.frozenRange = null));
   videoDlg.querySelector('form').onsubmit = (e) => {
     e.preventDefault();
     const v = videoInfo(q('#rv-url').value.trim());
@@ -901,30 +1022,23 @@ function createRichEditor(mount, body, labelId) {
       return;
     }
     videoDlg.close();
-    restore();
-    inserirBloco(videoEditorHTML(v));
+    ed.restore();
+    ed.inserirBloco(ed.videoEditorHTML(v));
   };
   q('#rv-cancel').onclick = () => {
     videoDlg.close();
-    restore();
+    ed.restore();
   };
-  /** Remove o vídeo `v` do texto (num passo só do Ctrl+Z). */
-  function removerVideo(v) {
-    const { copy } = copyWith(null);
-    const c = copy.querySelectorAll('.rte-video')[[...root.querySelectorAll('.rte-video')].indexOf(v)];
-    if (!c) return;
-    c.remove();
-    commit(copy);
-  }
 
+  /** Imagem: insere uma nova ou edita a selecionada. */
   const imgDlg = q('#rte-img');
   let editingImg = null;
   const showImgPreview = (src) => {
     q('#ri-prev').hidden = !src;
     if (src) q('#ri-prev').src = src;
   };
-  function openImageDialog() {
-    editingImg = selectedImg ? selectedImg.querySelector('img') : null;
+  ed.openImageDialog = function openImageDialog() {
+    editingImg = ed.selectedImg ? ed.selectedImg.querySelector('img') : null;
     const src = editingImg ? editingImg.getAttribute('src') : '';
     q('#ri-title').textContent = editingImg ? 'Editar imagem' : 'Inserir imagem';
     q('#ri-ok').textContent = editingImg ? 'Aplicar' : 'Inserir';
@@ -934,9 +1048,9 @@ function createRichEditor(mount, body, labelId) {
     q('#ri-alt').value = editingImg ? editingImg.getAttribute('alt') || '' : '';
     q('#ri-err').textContent = '';
     showImgPreview(src);
-    openDialog(imgDlg);
-  }
-  imgDlg.addEventListener('close', () => (frozenRange = null));
+    ed.openDialog(imgDlg);
+  };
+  imgDlg.addEventListener('close', () => (ed.frozenRange = null));
   q('#ri-file').onchange = () => {
     const f = q('#ri-file').files[0];
     if (!f) return;
@@ -966,7 +1080,7 @@ function createRichEditor(mount, body, labelId) {
     if (file) {
       q('#ri-ok').disabled = true;
       try {
-        src = await prepareFile(file);
+        src = await ed.prepareFile(file);
       } catch (err) {
         q('#ri-err').textContent = 'Não foi possível ler essa imagem';
         return;
@@ -977,134 +1091,71 @@ function createRichEditor(mount, body, labelId) {
     imgDlg.close();
     if (editingImg) {
       const f = editingImg.closest('figure.fig'),
-        d = figData(f),
+        d = ed.figData(f),
         changed = src !== d.src;
       // outra imagem: o corte da anterior não serve mais
-      setFig(f, { ...d, src, alt, c: changed ? null : d.c, r: changed ? null : d.r });
-    } else insertFigure({ src, alt, w: FIG_MAX, c: null, r: null, cap: '' });
+      ed.setFig(f, { ...d, src, alt, c: changed ? null : d.c, r: changed ? null : d.r });
+    } else ed.insertFigure({ src, alt, w: FIG_MAX, c: null, r: null, cap: '' });
   };
   q('#ri-rm').onclick = () => {
     imgDlg.close();
-    removeFigure(editingImg.closest('figure.fig'));
+    ed.removeFigure(editingImg.closest('figure.fig'));
   };
   q('#ri-cancel').onclick = () => {
     imgDlg.close();
-    restore();
+    ed.restore();
   };
+}
 
-  /** Insere as imagens coladas ou arrastadas, uma embaixo da outra, na ordem em que vieram. */
-  async function insertFiles(files) {
-    let falhou = 0;
-    for (const file of files) {
-      try {
-        const src = await prepareFile(file);
-        if (selectedImg && selectedImg.nextElementSibling) {
-          // a anterior acabou de entrar (e ficou selecionada): a próxima vai logo depois dela
-          const r = document.createRange();
-          r.setStart(selectedImg.nextElementSibling, 0);
-          r.collapse(true);
-          const s = getSelection();
-          s.removeAllRanges();
-          s.addRange(r);
-          lastRange = frozenRange = r;
-        }
-        insertFigure({ src, alt: '', w: FIG_MAX, c: null, r: null, cap: '' });
-      } catch (e) {
-        falhou++;
-      }
-    }
-    if (falhou) toast(falhou === 1 ? 'Não foi possível ler uma das imagens' : `Não foi possível ler ${falhou} imagens`);
-  }
-
-  /**
-   * Insere um bloco (linha divisória ou vídeo) depois do bloco em que o cursor está, ou no lugar dele se estiver
-   * vazio (ou for só o "---" digitado). Num passo só do Ctrl+Z; o cursor vai para o parágrafo seguinte.
-   */
-  function inserirBloco(html) {
-    const bloco = currentBlock();
-    const { copy } = copyWith(null);
-    const alvo = bloco ? copy.children[[...root.children].indexOf(bloco)] : copy.lastElementChild;
-    const t = document.createElement('div');
-    t.innerHTML = html;
-    const novoEl = t.firstElementChild;
-    novoEl.setAttribute('data-novo', '1');
-    if (alvo && alvo.tagName === 'P' && !alvo.querySelector('img, hr, .video') && /^(---)?$/.test(alvo.textContent.trim())) alvo.replaceWith(novoEl);
-    else if (alvo) alvo.after(novoEl);
-    else copy.append(novoEl);
-    if (!novoEl.nextElementSibling) novoEl.insertAdjacentHTML('afterend', '<p><br></p>');
-    commit(copy);
-    const novo = root.querySelector('[data-novo]');
-    if (!novo) return;
-    novo.removeAttribute('data-novo');
-    const depois = novo.nextElementSibling;
-    if (depois) {
-      const r = document.createRange();
-      r.setStart(depois, 0);
-      r.collapse(true);
-      const s = getSelection();
-      s.removeAllRanges();
-      s.addRange(r);
-      lastRange = r;
-    }
-  }
-  const inserirDivisor = () => inserirBloco('<hr>');
-
-  /** Limpar formatação: tira negrito, link, título, alinhamento e o formato de referência do trecho selecionado. */
-  const limpar = () => {
-    restore();
-    toggleRef(false);
-    exec('removeFormat');
-    exec('unlink');
-    exec('formatBlock', '<p>');
-    exec('justifyLeft');
-  };
-
+/** Cliques na barra de formatação, na lista de estilos e na barra de botões da imagem. */
+function rteBarra(ed) {
   // ---------- barra de ferramentas ----------
-  mount.querySelectorAll('.rte-btn').forEach((b) => {
+  ed.mount.querySelectorAll('.rte-btn').forEach((b) => {
     b.onmousedown = (e) => e.preventDefault(); // não tira o foco nem a seleção do texto
     b.onclick = () => {
       const a = b.dataset.a;
       if (a === 'link') {
-        restore();
-        openLinkDialog();
+        ed.restore();
+        ed.openLinkDialog();
       } else if (a === 'image') {
-        restore();
-        openImageDialog();
+        ed.restore();
+        ed.openImageDialog();
       } else if (a === 'ref') {
-        restore();
-        toggleRef();
+        ed.restore();
+        ed.toggleRef();
       } else if (a === 'video') {
-        restore();
-        q('#rv-url').value = '';
-        q('#rv-err').textContent = '';
-        openDialog(videoDlg);
+        ed.restore();
+        ed.openVideoDialog();
       } else if (a === 'hr') {
-        restore();
-        inserirDivisor();
-      } else if (a === 'clear') limpar();
-      else exec(a);
+        ed.restore();
+        ed.inserirDivisor();
+      } else if (a === 'clear') ed.limpar();
+      else ed.exec(a);
     };
   });
-  blockSel.onchange = () => {
-    exec('formatBlock', `<${blockSel.value}>`);
+  ed.blockSel.onchange = () => {
+    ed.exec('formatBlock', `<${ed.blockSel.value}>`);
   };
-  imgBar.querySelectorAll('button').forEach((b) => {
+  ed.imgBar.querySelectorAll('button').forEach((b) => {
     b.onmousedown = (e) => e.preventDefault();
     b.onclick = () => {
       const a = b.dataset.i,
-        f = selectedImg;
+        f = ed.selectedImg;
       if (!f) return;
-      if (a === 'up' || a === 'down') moveImage(f, a);
-      else if (a === 'crop') startCrop(f);
-      else if (a === 'crop-ok') applyCrop(false);
-      else if (a === 'crop-reset') applyCrop(true);
-      else if (a === 'crop-cancel') cancelCrop();
-      else if (a === 'cap') openCaptionDialog(f);
-      else if (a === 'edit') openImageDialog();
-      else removeFigure(f);
+      if (a === 'up' || a === 'down') ed.moveImage(f, a);
+      else if (a === 'crop') ed.startCrop(f);
+      else if (a === 'crop-ok') ed.applyCrop(false);
+      else if (a === 'crop-reset') ed.applyCrop(true);
+      else if (a === 'crop-cancel') ed.cancelCrop();
+      else if (a === 'cap') ed.openCaptionDialog(f);
+      else if (a === 'edit') ed.openImageDialog();
+      else ed.removeFigure(f);
     };
   });
+}
 
+/** Teclado e cliques no texto: atalhos, Tab, atalhos ao digitar ("- ", "## ", "---") e seleção de imagens. */
+function rteTeclado(ed) {
   // ---------- teclado, cliques, colar e arrastar ----------
   const SHORTCUTS = { b: 'bold', i: 'italic', u: 'underline' };
   // os mesmos atalhos do Google Docs. Pela tecla física (code): com Shift, o 7 e o 8 escrevem & e *
@@ -1113,11 +1164,11 @@ function createRichEditor(mount, body, labelId) {
   // atalhos ao digitar, no começo de um parágrafo comum: o que se escreve antes do espaço e o formato que vira
   const AUTO = { '-': 'insertUnorderedList', '*': 'insertUnorderedList', '1.': 'insertOrderedList', '#': 'h2', '##': 'h2', '###': 'h3', '>': 'blockquote' };
   let tabExits = false; // depois de Esc, o Tab volta a sair do editor (para quem navega só pelo teclado)
-  root.addEventListener('blur', () => (tabExits = false));
+  ed.root.addEventListener('blur', () => (tabExits = false));
   /** Insere um Tab de verdade (um caractere, com largura de 5 espaços até a próxima parada de tabulação). */
   const insertTab = () => {
     const sel = getSelection();
-    if (!sel.rangeCount || !root.contains(sel.anchorNode)) return;
+    if (!sel.rangeCount || !ed.root.contains(sel.anchorNode)) return;
     const r = sel.getRangeAt(0);
     r.deleteContents();
     const span = document.createElement('span');
@@ -1128,30 +1179,30 @@ function createRichEditor(mount, body, labelId) {
     r.collapse(true);
     sel.removeAllRanges();
     sel.addRange(r);
-    root.dispatchEvent(new Event('input', { bubbles: true }));
+    ed.root.dispatchEvent(new Event('input', { bubbles: true }));
   };
   /** Shift+Tab: apaga o Tab logo antes do cursor, se houver. */
   const removeTab = () => {
     const sel = getSelection();
     if (!sel.rangeCount || !sel.isCollapsed) return;
     const r = sel.getRangeAt(0).cloneRange();
-    r.setStart(root, 0);
+    r.setStart(ed.root, 0);
     if (r.toString().endsWith('\t')) document.execCommand('delete');
   };
-  root.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !crop) {
+  ed.root.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !ed.crop) {
       tabExits = true;
-      if (selectedImg) selectImg(null);
+      if (ed.selectedImg) ed.selectImg(null);
       return;
     }
     if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey && !tabExits) {
       e.preventDefault();
-      const li = closestInEditor('li');
+      const li = ed.closestInEditor('li');
       if (li) {
         // numa lista, Tab desce o item para subitem (até 3 níveis) e Shift+Tab sobe de volta
         let nivel = 0;
-        for (let p = li.parentNode; p && p !== root; p = p.parentNode) if (/^(UL|OL)$/.test(p.tagName)) nivel++;
-        if (e.shiftKey ? nivel > 1 : nivel < 3 && li.previousElementSibling) exec(e.shiftKey ? 'outdent' : 'indent');
+        for (let p = li.parentNode; p && p !== ed.root; p = p.parentNode) if (/^(UL|OL)$/.test(p.tagName)) nivel++;
+        if (e.shiftKey ? nivel > 1 : nivel < 3 && li.previousElementSibling) ed.exec(e.shiftKey ? 'outdent' : 'indent');
         return;
       }
       if (e.shiftKey) removeTab();
@@ -1159,83 +1210,83 @@ function createRichEditor(mount, body, labelId) {
       return;
     }
     if (e.key !== 'Shift') tabExits = false;
-    if (selectedImg) {
-      if (crop && (e.key === 'Enter' || e.key === 'Escape')) {
+    if (ed.selectedImg) {
+      if (ed.crop && (e.key === 'Enter' || e.key === 'Escape')) {
         e.preventDefault();
-        return e.key === 'Enter' ? applyCrop(false) : cancelCrop();
+        return e.key === 'Enter' ? ed.applyCrop(false) : ed.cancelCrop();
       }
       if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
         e.preventDefault();
-        moveImage(selectedImg, e.key === 'ArrowUp' ? 'up' : 'down');
+        ed.moveImage(ed.selectedImg, e.key === 'ArrowUp' ? 'up' : 'down');
         return;
       }
-      if (!crop && (e.key === 'Delete' || e.key === 'Backspace')) {
+      if (!ed.crop && (e.key === 'Delete' || e.key === 'Backspace')) {
         e.preventDefault();
-        removeFigure(selectedImg);
+        ed.removeFigure(ed.selectedImg);
         return;
       }
-      if (!crop && !e.ctrlKey && !e.metaKey && !['Shift', 'Alt', 'Tab', 'Escape'].includes(e.key)) selectImg(null); // voltou a escrever
+      if (!ed.crop && !e.ctrlKey && !e.metaKey && !['Shift', 'Alt', 'Tab', 'Escape'].includes(e.key)) ed.selectImg(null); // voltou a escrever
     }
     const mod = e.ctrlKey || e.metaKey;
     // AltGr chega como Ctrl+Alt no Windows: não é atalho (no teclado brasileiro, AltGr+2 e AltGr+3 escrevem ² e ³)
     const altGr = e.getModifierState && e.getModifierState('AltGraph');
     if (mod && e.altKey && !e.shiftKey && !altGr && BLOCK_KEYS[e.code]) {
       e.preventDefault();
-      exec('formatBlock', `<${BLOCK_KEYS[e.code]}>`);
+      ed.exec('formatBlock', `<${BLOCK_KEYS[e.code]}>`);
       return;
     }
     if (mod && e.shiftKey && !e.altKey && SHIFT_KEYS[e.code]) {
       e.preventDefault();
-      exec(SHIFT_KEYS[e.code]);
+      ed.exec(SHIFT_KEYS[e.code]);
       return;
     }
     if (mod && !e.altKey && !e.shiftKey && e.key === '\\') {
       e.preventDefault();
-      limpar();
+      ed.limpar();
       return;
     }
     if (!mod || e.altKey || e.shiftKey) return;
     const key = e.key.toLowerCase();
     if (key === 'k') {
       e.preventDefault();
-      openLinkDialog();
+      ed.openLinkDialog();
     } else if (SHORTCUTS[key]) {
       e.preventDefault(); // nem todo navegador trata esses atalhos sozinho (no Firefox, Ctrl+B pode abrir os favoritos)
-      exec(SHORTCUTS[key]);
+      ed.exec(SHORTCUTS[key]);
     }
   });
-  root.addEventListener('click', (e) => {
+  ed.root.addEventListener('click', (e) => {
     const rm = e.target.closest && e.target.closest('.video-rm');
-    if (rm && root.contains(rm)) return removerVideo(rm.closest('.rte-video'));
+    if (rm && ed.root.contains(rm)) return ed.removerVideo(rm.closest('.rte-video'));
     const f = e.target.closest && e.target.closest('figure.fig');
-    if (f && root.contains(f)) {
-      if (f !== selectedImg) selectImg(f);
-      root.focus({ preventScroll: true });
-      syncState();
-    } else if (selectedImg && !crop) selectImg(null);
+    if (f && ed.root.contains(f)) {
+      if (f !== ed.selectedImg) ed.selectImg(f);
+      ed.root.focus({ preventScroll: true });
+      ed.syncState();
+    } else if (ed.selectedImg && !ed.crop) ed.selectImg(null);
   });
-  root.addEventListener('dblclick', (e) => {
+  ed.root.addEventListener('dblclick', (e) => {
     const f = e.target.closest && e.target.closest('figure.fig');
-    if (f && root.contains(f) && !crop) {
-      selectImg(f);
-      openImageDialog();
+    if (f && ed.root.contains(f) && !ed.crop) {
+      ed.selectImg(f);
+      ed.openImageDialog();
     }
   });
-  root.addEventListener('input', () => selectedImg && placeImgBar());
+  ed.root.addEventListener('input', () => ed.selectedImg && ed.placeImgBar());
   // "- " vira lista, "1. " lista numerada, "## " título, "### " subtítulo e "> " citação (Ctrl+Z desfaz e deixa o texto como foi digitado)
-  root.addEventListener('input', (e) => {
+  ed.root.addEventListener('input', (e) => {
     // "---" sozinho na linha vira linha divisória
     if (e.inputType === 'insertText' && e.data === '-') {
-      const s = selectionInside();
-      const b = s && s.isCollapsed && currentBlock();
-      if (b && b.tagName === 'P' && !b.classList.contains('ref') && b.textContent === '---' && !b.querySelector('p, ul, ol, img')) inserirDivisor();
+      const s = ed.selectionInside();
+      const b = s && s.isCollapsed && ed.currentBlock();
+      if (b && b.tagName === 'P' && !b.classList.contains('ref') && b.textContent === '---' && !b.querySelector('p, ul, ol, img')) ed.inserirDivisor();
       return;
     }
     if (e.inputType !== 'insertText' || e.data !== ' ') return;
-    const s = selectionInside();
+    const s = ed.selectionInside();
     // o parágrafo em que se está escrevendo (o mais de dentro: o Chrome às vezes põe um parágrafo dentro de outro)
-    const bloco = s && s.isCollapsed && closestInEditor('p, li, h1, h2, h3, h4, h5, h6, blockquote, div');
-    if (!bloco || bloco.tagName !== 'P' || bloco.classList.contains('ref') || closestInEditor('li, blockquote')) return;
+    const bloco = s && s.isCollapsed && ed.closestInEditor('p, li, h1, h2, h3, h4, h5, h6, blockquote, div');
+    if (!bloco || bloco.tagName !== 'P' || bloco.classList.contains('ref') || ed.closestInEditor('li, blockquote')) return;
     const r = s.getRangeAt(0).cloneRange();
     r.setStart(bloco, 0);
     const m = r.toString().match(/^(-|\*|1\.|#{1,3}|>)[ \u00A0]$/);
@@ -1246,9 +1297,13 @@ function createRichEditor(mount, body, labelId) {
     const fmt = AUTO[m[1]];
     if (fmt.startsWith('insert')) document.execCommand(fmt);
     else document.execCommand('formatBlock', false, `<${fmt}>`);
-    syncState();
+    ed.syncState();
   });
-  root.addEventListener('paste', (e) => {
+}
+
+/** Colar e arrastar: texto colado limpo, imagens coladas ou soltas no texto e imagem do próprio texto arrastada para outra linha. */
+function rteColar(ed) {
+  ed.root.addEventListener('paste', (e) => {
     const cd = e.clipboardData;
     if (!cd) return;
     e.preventDefault();
@@ -1265,8 +1320,8 @@ function createRichEditor(mount, body, labelId) {
       const clean = md(text);
       const single = clean.match(/^<p>((?:(?!<\/p>)[\s\S])*)<\/p>$/);
       document.execCommand('insertHTML', false, single ? single[1] : clean);
-      upgradeVideos();
-    } else if (files.length) insertFiles(files);
+      ed.upgradeVideos();
+    } else if (files.length) ed.insertFiles(files);
     else document.execCommand('insertText', false, cd.getData('text/plain'));
   });
   // arrastar uma imagem do próprio texto a muda de linha; a linha colorida mostra onde ela vai ficar
@@ -1274,45 +1329,45 @@ function createRichEditor(mount, body, labelId) {
   let dropIndex = 0;
   const endImageDrag = () => {
     draggedImg = null;
-    dropLine.hidden = true;
+    ed.dropLine.hidden = true;
   };
-  root.addEventListener('dragstart', (e) => {
+  ed.root.addEventListener('dragstart', (e) => {
     const f = e.target.closest && e.target.closest('figure.fig');
-    if (!f || crop) {
-      if (crop) e.preventDefault();
+    if (!f || ed.crop) {
+      if (ed.crop) e.preventDefault();
       return;
     }
     draggedImg = f;
-    selectImg(f);
+    ed.selectImg(f);
     e.dataTransfer.effectAllowed = 'move';
     e.dataTransfer.setData('text/plain', ''); // o Firefox só começa a arrastar se houver algum dado
   });
-  root.addEventListener('dragend', endImageDrag);
-  root.addEventListener('dragleave', (e) => {
-    if (!root.contains(e.relatedTarget)) dropLine.hidden = true;
+  ed.root.addEventListener('dragend', endImageDrag);
+  ed.root.addEventListener('dragleave', (e) => {
+    if (!ed.root.contains(e.relatedTarget)) ed.dropLine.hidden = true;
   });
-  root.addEventListener('dragover', (e) => {
+  ed.root.addEventListener('dragover', (e) => {
     if (draggedImg) {
       e.preventDefault();
       e.dataTransfer.dropEffect = 'move';
-      const kids = [...root.children];
+      const kids = [...ed.root.children];
       const hit = kids.findIndex((k) => {
         const b = k.getBoundingClientRect();
-        return hasContent(k) && e.clientY < b.top + b.height / 2;
+        return ed.hasContent(k) && e.clientY < b.top + b.height / 2;
       });
       dropIndex = hit < 0 ? kids.length : hit;
-      const filled = kids.filter(hasContent);
-      const edge = hit >= 0 ? kids[hit].getBoundingClientRect().top - 4 : filled.length ? filled[filled.length - 1].getBoundingClientRect().bottom + 4 : root.getBoundingClientRect().top;
-      dropLine.style.top = edge - mount.getBoundingClientRect().top + 'px';
-      dropLine.hidden = false;
+      const filled = kids.filter(ed.hasContent);
+      const edge = hit >= 0 ? kids[hit].getBoundingClientRect().top - 4 : filled.length ? filled[filled.length - 1].getBoundingClientRect().bottom + 4 : ed.root.getBoundingClientRect().top;
+      ed.dropLine.style.top = edge - ed.mount.getBoundingClientRect().top + 'px';
+      ed.dropLine.hidden = false;
     } else if (e.dataTransfer.types.includes('Files')) e.preventDefault();
   });
-  root.addEventListener('drop', (e) => {
+  ed.root.addEventListener('drop', (e) => {
     if (draggedImg) {
       e.preventDefault();
       const img = draggedImg;
       endImageDrag();
-      moveImage(img, dropIndex);
+      ed.moveImage(img, dropIndex);
       return;
     }
     const files =[...e.dataTransfer.files].filter((f) => f.type.startsWith('image/'));
@@ -1327,30 +1382,33 @@ function createRichEditor(mount, body, labelId) {
           x.setStart(p.offsetNode, p.offset);
           return x;
         })();
-    if (r) frozenRange = r; // a imagem entra onde foi solta, não onde o cursor estava
-    insertFiles(files);
+    if (r) ed.frozenRange = r; // a imagem entra onde foi solta, não onde o cursor estava
+    ed.insertFiles(files);
   });
+}
 
+/** O que o editor oferece à tela do artigo (js/views/editor-views.js). */
+function rteApi(ed) {
   return {
-    focus: () => root.focus(),
-    isEmpty: () => !root.textContent.trim() && !root.querySelector('img, .rte-video, hr'),
+    focus: () => ed.root.focus(),
+    isEmpty: () => !ed.root.textContent.trim() && !ed.root.querySelector('img, .rte-video, hr'),
     /** Markdown do texto como está agora, sem enviar nada (para o rascunho automático); imagens ainda não enviadas ficam de fora. */
-    getDraft: () => htmlToMd(root),
+    getDraft: () => htmlToMd(ed.root),
     /** Há no texto alguma imagem nova, ainda não enviada? */
-    temImagemNova: () => [...root.querySelectorAll('img')].some((im) => pending.has(im.getAttribute('src'))),
+    temImagemNova: () => [...ed.root.querySelectorAll('img')].some((im) => ed.pending.has(im.getAttribute('src'))),
     /** Envia as imagens novas e devolve o Markdown final. Os endereços enviados entram em `uploaded`, para desfazer se o salvamento falhar. */
     async getBody(uploaded) {
-      if (crop) applyCrop(false);
+      if (ed.crop) ed.applyCrop(false);
       const sent = new Map();
-      for (const im of root.querySelectorAll('img')) {
+      for (const im of ed.root.querySelectorAll('img')) {
         const src = im.getAttribute('src');
-        if (pending.has(src) && !sent.has(src)) {
-          const url = await uploadCover(pending.get(src));
+        if (ed.pending.has(src) && !sent.has(src)) {
+          const url = await uploadCover(ed.pending.get(src));
           uploaded.push(url);
           sent.set(src, url);
         }
       }
-      return htmlToMd(root, (src) => sent.get(src) || src);
+      return htmlToMd(ed.root, (src) => sent.get(src) || src);
     },
   };
 }
