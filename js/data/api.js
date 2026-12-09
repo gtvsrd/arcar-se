@@ -85,10 +85,11 @@ async function loadAll() {
   // publicados, chegam à parte só o nome e a foto (supabase/migracoes/09-perfis-ocultos.sql)
   (oc.data || []).forEach((x) => (db.profiles[x.user_id] ||= { ...x, bio: '', links: {}, sort: 0, hidden: true }));
   db.categories = (ct.data || []).map((x) => x.name);
-  db.categoriesOn = !ct.error; // false se o SQL das categorias ainda não foi aplicado
-  db.viewsOn = !v.error; // false se o SQL do contador ainda não foi aplicado
-  db.boxesOn = !cx.error && Array.isArray(cx.data); // false sem o SQL das caixas da lateral (vale o Avisos antigo, em pages)
-  db.boxes = db.boxesOn ? cx.data : [];
+  // Artigos e páginas são indispensáveis (acima). O resto pode falhar numa consulta (rede, Supabase fora do ar por um
+  // instante) sem derrubar o site: ele segue sem esse pedaço, e estas marcas dizem às telas o que não veio.
+  db.viewsOk = !v.error; // falso: sem contador de leituras (melhor esconder do que mostrar zero)
+  db.boxesOk = !cx.error && Array.isArray(cx.data); // falso: lateral sem as caixas editáveis, e o painel avisa
+  db.boxes = db.boxesOk ? cx.data : [];
   db.views = {};
   (v.data || []).forEach((x) => (db.views[x.post_id] = Number(x.views)));
   db.edits = {};

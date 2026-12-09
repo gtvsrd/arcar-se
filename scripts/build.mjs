@@ -45,7 +45,7 @@ if (!SUPABASE_URL || !SUPABASE_KEY || /SEU-PROJETO|SUA-CHAVE/.test(SUPABASE_URL 
 
 // ---------- funções compartilhadas com o app (mesmo código do navegador, para o texto sair idêntico) ----------
 const helpers = vm.runInNewContext(
-  read('js/utils/helpers.js') + '\n' + read('js/utils/markdown.js') + '\n({ SITE_TZ, esc, fmt, fmtShort, colorOf, md, plainText, tempoLeituraHTML, slugify, catsOf, hyphenateJustified, pageLabel, noticeHTML, avisosHTML, livresHTML, testesBoxHTML, sideBox, SIDE_TOGGLE })',
+  read('js/utils/helpers.js') + '\n' + read('js/utils/markdown.js') + '\n({ SITE_TZ, esc, fmt, fmtShort, colorOf, md, plainText, tempoLeituraHTML, slugify, catsOf, hyphenateJustified, pageLabel, HIDDEN_PAGES, avisosHTML, livresHTML, testesBoxHTML, sideBox, SIDE_TOGGLE })',
   {},
 );
 
@@ -69,50 +69,34 @@ async function getJson(url, tries = 3) {
 }
 
 let posts, pages;
+// Tudo o que o site mostra vem daqui. Se alguma consulta falhar (depois das novas tentativas de getJson), o build
+// para e o site continua como estava: publicar faltando os autores ou as caixas da lateral seria pior do que esperar
+// a próxima rodada.
+let profileRows, ocultos, writers, boxes;
 try {
-  [posts, pages] = await Promise.all([
+  [posts, pages, profileRows, ocultos, writers, boxes] = await Promise.all([
     getJson(`${SUPABASE_URL}/rest/v1/posts?select=*&pub=eq.true&order=date.desc&limit=1000`),
     getJson(`${SUPABASE_URL}/rest/v1/pages?select=*&order=slug.asc`),
+    getJson(`${SUPABASE_URL}/rest/v1/profiles?select=*`), // nome e foto dos autores
+    getJson(`${SUPABASE_URL}/rest/v1/rpc/hidden_authors`), // escritores ocultos que assinam artigo: só nome e foto
+    getJson(`${SUPABASE_URL}/rest/v1/rpc/writers`), // página Escritores
+    getJson(`${SUPABASE_URL}/rest/v1/side_boxes?select=*&order=sort,created_at`), // caixas da lateral (painel, aba Caixas)
   ]);
 } catch (e) {
-  fail('não foi possível ler os dados do Supabase (' + e.message + ').\nSe a mensagem citar a coluna "slug", rode supabase/avulsos/migracao-slugs.sql no SQL Editor.');
+  fail('não foi possível ler os dados do Supabase (' + e.message + ').');
 }
-// perfis (nome e foto dos autores): opcionais; se o SQL do painel ainda não foi aplicado, o site sai sem autor
-let profileRows = [];
-try {
-  profileRows = await getJson(`${SUPABASE_URL}/rest/v1/profiles?select=*`, 1);
-} catch (e) {
-  console.warn('Aviso: perfis indisponíveis (rode supabase/migracoes/02-painel-e-criadores.sql). O site sai sem nome de autor.');
-}
+for (const [nome, v] of Object.entries({ posts, pages, profiles: profileRows, hidden_authors: ocultos, writers, side_boxes: boxes }))
+  if (!Array.isArray(v)) fail(`o Supabase respondeu algo inesperado em "${nome}" (esperava uma lista).`);
 const profiles = Object.fromEntries(profileRows.map((x) => [x.user_id, x]));
-// escritores com o card oculto: o banco não entrega o perfil; para assinar os artigos vêm só o nome e a foto
-// (supabase/migracoes/09-perfis-ocultos.sql). Sem esse SQL, a consulta acima ainda traz todos os perfis e esta não existe.
-try {
-  for (const x of await getJson(`${SUPABASE_URL}/rest/v1/rpc/hidden_authors`, 1)) profiles[x.user_id] ||= { ...x, bio: '', links: {}, sort: 0, hidden: true };
-} catch (e) {}
-// escritores (página /escritores/): opcional; sem o supabase/migracoes/05-escritores.sql a página sai vazia e o navegador tenta de novo
-let writers = [];
-try {
-  writers = await getJson(`${SUPABASE_URL}/rest/v1/rpc/writers`, 1);
-} catch (e) {
-  console.warn('Aviso: lista de escritores indisponível (rode supabase/migracoes/05-escritores.sql). A página sai sem cards.');
-}
-// caixas da lateral (aba Caixas do painel): opcional; sem o supabase/migracoes/06-caixas-da-lateral.sql vale o Avisos antigo (pages)
-let boxes = null;
-try {
-  boxes = await getJson(`${SUPABASE_URL}/rest/v1/side_boxes?select=*&order=sort,created_at`, 1);
-  if (!Array.isArray(boxes)) boxes = null;
-} catch (e) {
-  console.warn('Aviso: caixas da lateral indisponíveis (rode supabase/migracoes/06-caixas-da-lateral.sql). Vale o Avisos antigo.');
-}
+// escritor com o card oculto: o banco não entrega o perfil dele; para assinar os artigos vêm só o nome e a foto
+for (const x of ocultos) profiles[x.user_id] ||= { ...x, bio: '', links: {}, sort: 0, hidden: true };
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 for (const p of posts)
-  if (!SLUG.test(p.slug || '')) fail(`o artigo "${p.title}" não tem um slug válido. Rode supabase/avulsos/migracao-slugs.sql no Supabase.`);
+  if (!SLUG.test(p.slug || '')) fail(`o artigo "${p.title}" não tem um endereço (slug) válido: ${p.slug}`);
 for (const g of pages) if (!SLUG.test(g.slug || '')) fail(`a página "${g.title}" tem um slug inválido: ${g.slug}`);
 if (new Set(posts.map((p) => p.slug)).size !== posts.length) fail('há slugs repetidos nos artigos.');
 
-const notice = pages.find((g) => g.slug === 'avisos') || null; // quadro de avisos da lateral
-pages = pages.filter((g) => !['contato', 'avisos'].includes(g.slug)); // Contato virou Escritores; avisos não tem página própria
+pages = pages.filter((g) => !helpers.HIDDEN_PAGES.includes(g.slug)); // páginas antigas que podem ter ficado no banco
 const pageOrder = ['sobre']; // Sobre primeiro, como no app; outras páginas depois
 pages.sort((a, b) => {
   const i = (g) => (pageOrder.includes(g.slug) ? pageOrder.indexOf(g.slug) : pageOrder.length);
@@ -126,7 +110,7 @@ vm.runInContext(
   fs.readFileSync(path.join(ROOT, 'js/views/featured-views.js'), 'utf8') + '\n;this.featuredHTML = featuredHTML; this.HERO_MAX = HERO_MAX;',
   featCtx,
 );
-const site = { config, base, basePath, helpers, posts, pages, profiles, notice, boxes, year: new Date().getFullYear() };
+const site = { config, base, basePath, helpers, posts, pages, profiles, boxes, year: new Date().getFullYear() };
 // faixa de artigos no fim da página inicial e dos artigos: mesmo faixa-views.js do app
 const faixaCtx = { document: undefined };
 vm.createContext(faixaCtx);

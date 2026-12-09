@@ -87,7 +87,7 @@ function panelPosts() {
     ['status', 'Situação'],
     ['feat', 'Destaque'],
     ['date', 'Data'],
-    ...(db.viewsOn ? [['views', 'Leituras']] : []),
+    ...(db.viewsOk ? [['views', 'Leituras']] : []),
   ];
 
   $('#pbody').innerHTML = `
@@ -117,7 +117,7 @@ function panelPosts() {
      <div><b>${count('published')}</b><span>Publicados</span></div>
      <div><b>${count('draft', 'returned')}</b><span>Rascunhos</span></div>
      <div><b>${pend + pendEd.length}</b><span>Em revisão</span></div>
-     ${db.viewsOn ? `<div><b>${total.toLocaleString('pt-BR')}</b><span>Leituras</span></div>` : ''}
+     ${db.viewsOk ? `<div><b>${total.toLocaleString('pt-BR')}</b><span>Leituras</span></div>` : ''}
    </div>
    <form class="pfilters" id="pf" onsubmit="return false" aria-label="Filtros">
      <label>Buscar<input type="text" id="pf-q" value="${esc(PF.q)}" placeholder="Título, categoria…"></label>
@@ -197,7 +197,7 @@ function panelPosts() {
      <td data-l="Situação"><span class="st st--${st}">${STATUS_LABEL[st]}</span>${ed ? ` <span class="st st--${est === 'returned' ? 'returned' : est === 'review' ? 'review' : 'draft'}">${EDIT_LABEL[est]}</span>` : ''}</td>
      <td data-l="Destaque">${p.featured ? '<span title="Em destaque">★</span>' : '<span class="mut">—</span>'}</td>
      <td data-l="Data">${shortDate(p.date)}</td>
-     ${db.viewsOn ? `<td class="num" data-l="Leituras">${p.pub ? viewsOf(p).toLocaleString('pt-BR') : '<span class="mut">—</span>'}</td>` : ''}
+     ${db.viewsOk ? `<td class="num" data-l="Leituras">${p.pub ? viewsOf(p).toLocaleString('pt-BR') : '<span class="mut">—</span>'}</td>` : ''}
     </tr>`;
   };
 
@@ -399,9 +399,7 @@ function profileForm(userId, { back, after, who = '', extra = '' }) {
     } catch (err) {
       if (uploaded) deleteCover(uploaded);
       toast(
-        /bio|links|column/i.test(err.message || '')
-          ? 'Falta aplicar o supabase/migracoes/05-escritores.sql no Supabase'
-          : 'Não foi possível salvar: ' + (err.message || 'erro'),
+        'Não foi possível salvar: ' + (err.message || 'erro'),
       );
     } finally {
       btn.disabled = false;
@@ -417,9 +415,9 @@ function profileForm(userId, { back, after, who = '', extra = '' }) {
  * Só um cartão fica aberto por vez (o editor de texto é um só). Só administrador.
  */
 function panelBoxes() {
-  if (!db.boxesOn) {
-    $('#pbody').innerHTML = `<div class="box"><h3>Falta um passo no Supabase</h3>
-      <p>Para criar caixas livres na lateral, rode o arquivo <code>supabase/migracoes/06-caixas-da-lateral.sql</code> no SQL Editor do Supabase e recarregue esta página. O Avisos de hoje passa a ser a primeira caixa, com o mesmo texto.</p></div>`;
+  if (!db.boxesOk) {
+    // a consulta das caixas falhou ao abrir o site (rede): não dá para editar o que não veio
+    $('#pbody').innerHTML = '<div class="box"><h3>Não foi possível carregar as caixas</h3><p>Recarregue a página para tentar de novo.</p></div>';
     return;
   }
   let aberto = null; // id do cartão expandido ('novo' para uma caixa ainda não salva)
@@ -724,7 +722,7 @@ async function panelWriters(editId) {
       const f = b.dataset.hide ? $(`[data-hide="${b.dataset.hide}"]`) : $(`[data-${b.dataset.up ? 'up' : 'down'}="${b.dataset.up ? +b.dataset.up - 1 : +b.dataset.down + 1}"]`);
       (f && !f.disabled ? f : $('#wrows button:not([disabled])'))?.focus();
     } catch (err) {
-      toast(/sort|hidden|column/i.test(err.message || '') ? 'Falta aplicar o supabase/migracoes/05-escritores.sql no Supabase' : 'Não foi possível salvar: ' + (err.message || 'erro'));
+      toast('Não foi possível salvar: ' + (err.message || 'erro'));
       draw();
     }
   };

@@ -247,6 +247,43 @@
    "slug": "sobre",
    "title": "Sobre",
    "body": "O **Arcar.se** é um blog de teste.\n\nSegundo parágrafo da página."
+  },
+  {
+   "slug": "avisos",
+   "title": "Quadro de Avisos",
+   "body": "Texto ANTIGO do quadro, que não aparece mais."
+  }
+ ],
+ "side_boxes": [
+  {
+   "id": "b1",
+   "kind": "avisos",
+   "title": "Avisos",
+   "body": "**Aviso de teste** na lateral.",
+   "icon": "flecha",
+   "hidden": false,
+   "sort": 0,
+   "created_at": "2026-11-13T00:00:00Z"
+  },
+  {
+   "id": "b2",
+   "kind": "livre",
+   "title": "Leituras do mês",
+   "body": "Uma caixa livre.",
+   "icon": "livro",
+   "hidden": false,
+   "sort": 1,
+   "created_at": "2026-11-14T00:00:00Z"
+  },
+  {
+   "id": "b3",
+   "kind": "livre",
+   "title": "Caixa oculta",
+   "body": "Não aparece.",
+   "icon": "flecha",
+   "hidden": true,
+   "sort": 2,
+   "created_at": "2026-11-15T00:00:00Z"
   }
  ]
 }

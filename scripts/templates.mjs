@@ -69,7 +69,6 @@ export function sideHTML(site, root) {
   return `${site.helpers.SIDE_TOGGLE}
    ${site.side({
      boxes: site.boxes,
-     aviso: site.notice,
      raiz: root,
      recentes: site.posts.slice(0, 5).map((p) => [`${root}post/${p.slug}/`, p.title]),
      paginas: navPages(site, root),

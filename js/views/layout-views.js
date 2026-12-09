@@ -63,11 +63,10 @@ function renderStaffBar() {
  * HTML das caixas da coluna lateral: busca, avisos, categorias, recentes, páginas e as caixas livres.
  * `boxes`: as caixas editáveis a usar (a prévia do painel passa as que estão sendo editadas).
  */
-function sideBoxesHTML(boxes = db.boxesOn ? db.boxes : null) {
+function sideBoxesHTML(boxes = db.boxes) {
   const ps = visible();
   return sideBoxesBaseHTML({
     boxes,
-    aviso: db.pages.avisos,
     cats: contarCategorias(ps),
     raiz: '',
     recentes: ps.slice(0, 5).map((p) => [postUrl(p), p.title]),

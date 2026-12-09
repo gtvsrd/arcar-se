@@ -40,6 +40,9 @@ with navegador() as b:
     chk('L3 lateral: categorias em ordem alfabética, com contagem e link', cats and [c[0] for c in cats] == sorted(c[0] for c in cats) and sum(int(c[2]) for c in cats) >= 10 and all(c[1].startswith('#/cat/') for c in cats), str(cats)[:200])
     rec = pg.evaluate("[...document.querySelectorAll('#side [data-lado=recentes] li a')].map(a=>a.textContent)")
     chk('L4 lateral: os 5 artigos mais recentes, sem rascunho', len(rec) == 5 and rec[0] == 'O historiador, o poeta e o filósofo' and 'Rascunho da Caliope' not in rec, str(rec))
+    lado = pg.inner_text('#side')
+    chk('L6 lateral: Avisos e caixa livre do painel; a oculta e o texto da página antiga não aparecem', 'Aviso de teste' in lado and 'Leituras do mês' in lado and 'Caixa oculta' not in lado and 'ANTIGO' not in lado)
+    chk('L7 a página antiga "avisos" não entra no menu nem na lista de páginas', 'Quadro de Avisos' not in pg.inner_text('#nav') + lado)
     pg.fill('#q', 'poeta'); pg.press('#q', 'Enter'); pg.wait_for_function("location.hash.startsWith('#/busca/')"); pg.wait_for_timeout(400)
     chk('L5 busca da lateral leva aos resultados', pg.evaluate('location.hash') == '#/busca/poeta' and pg.locator('.grid .card', has_text='poeta').count() >= 1)
     ir(pg, '#/', '.grid .card')
@@ -84,7 +87,22 @@ with navegador() as b:
     menu_site = pg.evaluate("[...document.querySelectorAll('#nav > a')].map(a=>a.textContent.trim())")
     pags = pg.evaluate("[...document.querySelectorAll('#side [data-lado=paginas] li a')].map(a=>a.getAttribute('href'))")
     chk('G4 artigo gerado: lateral aponta para as páginas geradas', pags == ['../../pagina/sobre/', '../../escritores/'] and pg.locator('#side [data-lado=recentes] li a').first.get_attribute('href') == '../../post/a0/', str(pags))
+    chk('G5 artigo gerado: Avisos e caixa livre na lateral', 'Aviso de teste' in pg.inner_text('#side') and 'Leituras do mês' in pg.inner_text('#side') and 'ANTIGO' not in pg.inner_text('#side'))
+    r = pg.request.get(B2 + 'pagina/avisos/')
+    chk('G6 a página antiga "avisos" não é gerada', r.status == 404 and pg.request.get(B2 + 'pagina/sobre/').status == 200, str(r.status))
     chk('páginas geradas: sem erros de script', not pg.errs, str(pg.errs)[:200]); pg.context.close()
+
+    # ---------- uma consulta secundária falha: o site segue sem esse pedaço ----------
+    falha = lambda r: r.fulfill(status=500, content_type='application/json', body='{"message":"fora do ar"}')
+    reset(); pg = abrir(b)
+    pg.route('**/rest/v1/side_boxes*', falha); pg.route('**/rest/v1/post_views*', falha)
+    ir(pg, '#/', '.grid .card')
+    chk('R1 sem as caixas e sem o contador: o início abre, sem Avisos e sem leituras', pg.locator('.grid .card').count() == 6 and 'Aviso de teste' not in pg.inner_text('#side') and pg.locator('#side [data-lado=categorias]').count() == 1 and pg.locator('.views').count() == 0 and not pg.errs, str(pg.errs)[:200])
+    ir(pg, '#/post/a0', '.art h1')
+    chk('R2 o artigo também abre', pg.locator('.art .body p').count() >= 1 and not pg.errs, str(pg.errs)[:200]); pg.context.close()
+    reset(); pg = abrir(b, 'u1', 'admin'); pg.route('**/rest/v1/side_boxes*', falha)
+    ir(pg, '#/painel/avisos', '#pbody')
+    chk('R3 painel, aba Caixas: avisa que não carregou, em vez de mostrar caixas vazias', 'Não foi possível carregar as caixas' in pg.inner_text('#pbody'), pg.inner_text('#pbody')[:120]); pg.context.close()
 
     # ---------- leitor em outro fuso: as datas são as mesmas (as do fuso do site) ----------
     reset(); pg = abrir(b, fuso='Asia/Tokyo')

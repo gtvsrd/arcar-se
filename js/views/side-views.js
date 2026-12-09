@@ -21,14 +21,14 @@ function navLinksHTML(inicio, paginas) {
 
 /**
  * Caixas da coluna lateral: busca, avisos, categorias, artigos recentes, páginas, testes e as caixas livres.
- * `d`: boxes (caixas editáveis do painel, ou nada), aviso (página "avisos" antiga), cats (de contarCategorias),
+ * `d`: boxes (caixas editáveis do painel), cats (de contarCategorias),
  *      raiz (caminho até a raiz do site, para os links das categorias), recentes e paginas (listas de [endereço, nome])
  *      e testes (HTML da caixa de testes).
  */
 function sideBoxesBaseHTML(d) {
   const lista = (itens) => itens.map(([href, nome]) => `<li><a href="${href}">${esc(nome)}</a></li>`).join('');
   return `${sideBox('busca', 'Buscar', '<input type="text" id="q" placeholder="Digite e tecle Enter" aria-label="Buscar artigos">')}
-   ${avisosHTML(d.boxes, d.aviso)}
+   ${avisosHTML(d.boxes)}
    ${sideBox(
      'categorias',
      'Categorias',
