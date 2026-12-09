@@ -108,6 +108,7 @@ A versão aparece no rodapé (ex.: `v1.0.1`) e fica em `site.config.json`, no ca
 
 Histórico:
 
+- `1.12.6` — as datas dos artigos passam a aparecer sempre no fuso do site, também no app (antes, quem lia de outro fuso podia ver um dia no app e outro na página do artigo). Bastidores: o HTML do card e do artigo, que existia em dois lugares, fica só em `js/views/card-views.js`; testes novos para a parte de leitura.
 - `1.12.5` — bastidores: os arquivos do banco foram para `supabase/migracoes/`, numerados na ordem de aplicação, e os acertos pontuais para `supabase/avulsos/` (ver `supabase/README.md`); nada muda no banco.
 - `1.12.4` — bastidores: os testes guardam o navegador e os pacotes do Python entre as rodadas e deixaram de baixar fontes e bibliotecas do sistema a cada vez (o download que travou uma rodada por 13 minutos).
 - `1.12.3` — bastidores: a publicação passou a ter duas etapas (gerar o pacote e publicar), o que acaba com a falha intermitente "No artifacts named github-pages"; as rodadas agendadas foram para os minutos 13 e 43, porque nos minutos 00 e 30 o GitHub vinha rodando só de 1 a 3 vezes por dia.
