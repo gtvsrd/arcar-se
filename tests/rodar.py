@@ -7,7 +7,7 @@ Roda todos os testes do Arcar.se e diz o que passou.
   python3 tests/rodar.py banco      só os do banco
 
 Testes do site (tests/site/test_*.py): abrem o site num navegador de verdade, com um Supabase de mentira.
-Precisam de Python com Playwright (pip install playwright && playwright install chromium) e do Node (para gerar
+Precisam de Python com Playwright (pip install -r tests/requirements.txt && playwright install chromium) e do Node (para gerar
 as páginas prontas com scripts/build.mjs).
 
 Testes do banco (tests/banco): aplicam os arquivos de supabase/ num PostgreSQL de teste e conferem as regras de

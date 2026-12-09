@@ -18,7 +18,7 @@ libera a publicação: se algum teste falhar, o site não muda.
 
 O que precisa estar instalado:
 
-- **Site:** Python com Playwright (`pip install playwright` e `playwright install chromium`) e Node 18 ou mais novo.
+- **Site:** Python com Playwright (`pip install -r tests/requirements.txt` e `playwright install chromium`) e Node 18 ou mais novo.
 - **Banco:** o programa `psql` e um PostgreSQL de teste, indicado pelas variáveis `PGHOST`, `PGUSER` e
   `PGPASSWORD`. Sem isso, os testes do banco são pulados.
 
