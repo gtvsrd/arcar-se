@@ -22,7 +22,7 @@ blog/
     ├── vendor/supabase.js   Cliente Supabase 2.45.4 (arquivo local, sem CDN)
     ├── config.js            URL e chave do SEU projeto  <-- você edita
     ├── data/api.js          Artigos, páginas, capas e login
-    ├── utils/               helpers.js, markdown.js, rich-editor.js (editor visual de artigos)
+    ├── utils/               helpers.js (auxiliares gerais), caixas.js (HTML das caixas da lateral), imagens.js, markdown.js, rich-editor.js (editor visual de artigos)
     ├── views/               layout-views.js, post-views.js, featured-views.js, editor-views.js
     ├── theme.js, auth.js, router.js, main.js, static-page.js (usado nas páginas geradas)
 ```
@@ -195,7 +195,7 @@ Testes Big Five gratuitos e anônimos: tudo roda no navegador e nada é enviado 
 - `js/testes/big-five.js`: traços, escala de resposta, textos provisórios e pontuação;
 - `js/testes/rapido-itens.js`: os 50 marcadores do IPIP (domínio público) traduzidos (versão preliminar);
 - `js/testes/rapido-normas.js`: percentis provisórios, **gerados** por `scripts/normas/rapido.mjs`;
-- `js/views/testes-views.js`: página de lista, perguntas e resultado. A lista de testes (e a caixa "Testes" da lateral) fica em `TESTES`, em `js/utils/helpers.js`.
+- `js/views/testes-views.js`: página de lista, perguntas e resultado. A lista de testes (e a caixa "Testes" da lateral) fica em `TESTES`, em `js/testes/lista.js`.
 
 Para refazer os percentis do teste rápido: baixe `IPIP-FFM-data-8Nov2018.zip` em https://openpsychometrics.org/_rawdata/,
 descompacte e rode `node scripts/normas/rapido.mjs caminho/para/data-final.csv`.

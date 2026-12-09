@@ -4,7 +4,7 @@
  * Como em card-views.js, aqui só se monta HTML a partir do que chega no objeto `d`: nada lê o banco nem a tela.
  * No app quem preenche `d` é layout-views.js; nas páginas geradas, build.mjs.
  *
- * Depende de: helpers.js (esc, sideBox, avisosHTML, livresHTML).
+ * Depende de: helpers.js (esc) e caixas.js (sideBox, avisosHTML, livresHTML).
  */
 
 /** Quantos artigos há em cada categoria: { Filosofia: 3, … }. */
