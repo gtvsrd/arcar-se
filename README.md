@@ -19,7 +19,7 @@ blog/
 ├── assets/              favicon.svg, favicon.png e og-default.png (imagem padrão de prévia de link)
 ├── css/                 variables, base, layout, components (gerais), artigo, escritores, editor (só no app), featured, panel, testes, responsive
 └── js/
-    ├── vendor/supabase.js   Cliente Supabase 2.45.4 (arquivo local, sem CDN)
+    ├── vendor/supabase.js   Cliente Supabase 2.120.0 (arquivo local, sem CDN)
     ├── config.js            URL e chave do SEU projeto  <-- você edita
     ├── data/api.js          Artigos, páginas, capas e login
     ├── utils/               helpers.js (auxiliares gerais), caixas.js (HTML das caixas da lateral), imagens.js, markdown.js, rich-editor.js (editor visual de artigos)
