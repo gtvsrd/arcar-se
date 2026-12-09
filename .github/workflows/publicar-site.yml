@@ -11,7 +11,9 @@ on:
     types: [completed]
     branches: [main]
   schedule:
-    - cron: '*/30 * * * *'
+    # duas vezes por hora, fora dos minutos mais disputados (:00 e :30), em que o GitHub atrasa ou pula as rodadas
+    # agendadas: com '*/30' ele vinha rodando só de 1 a 3 vezes por dia
+    - cron: '13,43 * * * *'
   workflow_dispatch:
 
 permissions:
