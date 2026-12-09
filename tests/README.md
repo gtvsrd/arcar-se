@@ -29,6 +29,7 @@ O que precisa estar instalado:
 | `site/test_editor_*.py` | Editor de artigos: rascunho automático e aviso ao sair, atalhos de digitação e de teclado, linha divisória, imagens, vídeo, sublistas, contagem de palavras. |
 | `site/test_revisao_de_edicoes.py` | Edição de artigo publicado por criador (edição pendente, aprovar, devolver, descartar), exclusão só pelo administrador, link de retorno do login. |
 | `site/test_login_verificacao.py` | Verificação contra robôs na janela de login. |
+| `site/test_ordem_dos_scripts.py` | Nomes globais e ordem dos scripts, sem abrir o navegador: nenhum nome declarado no topo de dois arquivos de `js/`; o que um arquivo diz precisar no cabeçalho ("Depende de:") vem antes dele no `index.html` e em `EQUIPE_SCRIPTS`; todo arquivo de `js/` é carregado por alguém. |
 | `banco/cenarios/*.sql` | Regras de segurança do banco: o que cada papel (visitante, criador, administrador) consegue ler e gravar. |
 
 ## Como os testes do site funcionam

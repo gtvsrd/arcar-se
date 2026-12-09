@@ -45,7 +45,7 @@ if (!SUPABASE_URL || !SUPABASE_KEY || /SEU-PROJETO|SUA-CHAVE/.test(SUPABASE_URL 
 
 // ---------- funções compartilhadas com o app (mesmo código do navegador, para o texto sair idêntico) ----------
 const helpers = vm.runInNewContext(
-  ['js/utils/helpers.js', 'js/utils/caixas.js', 'js/testes/lista.js', 'js/utils/markdown.js'].map(read).join('\n') + '\n({ SITE_TZ, esc, fmt, fmtShort, colorOf, md, plainText, tempoLeituraHTML, slugify, catsOf, hyphenateJustified, pageLabel, HIDDEN_PAGES, avisosHTML, livresHTML, testesBoxHTML, sideBox, SIDE_TOGGLE })',
+  ['js/utils/helpers.js', 'js/utils/markdown.js', 'js/utils/caixas.js', 'js/testes/lista.js'].map(read).join('\n') + '\n({ SITE_TZ, esc, fmt, fmtShort, colorOf, md, plainText, tempoLeituraHTML, slugify, catsOf, hyphenateJustified, pageLabel, HIDDEN_PAGES, avisosHTML, livresHTML, testesBoxHTML, sideBox, SIDE_TOGGLE })',
   {},
 );
 

@@ -2,7 +2,7 @@
  * Funções auxiliares usadas no site todo: seletor, escape de HTML, datas, cores por categoria, aviso, endereço
  * legível, categorias e nomes das páginas, limites de texto e link de voltar.
  *
- * Os outros auxiliares ficam em arquivos próprios, carregados logo depois deste:
+ * Os outros auxiliares ficam em arquivos próprios, carregados logo depois deste (e de markdown.js):
  *   js/utils/caixas.js   HTML das caixas da coluna lateral (ícones, Avisos, caixas livres, botão do modo leitura)
  *   js/testes/lista.js   lista dos testes de autoconhecimento e a caixa "Testes"
  *   js/utils/imagens.js  redução e recorte das imagens enviadas (editor e foto de perfil)

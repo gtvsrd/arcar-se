@@ -3,7 +3,7 @@
  * caixa, a moldura comum (sideBox) e o botão do modo leitura. O comportamento da coluna (recolher, abrir uma caixa ao
  * lado) fica em js/utils/lateral.js; a montagem da coluna inteira, em js/views/side-views.js.
  *
- * Depende de: helpers.js (esc) e markdown.js (md), chamado só quando a caixa é desenhada.
+ * Depende de: helpers.js (esc) e markdown.js (md).
  */
 
 /** Texto de boas-vindas do Avisos: o que o botão "restaurar" do painel (aba Caixas) põe de volta. */
