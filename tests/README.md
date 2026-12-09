@@ -13,7 +13,8 @@ python3 tests/rodar.py banco      # só os do banco
 ```
 
 No fim aparece uma linha por teste (`passou`, `FALHOU` ou `pulado`) e o veredito. O GitHub roda o mesmo comando
-a cada envio de código (`.github/workflows/testes.yml`); o resultado fica na aba Actions.
+a cada envio de código (`.github/workflows/testes.yml`); o resultado fica na aba Actions. Na `main`, é ele que
+libera a publicação: se algum teste falhar, o site não muda.
 
 O que precisa estar instalado:
 

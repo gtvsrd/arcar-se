@@ -1,6 +1,8 @@
 # Roda os testes do site e do banco a cada envio de código (tests/README.md).
 # Não publica nada nem fala com o banco real: o site roda contra um Supabase de mentira e as regras do banco
 # são aplicadas no PostgreSQL de teste criado abaixo.
+# Na main, é o resultado daqui que libera a publicação (publicar-site.yml): se algum teste falhar, o site não muda.
+# O nome "Testes" abaixo é usado por publicar-site.yml: se mudar aqui, mude lá.
 name: Testes
 
 on:
