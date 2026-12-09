@@ -45,7 +45,7 @@ const captcha = (function () {
         id = window.turnstile.render(box, {
           sitekey: chave,
           theme: typeof currentTheme === 'function' ? currentTheme() : 'auto',
-          language: 'pt-BR',
+          language: 'pt-br',
           size: 'flexible',
           appearance: 'interaction-only', // só aparece se precisar de um clique
           callback: (t) => (codigo = t),
