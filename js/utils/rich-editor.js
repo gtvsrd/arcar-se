@@ -2,6 +2,10 @@
  * Editor visual de artigos (como o do Word ou do WordPress): barra de formatação, links e imagens.
  * O que se vê é HTML editável; ao salvar, htmlToMd converte tudo de volta para o Markdown guardado no banco.
  * Só passa o que o Markdown representa, então texto colado de outros sites não traz código nem estilos estranhos.
+ *
+ * createRichEditor monta o editor chamando, em ordem, as partes rteMontar … rteColar, cada uma de um assunto; elas
+ * partilham o objeto `ed` (elementos, estado e as funções que uma parte oferece às outras). O que é usado numa parte
+ * só continua local a ela.
  */
 
 const RTE_BLOCK_TAGS =
