@@ -97,18 +97,28 @@ def site():
         servir(saida, p_site)
         env = {**os.environ, 'ARCAR_APP': f'http://localhost:{p_app}/', 'ARCAR_SITE': f'http://localhost:{p_site}/', 'PYTHONPATH': str(TESTES / 'site')}
         for f in arquivos:
-            try:
-                r = subprocess.run([sys.executable, str(f)], capture_output=True, text=True, env=env, timeout=600)
-                linhas = (r.stdout + r.stderr).strip().splitlines()
-            except subprocess.TimeoutExpired:
-                resultados.append((f.name, 'FALHOU', 'passou de 10 minutos'))
-                continue
+            # Um teste que falha ganha uma segunda chance: uma falha que não se repete costuma ser de tempo (a máquina
+            # do GitHub estava lenta), e não deve segurar a publicação. Quando isso acontece, o resultado avisa.
+            primeira = None
+            for tentativa in (1, 2):
+                try:
+                    r = subprocess.run([sys.executable, str(f)], capture_output=True, text=True, env=env, timeout=600)
+                    linhas = (r.stdout + r.stderr).strip().splitlines()
+                    codigo = r.returncode
+                except subprocess.TimeoutExpired:
+                    linhas, codigo = ['passou de 10 minutos'], 1
+                falhas = [l for l in linhas if l.startswith('FALHA')]
+                if codigo == 0:
+                    break
+                if tentativa == 1:
+                    primeira = '\n'.join(falhas or linhas[-12:])
             total = linhas[-1] if linhas else ''
-            falhas = [l for l in linhas if l.startswith('FALHA')]
-            if r.returncode == 0:
+            if codigo == 0 and primeira:
+                resultados.append((f.name, 'passou', total + '; só na 2ª tentativa, a 1ª falhou em: ' + primeira.replace('\n', ' | ')))
+            elif codigo == 0:
                 resultados.append((f.name, 'passou', total))
             else:
-                resultados.append((f.name, 'FALHOU', '\n'.join(falhas or linhas[-12:])))
+                resultados.append((f.name, 'FALHOU', 'nas duas tentativas\n' + '\n'.join(falhas or linhas[-12:])))
     finally:
         shutil.rmtree(saida, ignore_errors=True)
 

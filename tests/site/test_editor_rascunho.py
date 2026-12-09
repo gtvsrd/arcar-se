@@ -39,12 +39,12 @@ with navegador() as b:
     # D: sair sem salvar depois de restaurar apaga o rascunho
     pg.click('#edpainel .acts a.btn'); pg.wait_for_timeout(300); chk('D1 restaurado conta como não salvo', pg.locator('#sairdlg[open]').count()==1)
     pg.click('#sairsim'); pg.wait_for_timeout(800)
-    chk('D2 saiu para a home', pg.evaluate('location.hash') in ('#/','') and pg.locator('#f').count()==0, pg.evaluate('location.hash')); chk('D3 rascunho apagado', ls()==[])
+    chk('D2 saiu para a home', pg.evaluate('location.hash') in ('#/','') and saiu(pg), pg.evaluate('location.hash')); chk('D3 rascunho apagado', ls()==[])
     pg.goto(B+'#/novo'); pg.wait_for_selector('#b'); pg.wait_for_timeout(500); chk('D4 novo artigo abre limpo, sem aviso', pg.locator('.rasc-aviso').count()==0 and val()[0]=='')
     # E: artigo existente sem mudanças sai direto
     pg.goto(B+'#/editar/a1'); pg.wait_for_selector('#b'); pg.wait_for_timeout(600)
     pg.click('#b'); pg.wait_for_timeout(1800); chk('E0 só clicar no texto não cria rascunho', ls()==[], ls())
-    pg.click('#edpainel .acts a.btn'); pg.wait_for_timeout(600); chk('E1 sem mudanças: sai sem perguntar', pg.locator('#sairdlg[open]').count()==0 and pg.locator('#f').count()==0)
+    pg.click('#edpainel .acts a.btn'); pg.wait_for_timeout(600); chk('E1 sem mudanças: sai sem perguntar', pg.locator('#sairdlg[open]').count()==0 and saiu(pg))
     # I: mudar e desfazer -> rascunho some
     pg.goto(B+'#/editar/a1'); pg.wait_for_selector('#b'); pg.wait_for_timeout(500)
     t0=pg.input_value('#t'); pg.fill('#t',t0+' X'); pg.wait_for_timeout(1800); n1=len(ls()); pg.fill('#t',t0); pg.wait_for_timeout(1800)
@@ -55,6 +55,6 @@ with navegador() as b:
     chk('F2 Descartar apaga e some', ls()==[] and pg.locator('.rasc-aviso').count()==0 and pg.input_value('#t')==t0)
     # G: salvar apaga rascunho e sai sem perguntar
     pg.fill('#t',t0+' salvo'); pg.wait_for_timeout(1800); n=len(ls()); pg.click('#edpainel button[type=submit]'); pg.wait_for_timeout(1500)
-    chk('G1 salvar: grava, apaga o rascunho e sai sem perguntar', n==1 and ls()==[] and saves and pg.locator('#f').count()==0 and pg.locator('#sairdlg[open]').count()==0, (n,ls(),saves,pg.evaluate('location.hash')))
+    chk('G1 salvar: grava, apaga o rascunho e sai sem perguntar', n==1 and ls()==[] and saves and saiu(pg) and pg.locator('#sairdlg[open]').count()==0, (n,ls(),saves,pg.evaluate('location.hash')))
     chk('sem erros de script', errs==[], errs)
 fim()
