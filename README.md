@@ -107,6 +107,7 @@ A versão aparece no rodapé (ex.: `v1.0.1`) e fica em `site.config.json`, no ca
 
 Histórico:
 
+- `1.12.1` — verificação do login: código de idioma no formato que o Turnstile espera (some o aviso no console).
 - `1.12.0` — verificação contra robôs na janela de login (Cloudflare Turnstile), em Entrar, Primeiro acesso e Esqueci a senha; quase sempre invisível, e só carregada quando a janela abre. Para valer, ligue no Supabase em Authentication › Bot and Abuse Protection, com a chave secreta.
 - `1.11.1` — segurança: o card de um escritor oculto só é lido por ele mesmo e pelo administrador (`supabase/perfis-ocultos.sql`), e as curtidas e leituras ganharam limite por endereço, sem guardar o IP (`supabase/limite-de-curtidas-e-leituras.sql`).
 - `1.11.0` — a edição de um artigo publicado feita por criador passa por revisão: o artigo continua no ar e a edição fica pendente até o administrador aprovar ou devolver (Painel › Revisar edição); artigo publicado só é excluído pelo administrador. Requer `supabase/revisao-de-edicoes.sql`. Também: o link de retorno do login só aceita caminhos do próprio site, e a janela Devolver ganhou Cancelar à esquerda e Devolver à direita.
