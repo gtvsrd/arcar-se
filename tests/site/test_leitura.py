@@ -12,13 +12,13 @@ B, B2 = APP, SITE
 
 # HTML de um elemento sem o que o app e as páginas geradas preenchem cada um do seu jeito: contador de leituras,
 # curtir/compartilhar (estado de cada visitante), endereços (#/post/… no app, post/…/ no site) e a ordem da animação
-# de entrada, que só o app põe.
+# de entrada, que só o app põe. Espaços entre uma etiqueta e outra também não contam.
 SEM_O_QUE_VARIA = """e => {
   const c = e.cloneNode(true);
   c.querySelectorAll('.views, .post-actions').forEach((x) => x.remove());
   c.querySelectorAll('[href]').forEach((a) => a.setAttribute('href', ''));
-  c.removeAttribute('style');
-  return c.outerHTML.replace(/\\s+/g, ' ');
+  [c, ...c.querySelectorAll('[style]')].forEach((x) => /^--i:/.test(x.getAttribute('style') || '') && x.removeAttribute('style'));
+  return c.outerHTML.replace(/\\s+/g, ' ').replace(/> </g, '><');
 }"""
 
 with navegador() as b:
@@ -31,6 +31,20 @@ with navegador() as b:
     chk('H3 card: categoria na capa, assinatura, data curta e tempo de leitura', c.locator('.cover-cat').inner_text().strip() == 'Filosofia' and 'Por Caliope' in c.locator('.byline').inner_text() and c.locator('.tleitura').count() == 1 and re.search(r'\d', c.locator('.meta').inner_text()), c.locator('.meta').inner_text())
     chk('H4 início: rascunho não aparece para visitante', 'Rascunho da Caliope' not in pg.inner_text('#main') and pg.locator('.draft').count() == 0)
     chk('H5 faixa "Todos os artigos" com os 10 publicados', pg.locator('#faixa .mini').count() == 10)
+    # menu e coluna lateral
+    nav = pg.evaluate("[...document.querySelectorAll('#nav a')].map(a=>[a.textContent.trim(),a.getAttribute('href')])")
+    chk('L1 menu: Início, as páginas e Escritores (visitante vai para as páginas geradas) e o Entrar', nav == [['Início', '#/'], ['Sobre', 'pagina/sobre/'], ['Escritores', 'escritores/']] and pg.locator('#nav #in').count() == 1, str(nav))
+    cx = pg.evaluate("[...document.querySelectorAll('#side .box h3')].map(e=>e.textContent.trim())")
+    chk('L2 lateral: caixas na ordem', cx[:1] == ['Buscar'] and [c for c in cx if c in ('Categorias', 'Artigos recentes', 'Páginas')] == ['Categorias', 'Artigos recentes', 'Páginas'], str(cx))
+    cats = pg.evaluate("[...document.querySelectorAll('#side [data-lado=categorias] li')].map(li=>[li.querySelector('a').textContent, li.querySelector('a').getAttribute('href'), li.querySelector('span').textContent])")
+    chk('L3 lateral: categorias em ordem alfabética, com contagem e link', cats and [c[0] for c in cats] == sorted(c[0] for c in cats) and sum(int(c[2]) for c in cats) >= 10 and all(c[1].startswith('#/cat/') for c in cats), str(cats)[:200])
+    rec = pg.evaluate("[...document.querySelectorAll('#side [data-lado=recentes] li a')].map(a=>a.textContent)")
+    chk('L4 lateral: os 5 artigos mais recentes, sem rascunho', len(rec) == 5 and rec[0] == 'O historiador, o poeta e o filósofo' and 'Rascunho da Caliope' not in rec, str(rec))
+    pg.fill('#q', 'poeta'); pg.press('#q', 'Enter'); pg.wait_for_function("location.hash.startsWith('#/busca/')"); pg.wait_for_timeout(400)
+    chk('L5 busca da lateral leva aos resultados', pg.evaluate('location.hash') == '#/busca/poeta' and pg.locator('.grid .card', has_text='poeta').count() >= 1)
+    ir(pg, '#/', '.grid .card')
+    lado_app = pg.locator('#side').evaluate(SEM_O_QUE_VARIA)
+    menu_app = pg.evaluate("[...document.querySelectorAll('#nav a')].map(a=>a.textContent.trim())")
     ir(pg, '#/cat/Filosofia', '#main h1')
     cats = pg.evaluate("[...document.querySelectorAll('.grid .card .cover-cat')].map(e=>e.textContent.trim())")
     chk('C1 categoria: só artigos da categoria', pg.inner_text('#main h1') == 'Categoria: Filosofia' and cats and all('Filosofia' in pg.locator('.grid .card').nth(i).locator('.cover-cats').inner_text() for i in range(pg.locator('.grid .card').count())), str(cats))
@@ -66,6 +80,10 @@ with navegador() as b:
     chk('G2 artigo gerado: título da aba, endereço oficial e prévia de link', pg.title().startswith('O historiador, o poeta e o filósofo') and pg.locator('link[rel=canonical]').get_attribute('href').endswith('/post/a0/') and pg.locator('meta[property="og:title"]').get_attribute('content').startswith('O historiador'))
     chk('G3 artigo gerado: links saem da pasta do artigo', pg.locator('.art .cover--lg a.cover-cat').get_attribute('href') == '../../#/cat/Filosofia' and pg.locator('.art a.voltar').get_attribute('href') == '../../')
     art_site = pg.locator('.art').evaluate(SEM_O_QUE_VARIA)
+    lado_site = pg.locator('#side').evaluate(SEM_O_QUE_VARIA)
+    menu_site = pg.evaluate("[...document.querySelectorAll('#nav > a')].map(a=>a.textContent.trim())")
+    pags = pg.evaluate("[...document.querySelectorAll('#side [data-lado=paginas] li a')].map(a=>a.getAttribute('href'))")
+    chk('G4 artigo gerado: lateral aponta para as páginas geradas', pags == ['../../pagina/sobre/', '../../escritores/'] and pg.locator('#side [data-lado=recentes] li a').first.get_attribute('href') == '../../post/a0/', str(pags))
     chk('páginas geradas: sem erros de script', not pg.errs, str(pg.errs)[:200]); pg.context.close()
 
     # ---------- leitor em outro fuso: as datas são as mesmas (as do fuso do site) ----------
@@ -86,4 +104,7 @@ with navegador() as b:
     chk('P1 card do app = card da página gerada', a == s, onde(a, s))
     a, s = art_app, art_site
     chk('P2 artigo do app = artigo da página gerada', a == s, onde(a, s))
+    a, s = lado_app, lado_site
+    chk('P3 lateral do app = lateral da página gerada', a == s, onde(a, s))
+    chk('P4 menu do app = menu da página gerada', menu_app == menu_site, str(menu_app) + ' ≠ ' + str(menu_site))
 fim()

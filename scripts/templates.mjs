@@ -55,55 +55,26 @@ const navPages = (site, root) => [
   [`${root}escritores/`, 'Escritores'],
 ];
 
-/** Itens do menu do topo. */
+/** Itens do menu do topo (mesmo HTML do app: js/views/side-views.js, via build.mjs). */
 export function navHTML(site, root) {
-  const { esc } = site.helpers;
   return (
-    `<a href="${root || './'}">Início</a>` +
-    navPages(site, root)
-      .map(([href, label]) => `<a href="${href}">${esc(label)}</a>`)
-      .join('') +
+    site.navLinks(root || './', navPages(site, root)) +
     // Entrar ou (Painel, Novo artigo, Sair): preenchido por static-page.js conforme haja sessão no navegador
     `<span id="authnav"><a href="${root}#/entrar">Entrar</a></span>`
   );
 }
 
-/** Coluna lateral: busca, quadro de avisos, categorias, recentes e páginas (links para as páginas geradas). */
+/** Coluna lateral (mesmo HTML do app: js/views/side-views.js, via build.mjs), com os links para as páginas geradas. */
 export function sideHTML(site, root) {
-  const { esc } = site.helpers;
-  const cats = {};
-  site.posts.forEach((p) => site.helpers.catsOf(p).forEach((c) => (cats[c] = (cats[c] || 0) + 1)));
-  const { sideBox, SIDE_TOGGLE } = site.helpers;
-  return `${SIDE_TOGGLE}
-   ${sideBox('busca', 'Buscar', '<input type="text" id="q" placeholder="Digite e tecle Enter" aria-label="Buscar artigos">')}
-   ${site.helpers.avisosHTML(site.boxes, site.notice)}
-   ${sideBox(
-     'categorias',
-     'Categorias',
-     `<ul>${
-       Object.keys(cats)
-         .sort()
-         .map((c) => `<li><a href="${root}#/cat/${encodeURIComponent(c)}">${esc(c)}</a><span>${cats[c]}</span></li>`)
-         .join('') || '<li>Nenhuma ainda</li>'
-     }</ul>`,
-   )}
-   ${sideBox(
-     'recentes',
-     'Artigos recentes',
-     `<ul>${site.posts
-       .slice(0, 5)
-       .map((p) => `<li><a href="${root}post/${p.slug}/">${esc(p.title)}</a></li>`)
-       .join('')}</ul>`,
-   )}
-   ${sideBox(
-     'paginas',
-     'Páginas',
-     `<ul>${navPages(site, root)
-       .map(([href, label]) => `<li><a href="${href}">${esc(label)}</a></li>`)
-       .join('')}</ul>`,
-   )}
-   ${site.helpers.testesBoxHTML(root)}
-   ${site.helpers.livresHTML(site.boxes || [])}`;
+  return `${site.helpers.SIDE_TOGGLE}
+   ${site.side({
+     boxes: site.boxes,
+     aviso: site.notice,
+     raiz: root,
+     recentes: site.posts.slice(0, 5).map((p) => [`${root}post/${p.slug}/`, p.title]),
+     paginas: navPages(site, root),
+     testes: site.helpers.testesBoxHTML(root),
+   })}`;
 }
 
 /** Nome com o ponto em destaque (ocre): "Arcar.se" vira Arcar<span>.</span>se. */

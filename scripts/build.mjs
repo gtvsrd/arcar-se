@@ -142,6 +142,10 @@ site.faixa = (root, excluirSlug = '') => {
 const cardCtx = { ...helpers };
 vm.createContext(cardCtx);
 vm.runInContext(fs.readFileSync(path.join(ROOT, 'js/views/card-views.js'), 'utf8') + '\n;this.cardBaseHTML = cardBaseHTML; this.articleBaseHTML = articleBaseHTML;', cardCtx);
+// menu e caixas da lateral: mesmo side-views.js do app
+vm.runInContext(fs.readFileSync(path.join(ROOT, 'js/views/side-views.js'), 'utf8') + '\n;this.navLinksHTML = navLinksHTML; this.sideBoxesBaseHTML = sideBoxesBaseHTML; this.contarCategorias = contarCategorias;', cardCtx);
+site.navLinks = cardCtx.navLinksHTML;
+site.side = (d) => cardCtx.sideBoxesBaseHTML({ cats: cardCtx.contarCategorias(posts), ...d });
 const soHttp = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
 const semImagemRuim = (p) => ({ ...p, img: soHttp(p.img) });
 const autorDe = (p) => {
