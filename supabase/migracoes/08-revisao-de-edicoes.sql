@@ -2,7 +2,7 @@
 -- O artigo publicado continua no ar como está; a edição fica guardada à parte e só substitui o artigo quando o
 -- administrador aprovar. Artigo publicado só é excluído pelo administrador.
 -- Rode UMA vez no Supabase (SQL Editor > New query > cole TODO o conteúdo > Run). Pode rodar de novo sem estragar nada.
--- Depende do schema.sql, do painel-e-criadores.sql e do categorias.sql.
+-- Depende do 01-base.sql, do 02-painel-e-criadores.sql e do 03-categorias.sql.
 
 -- 1. Edição pendente de um artigo publicado (no máximo uma por artigo)
 create table if not exists public.post_edits (

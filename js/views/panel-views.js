@@ -400,7 +400,7 @@ function profileForm(userId, { back, after, who = '', extra = '' }) {
       if (uploaded) deleteCover(uploaded);
       toast(
         /bio|links|column/i.test(err.message || '')
-          ? 'Falta aplicar o supabase/escritores.sql no Supabase'
+          ? 'Falta aplicar o supabase/migracoes/05-escritores.sql no Supabase'
           : 'Não foi possível salvar: ' + (err.message || 'erro'),
       );
     } finally {
@@ -419,7 +419,7 @@ function profileForm(userId, { back, after, who = '', extra = '' }) {
 function panelBoxes() {
   if (!db.boxesOn) {
     $('#pbody').innerHTML = `<div class="box"><h3>Falta um passo no Supabase</h3>
-      <p>Para criar caixas livres na lateral, rode o arquivo <code>supabase/caixas-da-lateral.sql</code> no SQL Editor do Supabase e recarregue esta página. O Avisos de hoje passa a ser a primeira caixa, com o mesmo texto.</p></div>`;
+      <p>Para criar caixas livres na lateral, rode o arquivo <code>supabase/migracoes/06-caixas-da-lateral.sql</code> no SQL Editor do Supabase e recarregue esta página. O Avisos de hoje passa a ser a primeira caixa, com o mesmo texto.</p></div>`;
     return;
   }
   let aberto = null; // id do cartão expandido ('novo' para uma caixa ainda não salva)
@@ -724,7 +724,7 @@ async function panelWriters(editId) {
       const f = b.dataset.hide ? $(`[data-hide="${b.dataset.hide}"]`) : $(`[data-${b.dataset.up ? 'up' : 'down'}="${b.dataset.up ? +b.dataset.up - 1 : +b.dataset.down + 1}"]`);
       (f && !f.disabled ? f : $('#wrows button:not([disabled])'))?.focus();
     } catch (err) {
-      toast(/sort|hidden|column/i.test(err.message || '') ? 'Falta aplicar o supabase/escritores.sql no Supabase' : 'Não foi possível salvar: ' + (err.message || 'erro'));
+      toast(/sort|hidden|column/i.test(err.message || '') ? 'Falta aplicar o supabase/migracoes/05-escritores.sql no Supabase' : 'Não foi possível salvar: ' + (err.message || 'erro'));
       draw();
     }
   };

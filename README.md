@@ -15,7 +15,7 @@ blog/
 ├── .github/workflows/   publicar-site.yml: gera as páginas e publica no GitHub Pages; testes.yml: roda os testes a cada envio
 ├── tests/               Testes do site e das regras do banco (tests/README.md); rodam com python3 tests/rodar.py
 ├── scripts/             build.mjs e templates.mjs: gerador das páginas de cada artigo
-├── supabase/            schema.sql (banco novo) e arquivos de migração (banco já existente), incl. painel-e-criadores.sql
+├── supabase/            migracoes/ (o banco, em arquivos numerados na ordem de aplicação) e avulsos/ (acertos pontuais); ver supabase/README.md
 ├── assets/              favicon.svg, favicon.png e og-default.png (imagem padrão de prévia de link)
 ├── css/                 variables, base, layout, components, featured, responsive
 └── js/
@@ -35,7 +35,7 @@ blog/
 
 ### 2. Criar o banco
 1. Menu **SQL Editor > New query**.
-2. Cole todo o conteúdo de `supabase/schema.sql` e clique em **Run** (rode só uma vez).
+2. Rode, um de cada vez e na ordem dos números, os arquivos de `supabase/migracoes/`: cole todo o conteúdo do arquivo e clique em **Run**. Detalhes em `supabase/README.md`.
 
 ### 3. Ligar o blog ao projeto
 1. Em **Project Settings > API**, copie a **Project URL** e a chave **anon / publishable**.
@@ -72,7 +72,7 @@ mas só ganha página própria na próxima execução (até ~30 min). Para publi
 Observação: o GitHub desliga workflows agendados depois de 60 dias sem nenhuma atividade no repositório; se acontecer, reative na aba Actions.
 
 **Endereços legíveis (slug):** o endereço vem do título (`/post/cinco-habitos-para-escrever-melhor/`). Mudar o título **não** muda o endereço;
-só muda se você editar o campo "Endereço do artigo" no editor. Em banco já existente, rode `supabase/migracao-slugs.sql` uma vez.
+só muda se você editar o campo "Endereço do artigo" no editor. Um banco criado antes de 22/10/2026, sem a coluna dos endereços, precisa de `supabase/avulsos/migracao-slugs.sql` uma vez.
 
 **Testar o gerador no seu computador** (precisa do Node 18+): `node scripts/build.mjs` cria a pasta `_site/`; para ver,
 `cd _site` e `python3 -m http.server 8000`.
@@ -113,11 +113,11 @@ Histórico:
 - `1.12.2` — bastidores: os testes do site e do banco passaram a morar no repositório (`tests/`) e a rodar no GitHub a cada envio; o site só é publicado com o código que passou neles.
 - `1.12.1` — verificação do login: código de idioma no formato que o Turnstile espera (some o aviso no console).
 - `1.12.0` — verificação contra robôs na janela de login (Cloudflare Turnstile), em Entrar, Primeiro acesso e Esqueci a senha; quase sempre invisível, e só carregada quando a janela abre. Para valer, ligue no Supabase em Authentication › Bot and Abuse Protection, com a chave secreta.
-- `1.11.1` — segurança: o card de um escritor oculto só é lido por ele mesmo e pelo administrador (`supabase/perfis-ocultos.sql`), e as curtidas e leituras ganharam limite por endereço, sem guardar o IP (`supabase/limite-de-curtidas-e-leituras.sql`).
-- `1.11.0` — a edição de um artigo publicado feita por criador passa por revisão: o artigo continua no ar e a edição fica pendente até o administrador aprovar ou devolver (Painel › Revisar edição); artigo publicado só é excluído pelo administrador. Requer `supabase/revisao-de-edicoes.sql`. Também: o link de retorno do login só aceita caminhos do próprio site, e a janela Devolver ganhou Cancelar à esquerda e Devolver à direita.
+- `1.11.1` — segurança: o card de um escritor oculto só é lido por ele mesmo e pelo administrador (`supabase/migracoes/09-perfis-ocultos.sql`), e as curtidas e leituras ganharam limite por endereço, sem guardar o IP (`supabase/migracoes/10-limite-de-curtidas-e-leituras.sql`).
+- `1.11.0` — a edição de um artigo publicado feita por criador passa por revisão: o artigo continua no ar e a edição fica pendente até o administrador aprovar ou devolver (Painel › Revisar edição); artigo publicado só é excluído pelo administrador. Requer `supabase/migracoes/08-revisao-de-edicoes.sql`. Também: o link de retorno do login só aceita caminhos do próprio site, e a janela Devolver ganhou Cancelar à esquerda e Devolver à direita.
 - `1.10.2` — editor: a tela de carregamento já aparece no formato do editor, com o painel na lateral (antes mostrava o formato antigo e pulava); a caixa Avisos do painel passa a se chamar Atalhos.
 - `1.10.1` — editor: as dicas de uso foram para a caixa Avisos do painel; campo do título na mesma largura da caixa do texto.
-- `1.10.0` — editor: categorias em caixas de seleção (a primeira é a principal; "+" abre a próxima, até 3), título em caixa grande com a letra dos títulos, rótulos Título e Conteúdo maiores, prévia do card no painel e barra de formatação numa linha só no celular. A data do artigo passa a ser a da primeira publicação (supabase/data-de-publicacao.sql).
+- `1.10.0` — editor: categorias em caixas de seleção (a primeira é a principal; "+" abre a próxima, até 3), título em caixa grande com a letra dos títulos, rótulos Título e Conteúdo maiores, prévia do card no painel e barra de formatação numa linha só no celular. A data do artigo passa a ser a da primeira publicação (supabase/migracoes/07-data-de-publicacao.sql).
 - `1.9.0` — editor: várias imagens no texto (sem limite; colar ou arrastar várias de uma vez), vídeo do YouTube (botão na barra; player sem cookies no artigo), listas com subitens (Tab e Shift+Tab, até 3 níveis) e linha divisória (botão ou "---"); janelas do editor com Cancelar à esquerda e Aplicar à direita.
 - `1.8.0` — editor de artigos: rascunho automático guardado no navegador e aviso ao sair sem salvar; atalhos ao digitar ("- ", "1. ", "## ", "> ") e de teclado (títulos, listas, tachado, limpar, Ctrl+S); contagem de palavras e rodinha no resumo; título e texto na coluna principal, com painel do artigo ao lado (categorias, resumo, capa, publicação) e atalho de salvar no topo. Tempo de leitura ("4 min") nos artigos e cards, calculado do texto.
 - `1.7.2` — faixa "Todos os artigos": categoria sobre a capa, como nos outros cards; o título diminui a letra só o necessário para caber inteiro.
@@ -143,7 +143,7 @@ Histórico:
 - `1.3.3` — aba Caixas do painel com a prévia da coluna lateral à direita, que acompanha a edição (título, ícone e texto) antes de salvar.
 - `1.3.2` — painel, aba Artigos: miniatura da capa ao lado do título e ações (Editar, Publicar, Excluir…) como links embaixo dele; a faixa de cada artigo ficou bem mais baixa, e no celular os dados vão em três colunas.
 - `1.3.1` — painel (e as outras telas do app) abre mais rápido: papel do usuário e dados carregados ao mesmo tempo; enquanto carrega, a tela já tem o formato certo e um esqueleto do conteúdo no lugar de "Carregando…".
-- `1.3.0` — caixas da lateral editáveis no painel (aba Caixas): Avisos fixo abaixo da busca, que pode ser ocultado, e caixas livres no fim da lateral, que podem ser adicionadas, excluídas, reordenadas e ocultadas, cada uma com seu ícone. Requer `supabase/caixas-da-lateral.sql`.
+- `1.3.0` — caixas da lateral editáveis no painel (aba Caixas): Avisos fixo abaixo da busca, que pode ser ocultado, e caixas livres no fim da lateral, que podem ser adicionadas, excluídas, reordenadas e ocultadas, cada uma com seu ícone. Requer `supabase/migracoes/06-caixas-da-lateral.sql`.
 - `1.2.1` — modo leitura também na edição de artigos (Novo e Editar), onde já abre com a coluna lateral recolhida. Quadro de avisos passa a se chamar "Avisos", com ícone da flecha e o ponto da logomarca; os ícones também aparecem antes dos títulos das caixas da lateral.
 - `1.2.0` — modo leitura só nas páginas dos artigos. Botão "Ref." no editor: os parágrafos selecionados ficam no formato das referências bibliográficas (letra menor, alinhados à esquerda, espaço simples).
 - `1.1.0` — modo leitura (telas grandes): a seta acima da coluna lateral a recolhe em botões com ícones, e a coluna principal ocupa o lugar das duas; cada ícone abre a sua caixa ao lado. Toda página abre com as duas colunas.
@@ -161,21 +161,21 @@ Histórico:
 
 ## Painel, criadores e visualizações
 
-Rode `supabase/painel-e-criadores.sql` uma vez no SQL Editor (banco já existente; em banco novo o `schema.sql` já inclui tudo).
+Vem de `supabase/migracoes/02-painel-e-criadores.sql`.
 
 - **Painel** (`#/painel`): lista compacta de artigos com filtros (busca, categoria, autor, situação, destaque, período) e ordenação; aba **Meu perfil** (nome de exibição e foto) e aba **Equipe** (só administrador).
 - **Papéis**: administrador (tudo) e criador (cria artigos, envia para revisão, edita só os seus e exclui só os que não estão publicados; não publica nem destaca). O administrador publica ou devolve com observação.
-- **Edição de artigo publicado por criador** (rode `supabase/revisao-de-edicoes.sql`): o artigo continua no ar como está; o que o criador altera vira uma edição pendente, que ele salva como rascunho ou envia para revisão. O administrador revê em Painel › Artigos › **Revisar edição** e aprova (a versão nova substitui a publicada, no mesmo endereço) ou devolve com observação.
+- **Edição de artigo publicado por criador** (rode `supabase/migracoes/08-revisao-de-edicoes.sql`): o artigo continua no ar como está; o que o criador altera vira uma edição pendente, que ele salva como rascunho ou envia para revisão. O administrador revê em Painel › Artigos › **Revisar edição** e aprova (a versão nova substitui a publicada, no mesmo endereço) ou devolve com observação.
 - **Liberar um criador**: Painel › Equipe › e-mail. A pessoa usa **Entrar › Primeiro acesso**, escolhe a senha e confirma pelo e-mail. Só e-mails liberados ganham acesso.
 - **Visualizações**: cada artigo soma 1 leitura por visitante a cada 24h (equipe logada não conta). O número aparece no artigo, nos cards e no painel.
 - O build do site tolera o banco sem esse SQL (sai sem autor e sem contador), mas o painel e as leituras dependem dele.
 - **Verificação contra robôs no login** (Cloudflare Turnstile): crie um widget no painel da Cloudflare para o domínio do site, coloque a chave do site em `js/config.js` (`TURNSTILE_SITEKEY`), publique e só então ligue no Supabase, em Authentication › Bot and Abuse Protection › Enable CAPTCHA protection, com a chave secreta. A verificação vale para Entrar, Primeiro acesso e Esqueci a senha; quase sempre é invisível. Com a chave vazia, o site não mostra a verificação.
 - **Esqueci a senha**: em **Entrar › Esqueci a senha** a pessoa recebe um e-mail com o link para criar uma nova senha (a resposta é sempre a mesma, exista ou não a conta). No Supabase, em Authentication › URL Configuration, o Site URL deve ser `https://arcar.se` e o Redirect URLs deve incluir `https://arcar.se/**`.
-- **Categorias**: Painel › Categorias (só administrador) cria, renomeia (ou mescla, se o nome já existir) e exclui categorias; só dá para excluir as que nenhum artigo usa. No editor, o artigo recebe de 1 a 3 categorias escolhidas entre as cadastradas (a primeira é a principal). Rode `supabase/categorias.sql` uma vez.
-- **Trocar autoria**: `supabase/trocar-autoria.sql` passa os artigos do administrador que mais assina para o outro administrador (só com exatamente 2 administradores).
-- **Limite nas curtidas e leituras** (rode `supabase/limite-de-curtidas-e-leituras.sql`, depois do `curtidas.sql`): cada endereço de internet soma no máximo 20 leituras e 20 curtidas por artigo por dia e só desfaz curtidas que saíram dele mesmo. O IP não é guardado, só uma marca embaralhada que muda a cada dia e é apagada depois de dois dias.
-- **Perfis ocultos** (rode `supabase/perfis-ocultos.sql`): o card de um escritor oculto só é lido por ele mesmo e pelo administrador; nos artigos publicados continuam aparecendo o nome e a foto de quem assina.
-- **Curtir e compartilhar** (abaixo do artigo): curtida anônima, uma por navegador e que pode ser desfeita (rode `supabase/curtidas.sql`); botão **Compartilhar** ao lado, que abre um menu com **Copiar link** e **WhatsApp**. O link compartilhado é sempre a página gerada do artigo, que tem as tags de prévia.
+- **Categorias**: Painel › Categorias (só administrador) cria, renomeia (ou mescla, se o nome já existir) e exclui categorias; só dá para excluir as que nenhum artigo usa. No editor, o artigo recebe de 1 a 3 categorias escolhidas entre as cadastradas (a primeira é a principal). Rode `supabase/migracoes/03-categorias.sql` uma vez.
+- **Trocar autoria**: `supabase/avulsos/trocar-autoria.sql` passa a autoria dos artigos para um administrador escolhido pelo e-mail (artigos de criadores não são alterados).
+- **Limite nas curtidas e leituras** (rode `supabase/migracoes/10-limite-de-curtidas-e-leituras.sql`, depois do `04-curtidas.sql`): cada endereço de internet soma no máximo 20 leituras e 20 curtidas por artigo por dia e só desfaz curtidas que saíram dele mesmo. O IP não é guardado, só uma marca embaralhada que muda a cada dia e é apagada depois de dois dias.
+- **Perfis ocultos** (rode `supabase/migracoes/09-perfis-ocultos.sql`): o card de um escritor oculto só é lido por ele mesmo e pelo administrador; nos artigos publicados continuam aparecendo o nome e a foto de quem assina.
+- **Curtir e compartilhar** (abaixo do artigo): curtida anônima, uma por navegador e que pode ser desfeita (rode `supabase/migracoes/04-curtidas.sql`); botão **Compartilhar** ao lado, que abre um menu com **Copiar link** e **WhatsApp**. O link compartilhado é sempre a página gerada do artigo, que tem as tags de prévia.
 - **Imagens de prévia**: o build gera `og/<artigo>-<código>.jpg` (1200×630, JPEG leve) a partir da capa, com a biblioteca `sharp` instalada no GitHub Actions. Sem ela (ex.: build local), a prévia usa a capa original.
 - **Imagem no texto do artigo**: no máximo uma por artigo (a capa é à parte). Fica sempre centralizada, num parágrafo só dela, e só muda de lugar entre parágrafos (Subir/Descer, Alt+↑/↓ ou arrastando). Selecionada, mostra alças nas bordas e nos cantos para redimensionar (20% a 100% da coluna, proporcional); em **Cortar**, as mesmas alças escolhem a parte que aparece (o corte é feito só na exibição, a imagem original continua inteira). **Legenda** aparece embaixo, centralizada. No Markdown: `![descrição](endereço){w=60 c=x,y,largura,altura r=proporção}` e a legenda na linha de baixo.
 

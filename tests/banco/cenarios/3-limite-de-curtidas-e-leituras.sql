@@ -1,5 +1,5 @@
 -- Limite de 20 leituras e 20 curtidas por endereço, por artigo, por dia; ninguém desfaz curtida alheia.
--- (supabase/limite-de-curtidas-e-leituras.sql)
+-- (supabase/migracoes/10-limite-de-curtidas-e-leituras.sql)
 \set ON_ERROR_STOP off
 \pset format unaligned
 \pset tuples_only on

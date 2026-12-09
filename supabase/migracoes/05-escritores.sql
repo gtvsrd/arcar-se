@@ -1,6 +1,6 @@
 -- Arcar.se: página "Escritores" (antiga Contato) com um card por escritor.
 -- Rode UMA vez no Supabase (SQL Editor > New query > cole TODO o conteúdo > Run). Pode rodar de novo sem estragar nada.
--- Depende do painel-e-criadores.sql (profiles, admins, creators, is_admin(), is_creator()).
+-- Depende do 02-painel-e-criadores.sql (profiles, admins, creators, is_admin(), is_creator()).
 
 -- 1. Campos do card: texto de apresentação, redes/site, ordem e "ocultar"
 alter table public.profiles add column if not exists bio text not null default '';

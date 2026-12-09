@@ -3,7 +3,7 @@
 -- saindo numa consulta direta ao banco. Agora só o próprio escritor e o administrador leem um perfil oculto.
 -- O nome e a foto de quem assina um artigo publicado continuam aparecendo no artigo, mesmo com o card oculto.
 -- Rode UMA vez no Supabase (SQL Editor > New query > cole TODO o conteúdo > Run). Pode rodar de novo sem estragar nada.
--- Depende do painel-e-criadores.sql e do escritores.sql.
+-- Depende do 02-painel-e-criadores.sql e do 05-escritores.sql.
 
 -- 1. Quem lê cada perfil: os visíveis, todos; os ocultos, só o dono e o administrador
 drop policy if exists "perfis: leitura" on public.profiles;
