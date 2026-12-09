@@ -108,6 +108,7 @@ A versão aparece no rodapé (ex.: `v1.0.1`) e fica em `site.config.json`, no ca
 
 Histórico:
 
+- `1.12.10` — bastidores: as duas funções grandes do editor (`createRichEditor` em `js/utils/rich-editor.js` e `editor` em `js/views/editor-views.js`) divididas em partes por assunto; nada muda na tela.
 - `1.12.9` — bastidores: `js/utils/helpers.js` e `css/components.css` divididos por assunto (caixas da lateral, lista dos testes, imagens; artigo, escritores e editor, este só no app); `tests/estilos.py` compara o estilo final das telas antes e depois de mexer no CSS.
 - `1.12.8` — bastidores: sai o código de compatibilidade com banco antigo (o Avisos antigo, avisos de "falta aplicar tal SQL"); a geração do site passa a parar, em vez de publicar faltando autores ou caixas, se o Supabase não responder a alguma consulta.
 - `1.12.7` — bastidores: o HTML do menu e da coluna lateral, que existia em dois lugares, fica só em `js/views/side-views.js`; mais testes da leitura.
