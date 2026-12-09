@@ -108,6 +108,7 @@ A versão aparece no rodapé (ex.: `v1.0.1`) e fica em `site.config.json`, no ca
 
 Histórico:
 
+- `1.12.3` — bastidores: a publicação passou a ter duas etapas (gerar o pacote e publicar), o que acaba com a falha intermitente "No artifacts named github-pages"; as rodadas agendadas foram para os minutos 13 e 43, porque nos minutos 00 e 30 o GitHub vinha rodando só de 1 a 3 vezes por dia.
 - `1.12.2` — bastidores: os testes do site e do banco passaram a morar no repositório (`tests/`) e a rodar no GitHub a cada envio; o site só é publicado com o código que passou neles.
 - `1.12.1` — verificação do login: código de idioma no formato que o Turnstile espera (some o aviso no console).
 - `1.12.0` — verificação contra robôs na janela de login (Cloudflare Turnstile), em Entrar, Primeiro acesso e Esqueci a senha; quase sempre invisível, e só carregada quando a janela abre. Para valer, ligue no Supabase em Authentication › Bot and Abuse Protection, com a chave secreta.
