@@ -203,9 +203,16 @@ async function checkRole() {
   if (admin || creator) me = { id: data.session.user.id, email: data.session.user.email };
 }
 
-/** Entra com e-mail e senha. Retorna 'admin', 'creator', 'semacesso' (conta sem permissão) ou null (senha errada). */
-async function login(email, password) {
-  const { error } = await sb.auth.signInWithPassword({ email, password });
+/** A chamada foi recusada pela verificação contra robôs do Supabase (faltou, venceu ou já foi usada)? */
+const erroDeVerificacao = (e) => !!e && (e.code === 'captcha_failed' || /captcha/i.test(e.message || ''));
+
+/**
+ * Entra com e-mail e senha. Retorna 'admin', 'creator', 'semacesso' (conta sem permissão) ou null (senha errada).
+ * `captchaToken`: resultado da verificação contra robôs (auth.js); o Supabase só confere se a proteção estiver ligada lá.
+ */
+async function login(email, password, captchaToken) {
+  const { error } = await sb.auth.signInWithPassword({ email, password, options: { captchaToken } });
+  if (error && erroDeVerificacao(error)) throw error; // não é senha errada: a tela pede para tentar de novo
   if (error) return null;
   await checkRole();
   if (!staff()) {
@@ -217,11 +224,11 @@ async function login(email, password) {
 }
 
 /** Primeiro acesso de um criador: cria a conta (o Supabase envia um e-mail de confirmação). Só vale para e-mails liberados pelo admin. */
-async function firstAccess(email, password) {
+async function firstAccess(email, password, captchaToken) {
   const { error } = await sb.auth.signUp({
     email,
     password,
-    options: { emailRedirectTo: appUrl() },
+    options: { emailRedirectTo: appUrl(), captchaToken },
   });
   if (error) throw error;
 }
@@ -364,8 +371,8 @@ async function cancelInvite(email) {
 }
 
 /** Envia por e-mail o link para criar uma nova senha. A resposta é a mesma exista ou não a conta (não revela quem tem acesso). */
-async function sendPasswordReset(email) {
-  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: appUrl() });
+async function sendPasswordReset(email, captchaToken) {
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: appUrl(), captchaToken });
   if (error) throw error;
 }
 

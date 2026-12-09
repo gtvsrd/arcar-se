@@ -2038,3 +2038,9 @@ a.voltar:hover {
   margin: 8px 0 0;
   font-size: 14px;
 }
+
+/* Janela de login: verificação contra robôs (Cloudflare Turnstile). Fica vazia, sem ocupar espaço, na maioria das
+   vezes; só aparece quando o Turnstile precisa de um clique da pessoa. */
+.lcap:not(:empty) {
+  margin: 14px 0 0;
+}
