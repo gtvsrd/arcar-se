@@ -11,7 +11,9 @@ on:
     types: [completed]
     branches: [main]
   schedule:
-    - cron: '*/30 * * * *'
+    # duas vezes por hora, fora dos minutos mais disputados (:00 e :30), em que o GitHub atrasa ou pula as rodadas
+    # agendadas: com '*/30' ele vinha rodando só de 1 a 3 vezes por dia
+    - cron: '13,43 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -25,13 +27,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  publicar:
+  # Duas etapas separadas, como o GitHub recomenda: uma gera o site e guarda o pacote, a outra publica o pacote.
+  # Quando as duas ficavam juntas, a publicação procurava o pacote 0,3 s depois de guardá-lo e, em mais de 1 a cada
+  # 10 vezes, a lista de pacotes do GitHub ainda não o mostrava ("No artifacts named github-pages were found").
+  gerar:
     # depois de um envio de código: só publica se os testes passaram
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      pacote: ${{ steps.nome.outputs.pacote }}
     steps:
       - name: Escolher o código que passou nos testes
         id: codigo
@@ -57,8 +61,35 @@ jobs:
         env:
           # endereço real do site (muda sozinho se o repositório for renomeado ou ganhar domínio próprio)
           SITE_URL: ${{ steps.pages.outputs.base_url }}
+      - name: Nome do pacote
+        id: nome
+        # um nome por tentativa: ao mandar "rodar de novo", o pacote novo não se confunde com o da tentativa anterior
+        run: echo "pacote=github-pages-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v3
         with:
+          name: ${{ steps.nome.outputs.pacote }}
           path: _site
+
+  publicar:
+    needs: gerar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Esperar o pacote aparecer na lista do GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACOTE: ${{ needs.gerar.outputs.pacote }}
+        run: |
+          # a mesma consulta que a publicação faz; só segue quando o pacote está lá (até 2 minutos)
+          for i in $(seq 1 60); do
+            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$PACOTE" --jq '.total_count' 2>/dev/null || echo 0)
+            if [ "$n" = 1 ]; then echo "Pacote $PACOTE na lista (consulta $i)"; exit 0; fi
+            sleep 2
+          done
+          echo "O pacote $PACOTE não apareceu na lista em 2 minutos"; exit 1
       - id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ needs.gerar.outputs.pacote }}
