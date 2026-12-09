@@ -89,12 +89,14 @@ const authNav = (function () {
     bar.innerHTML = `${meLink(fallback, '')}
      <div class="staffbar-links"><a href="${ROOT}#/painel">Painel</a><a href="${ROOT}#/novo" title="Novo artigo">Novo</a><button type="button" id="out">Sair</button></div>`;
     bar.hidden = false;
-    // nome e foto do perfil (tabela pública "profiles")
-    if (user.id && typeof SUPABASE_URL !== 'undefined')
-      fetch(`${SUPABASE_URL}/rest/v1/profiles?select=display_name,avatar_url&user_id=eq.${encodeURIComponent(user.id)}`, {
-        headers: { apikey: SUPABASE_ANON_KEY },
-      })
-        .then((r) => (r.ok ? r.json() : []))
+    // nome e foto do próprio perfil. Vai com a sessão da pessoa: um perfil oculto só é entregue ao dono e ao
+    // administrador. Se a sessão guardada já venceu, tenta sem ela (basta para os perfis visíveis).
+    if (user.id && typeof SUPABASE_URL !== 'undefined') {
+      const perfil = (token) =>
+        fetch(`${SUPABASE_URL}/rest/v1/profiles?select=display_name,avatar_url&user_id=eq.${encodeURIComponent(user.id)}`, {
+          headers: { apikey: SUPABASE_ANON_KEY, ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+        }).then((r) => (r.ok ? r.json() : Promise.reject()));
+      (sess.access_token ? perfil(sess.access_token).catch(() => perfil()) : perfil())
         .then((d) => {
           const p = d[0];
           const cur = bar.querySelector('.nav-me');
@@ -102,6 +104,7 @@ const authNav = (function () {
             cur.outerHTML = meLink(p.display_name || fallback, /^https?:\/\//.test(p.avatar_url || '') ? p.avatar_url : '');
         })
         .catch(() => {});
+    }
     document.getElementById('out').onclick = async () => {
       try {
         if (typeof sb !== 'undefined' && sb) await sb.auth.signOut(); // código da equipe já carregado
