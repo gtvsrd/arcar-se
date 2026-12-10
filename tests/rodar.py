@@ -40,7 +40,21 @@ def porta_livre():
         return s.getsockname()[1]
 
 
+def cabecalhos():
+    """Os cabeçalhos de segurança que a Cloudflare manda no site de verdade (cloudflare/cabecalhos.txt)."""
+    linhas = (RAIZ / 'cloudflare/cabecalhos.txt').read_text(encoding='utf8').splitlines()
+    return [tuple(x.strip() for x in l.split(':', 1)) for l in linhas if l.strip() and not l.startswith('#')]
+
+
 class Quieto(http.server.SimpleHTTPRequestHandler):
+    """Serve os arquivos com os mesmos cabeçalhos de segurança do site no ar: o que eles bloqueiam aparece nos testes."""
+    CABECALHOS = cabecalhos()
+
+    def end_headers(self):
+        for nome, valor in self.CABECALHOS:
+            self.send_header(nome, valor)
+        super().end_headers()
+
     def log_message(self, *a):
         pass
 

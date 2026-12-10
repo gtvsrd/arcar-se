@@ -17,7 +17,7 @@ window.turnstile={render(box,o){__ts.renders.push({sitekey:o.sitekey,theme:o.the
 with navegador() as b:
     def abrir_login(chave='0xTESTE', script='stub', auth='ok', w=1280):
         reset(); S['role']='admin'; S['uid']='u1'  # depois de entrar, a pessoa é administradora
-        ctx=b.new_context(viewport={'width':w,'height':900}); pg=ctx.new_page(); pg.errs=[]; pg.on('pageerror',lambda e:pg.errs.append(str(e)))
+        ctx=b.new_context(viewport={'width':w,'height':900}); pg=ctx.new_page(); pg.errs=[]; pg.on('pageerror',lambda e:pg.errs.append(str(e))); vigiar_csp(pg)
         pg.cf=[]    # chamadas à Cloudflare
         pg.auth=[]  # chamadas de login ao Supabase: (qual, código de verificação enviado)
         def cf(route):
@@ -50,7 +50,7 @@ with navegador() as b:
     chk('T2 visitante na página inicial: não baixa a verificação', not pg.cf)
     pg.click('#in'); pg.wait_for_selector('#dlg[open]'); pg.wait_for_timeout(150)
     entrar(pg,senha='errada12')  # clica antes de a conferência terminar: espera por ela
-    pg.wait_for_function("document.querySelector('#lerr').textContent.length>0"); r=ts(pg)
+    esperar(pg, "document.querySelector('#lerr').textContent.length>0"); r=ts(pg)
     chk('T2 janela aberta: baixa e desenha com as opções certas', len(pg.cf)==1 and r['renders']==[{'sitekey':'0xTESTE','theme':'light','language':'pt-br','size':'flexible','appearance':'interaction-only','onde':'lcap'}], str(r['renders']))
     chk('T2 clique apressado espera o código; senha errada mostra a mensagem de sempre', pg.auth==[('token','tok-1')] and 'E-mail ou senha incorretos' in pg.inner_text('#lerr'), str(pg.auth)+' '+pg.inner_text('#lerr'))
     pg.wait_for_timeout(500); chk('T2 depois da tentativa pede outro código', ts(pg)['resets']==1)
@@ -60,14 +60,14 @@ with navegador() as b:
 
     # T3 esqueci a senha e primeiro acesso
     pg=abrir_login(); pg.goto(B+'#/'); pg.wait_for_selector('.card'); pg.click('#in'); pg.wait_for_selector('#dlg[open]')
-    pg.click('#lforgot'); pg.fill('#u','a@b.c'); pg.click('#lok'); pg.wait_for_function("document.querySelector('#lerr').textContent.length>0")
-    pg.click('#lforgot'); pg.click('#lfirst'); pg.fill('#u','novo@b.c'); pg.fill('#p','segredo1'); pg.wait_for_timeout(500); pg.click('#lok'); pg.wait_for_function("document.querySelector('#lerr').textContent.includes('confirmação')")
+    pg.click('#lforgot'); pg.fill('#u','a@b.c'); pg.click('#lok'); esperar(pg, "document.querySelector('#lerr').textContent.length>0")
+    pg.click('#lforgot'); pg.click('#lfirst'); pg.fill('#u','novo@b.c'); pg.fill('#p','segredo1'); pg.wait_for_timeout(500); pg.click('#lok'); esperar(pg, "document.querySelector('#lerr').textContent.includes('confirmação')")
     chk('T3 esqueci a senha e primeiro acesso levam o código (um para cada)', pg.auth==[('recover','tok-1'),('signup','tok-2')], str(pg.auth)); 
     pg.click('#lcancel'); pg.wait_for_timeout(200); pg.click('#in'); pg.wait_for_selector('#dlg[open]'); pg.wait_for_timeout(900)
     chk('T3 reabrir a janela desenha de novo', len(ts(pg)['renders'])==2 and len(pg.cf)==1); pg.context.close()
 
     # T4 o Supabase recusa a verificação
-    pg=abrir_login(auth='captcha'); pg.goto(B+'#/'); pg.wait_for_selector('.card'); pg.click('#in'); pg.wait_for_selector('#dlg[open]'); pg.wait_for_timeout(800); entrar(pg); pg.wait_for_function("document.querySelector('#lerr').textContent.length>0")
+    pg=abrir_login(auth='captcha'); pg.goto(B+'#/'); pg.wait_for_selector('.card'); pg.click('#in'); pg.wait_for_selector('#dlg[open]'); pg.wait_for_timeout(800); entrar(pg); esperar(pg, "document.querySelector('#lerr').textContent.length>0")
     chk('T4 verificação recusada: mensagem própria, não "senha incorreta"', 'verificação de segurança não terminou' in pg.inner_text('#lerr'), pg.inner_text('#lerr')); pg.context.close()
 
     # T5 programa da Cloudflare bloqueado (extensão, rede): a tentativa segue sem o código
@@ -77,6 +77,6 @@ with navegador() as b:
     # T6 página gerada de artigo, tema escuro, celular
     pg=abrir_login(w=390); pg.add_init_script("localStorage.setItem('blog_theme','dark')"); pg.goto(B2+'post/a0/'); pg.wait_for_selector('#in'); pg.wait_for_timeout(300)
     chk('T6 página gerada: visitante não baixa a verificação', not pg.cf)
-    pg.click('#in'); pg.wait_for_selector('#dlg[open]'); pg.wait_for_function("window.__ts && __ts.renders.length==1"); pg.wait_for_timeout(800); entrar(pg); pg.wait_for_selector('#staffbar:not([hidden])'); pg.wait_for_timeout(300)
+    pg.click('#in'); pg.wait_for_selector('#dlg[open]'); esperar(pg, "window.__ts && __ts.renders.length==1"); pg.wait_for_timeout(800); entrar(pg); pg.wait_for_selector('#staffbar:not([hidden])'); pg.wait_for_timeout(300)
     chk('T6 página gerada: desenha no tema escuro e entra com o código', ts(pg)['renders'][0]['theme']=='dark' and pg.auth==[('token','tok-1')] and not pg.errs, str(pg.auth)+str(pg.errs)[:120]); pg.context.close()
 fim()

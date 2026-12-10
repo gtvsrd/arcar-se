@@ -1,0 +1,18 @@
+# Cabeçalhos de segurança do arcar.se, enviados pela Cloudflare (Rules > Transform Rules > Modify Response Header).
+# Um por linha, "Nome: valor". Este arquivo é a fonte: os testes de tests/site/ servem o site com estes mesmos
+# cabeçalhos e falham se o navegador bloquear alguma coisa do site. Ao mudar aqui, mude na Cloudflare.
+#
+# Content-Security-Policy, origem por origem:
+#   script-src   o próprio site e a verificação contra robôs do login (Cloudflare Turnstile)
+#   style-src    o próprio site, os estilos escritos nos elementos (style="...") e as fontes do Google
+#   img-src      qualquer endereço https (capas e imagens coladas nos artigos), data: e blob: (prévias do editor)
+#   connect-src  o Supabase (banco, login e imagens)
+#   frame-src    a verificação contra robôs e os vídeos do YouTube nos artigos
+#   frame-ancestors 'none'  ninguém mostra o site dentro de outro (o mesmo que X-Frame-Options: DENY)
+# Strict-Transport-Security: o navegador só abre o arcar.se por https durante um ano (nos testes, por http, não vale).
+Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' https:; connect-src 'self' https://zwnauuiwqdsjlurwptvd.supabase.co wss://zwnauuiwqdsjlurwptvd.supabase.co; frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com https://www.youtube.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()
