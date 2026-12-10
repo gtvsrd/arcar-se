@@ -109,6 +109,7 @@ A versão aparece no rodapé (ex.: `v1.0.1`) e fica em `site.config.json`, no ca
 
 Histórico:
 
+- `1.14.0` — testes (ainda fechados para o público): teste completo do Mapa da Personalidade (IPIP-NEO-120, 120 frases, cinco traços e 30 facetas, com normas dos dados de Johnson, 2014); idade e sexo nas instruções dos dois testes, com comparação pelo grupo mais parecido; traduções das frases editáveis pelo administrador no site (Testes › Traduções e "Editar tradução" no modo de análise), com histórico e versão; página Testes › Metodologia com origem das frases, bases, cálculo, limitações e referências. Também: a faixa do resultado (mais baixo, na média, mais alto) volta a aparecer, e os avisos ganham borda fina na caixa inteira no lugar da barra grossa. Requer `supabase/migracoes/13-traducoes-dos-testes.sql` para salvar traduções; sem ela, os testes usam as frases do código.
 - `1.13.6` — bastidores: as páginas geradas e o `sitemap.xml` dizem que o público do blog é o Brasil (hreflang `pt-BR` e `x-default` para o Google, meta `content-language` para o Bing), já que o domínio .se é da Suécia.
 - `1.13.5` — reloginho ao lado do tempo de leitura (cards, destaque e artigo); nos cards dos escritores, as redes e contatos aparecem só pelo ícone (o nome, o site ou o e-mail aparece ao passar o mouse).
 - `1.13.4` — bastidores: DNS do arcar.se na Cloudflare, com proxy e os cabeçalhos de segurança no ar; `cloudflare/cabecalhos.txt` libera o Web Analytics da Cloudflare e `cloudflare/README.md` segue o painel novo.
