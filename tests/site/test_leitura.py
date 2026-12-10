@@ -43,7 +43,7 @@ with navegador() as b:
     lado = pg.inner_text('#side')
     chk('L6 lateral: Avisos e caixa livre do painel; a oculta e o texto da página antiga não aparecem', 'Aviso de teste' in lado and 'Leituras do mês' in lado and 'Caixa oculta' not in lado and 'ANTIGO' not in lado)
     chk('L7 a página antiga "avisos" não entra no menu nem na lista de páginas', 'Quadro de Avisos' not in pg.inner_text('#nav') + lado)
-    pg.fill('#q', 'poeta'); pg.press('#q', 'Enter'); pg.wait_for_function("location.hash.startsWith('#/busca/')"); pg.wait_for_timeout(400)
+    pg.fill('#q', 'poeta'); pg.press('#q', 'Enter'); esperar(pg, "location.hash.startsWith('#/busca/')"); pg.wait_for_timeout(400)
     chk('L5 busca da lateral leva aos resultados', pg.evaluate('location.hash') == '#/busca/poeta' and pg.locator('.grid .card', has_text='poeta').count() >= 1)
     ir(pg, '#/', '.grid .card')
     lado_app = pg.locator('#side').evaluate(SEM_O_QUE_VARIA)

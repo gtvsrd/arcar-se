@@ -15,6 +15,7 @@ blog/
 ├── .github/workflows/   publicar-site.yml: gera as páginas e publica no GitHub Pages; testes.yml: roda os testes a cada envio
 ├── tests/               Testes do site e das regras do banco (tests/README.md); rodam com python3 tests/rodar.py
 ├── scripts/             build.mjs e templates.mjs: gerador das páginas de cada artigo
+├── cloudflare/          DNS, proxy e cabeçalhos de segurança do arcar.se (cabecalhos.txt é a fonte; ver cloudflare/README.md)
 ├── supabase/            migracoes/ (o banco, em arquivos numerados na ordem de aplicação) e avulsos/ (acertos pontuais); ver supabase/README.md
 ├── assets/              favicon.svg, favicon.png e og-default.png (imagem padrão de prévia de link)
 ├── css/                 variables, base, layout, components (gerais), artigo, escritores, editor (só no app), featured, panel, testes, responsive

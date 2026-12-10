@@ -144,6 +144,14 @@ def navegador():
             b.close()
 
 
+def vigiar_csp(pg):
+    """O que os cabeçalhos de segurança (cloudflare/cabecalhos.txt) bloquearem na página também vai para pg.errs."""
+    pg.context.add_init_script(
+        "document.addEventListener('securitypolicyviolation', (e) => console.error('Bloqueado pela CSP: ' + e.effectiveDirective + ' ' + e.blockedURI))"
+    )
+    pg.on('console', lambda m: m.text.startswith('Bloqueado pela CSP') and pg.errs.append(m.text))
+
+
 def abrir(b, uid=None, role=None, w=1280, hh=1000, fuso='America/Sao_Paulo'):
     """Nova aba, como `uid` no papel `role` (sem os dois: visitante). Erros de script ficam em pg.errs."""
     S['role'] = role
@@ -153,11 +161,22 @@ def abrir(b, uid=None, role=None, w=1280, hh=1000, fuso='America/Sao_Paulo'):
     pg = ctx.new_page()
     pg.errs = []
     pg.on('pageerror', lambda e: pg.errs.append(str(e)))
+    vigiar_csp(pg)
     if uid:
         ctx.add_init_script("localStorage.setItem('sb-zwnauuiwqdsjlurwptvd-auth-token', %s)" % json.dumps(json.dumps(sessao(uid))))
     pg.route('**/*.supabase.co/**', responder)
     pg.route('**/fonts.g*/**', lambda r: r.abort())  # as fontes do Google não fazem falta aos testes
     return pg
+
+
+def esperar(pg, js, ms=10000):
+    """Espera a expressão `js` ficar verdadeira na página. Faz o papel do wait_for_function do Playwright, que roda a
+    expressão com eval, e eval é bloqueado pelos cabeçalhos de segurança do site (cloudflare/cabecalhos.txt)."""
+    for _ in range(ms // 100):
+        if pg.evaluate(js):
+            return
+        pg.wait_for_timeout(100)
+    raise TimeoutError('a página não chegou a: ' + js)
 
 
 def ir(pg, rota, seletor):

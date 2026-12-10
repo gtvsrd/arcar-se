@@ -119,7 +119,7 @@ function panelPosts() {
      <div><b>${pend + pendEd.length}</b><span>Em revisão</span></div>
      ${db.viewsOk ? `<div><b>${total.toLocaleString('pt-BR')}</b><span>Leituras</span></div>` : ''}
    </div>
-   <form class="pfilters" id="pf" onsubmit="return false" aria-label="Filtros">
+   <form class="pfilters" id="pf" aria-label="Filtros">
      <label>Buscar<input type="text" id="pf-q" value="${esc(PF.q)}" placeholder="Título, categoria…"></label>
      <label>Categoria<select id="pf-cat">${opt('', 'Todas', PF.cat)}${cats.map((c) => opt(c, c, PF.cat)).join('')}</select></label>
      ${admin ? `<label>Autor<select id="pf-author">${opt('', 'Todos', PF.author)}${authors.map((a) => opt(a || '-', authorName(a), PF.author || '')).join('')}</select></label>` : ''}
@@ -215,7 +215,8 @@ function panelPosts() {
     bindDel();
   };
 
-  // filtros
+  // filtros (Enter no campo de busca não envia o formulário)
+  $('#pf').onsubmit = (e) => e.preventDefault();
   const bind = (id, key) => {
     const el = $(id);
     if (el) el.oninput = () => ((PF[key] = el.value), draw());
