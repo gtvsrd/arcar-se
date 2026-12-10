@@ -1,8 +1,8 @@
 /* Cards dos escritores: página Escritores, card de quem escreveu no fim dos artigos e "Ler mais" (js/utils/ler-mais.js). */
 
 /* ---------- Cards dos escritores (página Escritores e, mais baixo, no fim dos artigos) ----------
-   Altura fixa em qualquer tela: o nome e as redes ocupam sempre uma linha (o que não cabe vira "…", e em cards
-   estreitos as redes ficam só com o ícone), e a apresentação tem um número fixo de linhas, cortada com "…".
+   Altura fixa em qualquer tela: o nome e as redes ocupam sempre uma linha (o nome que não cabe vira "…" e as redes
+   aparecem só pelo ícone), e a apresentação tem um número fixo de linhas, cortada com "…".
    Assim nada empurra o card para baixo quando a janela estreita. */
 .art--writers h1 {
   margin-bottom: 22px;
@@ -120,20 +120,8 @@
   gap: 6px;
   min-width: 0;
 }
-.wr-txt {
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/* com 3 redes ou mais, só os ícones (o nome de cada rede aparece ao passar o mouse); com até 2, só em cards estreitos */
-.writer-links:has(li:nth-child(3)) .wr-txt {
-  display: none;
-}
+/* as redes aparecem só com o ícone; o nome de cada uma aparece ao passar o mouse */
 @container (max-width: 360px) {
-  .wr-txt {
-    display: none;
-  }
   .writer-links {
     gap: 4px 11px;
   }

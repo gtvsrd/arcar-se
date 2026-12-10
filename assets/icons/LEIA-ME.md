@@ -5,3 +5,4 @@
 - `instagram.svg`, `x.svg`, `youtube.svg`: também do [Simple Icons](https://simpleicons.org) (repositório oficial, CC0 1.0).
   Usados só nos links dos cards da página Escritores; as marcas pertencem aos seus donos.
 - `site.svg`, `email.svg`: desenhados para o blog (genéricos).
+- `relogio.svg`: desenhado para o blog (genérico); fica ao lado do tempo de leitura dos artigos.

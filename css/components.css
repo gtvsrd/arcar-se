@@ -106,6 +106,20 @@ a.cover-cat:hover {
 .meta .draft {
   margin-left: 0;
 }
+/* Tempo de leitura com um reloginho à esquerda (cards, destaque e artigo aberto) */
+.tleitura {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.tl-ico {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  background: currentColor;
+  -webkit-mask: url('../assets/icons/relogio.svg') center / contain no-repeat;
+  mask: url('../assets/icons/relogio.svg') center / contain no-repeat;
+}
 /* Autor com foto pequena (artigo, card e painel) */
 .byline {
   display: inline-flex;

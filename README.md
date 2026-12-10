@@ -109,6 +109,7 @@ A versão aparece no rodapé (ex.: `v1.0.1`) e fica em `site.config.json`, no ca
 
 Histórico:
 
+- `1.13.5` — reloginho ao lado do tempo de leitura (cards, destaque e artigo); nos cards dos escritores, as redes e contatos aparecem só pelo ícone (o nome, o site ou o e-mail aparece ao passar o mouse).
 - `1.13.4` — bastidores: DNS do arcar.se na Cloudflare, com proxy e os cabeçalhos de segurança no ar; `cloudflare/cabecalhos.txt` libera o Web Analytics da Cloudflare e `cloudflare/README.md` segue o painel novo.
 - `1.13.3` — bastidores: cabeçalhos de segurança em `cloudflare/cabecalhos.txt` (enviados pela Cloudflare; os testes servem o site com eles e falham se algo for bloqueado), o script do `index.html` foi para `js/rota-interna.js` e o filtro do painel deixou de usar `onsubmit` no HTML.
 - `1.13.2` — bastidores: o banco avisa o GitHub quando muda algo das páginas geradas (artigo publicado, página, caixa, perfil, criadores) e o site é publicado na hora; a publicação agendada fica de reserva. Requer `supabase/migracoes/12-aviso-ao-github.sql` e o token no Vault.

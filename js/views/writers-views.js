@@ -33,7 +33,7 @@ function writerLinkUrl(k, v) {
   }
 }
 
-/** Texto do link: nome da rede; no site, o domínio; no e-mail, o endereço. */
+/** Nome do link (dica ao passar o mouse e leitor de tela): nome da rede; no site, o domínio; no e-mail, o endereço. */
 function writerLinkText(k, url) {
   if (k === 'email') return url.replace(/^mailto:/, '');
   if (k === 'site') return url.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
@@ -49,7 +49,9 @@ function writerCardHTML(w, autor = false) {
     const url = writerLinkUrl(n.k, (w.links || {})[n.k]);
     if (!url) return '';
     const ext = n.k !== 'email';
-    return `<li><a href="${e(url)}" title="${e(writerLinkText(n.k, url))}"${ext ? ' target="_blank" rel="noopener me"' : ''}><span class="wr-ico wr-ico--${n.k}" aria-hidden="true"></span><span class="wr-txt">${e(writerLinkText(n.k, url))}</span></a></li>`;
+    // só o ícone; o nome da rede (ou o domínio, ou o e-mail) aparece ao passar o mouse e é lido pelo leitor de tela
+    const txt = e(writerLinkText(n.k, url));
+    return `<li><a href="${e(url)}" title="${txt}" aria-label="${txt}"${ext ? ' target="_blank" rel="noopener me"' : ''}><span class="wr-ico wr-ico--${n.k}" aria-hidden="true"></span></a></li>`;
   }).join('');
   const bio = String(w.bio || '')
     .trim()

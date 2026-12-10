@@ -201,7 +201,7 @@ const tempoLeitura = (body) => Math.max(1, Math.round(contarPalavras(body) / 200
 /** Tempo de leitura de um artigo como aparece no site: "4 min" (por extenso na dica ao passar o mouse). */
 const tempoLeituraHTML = (p) => {
   const m = Math.max(1, Math.round(palavrasDe(p) / 200));
-  return `<span class="tleitura" title="Tempo de leitura: ${m} ${m === 1 ? 'minuto' : 'minutos'}">${m} min</span>`;
+  return `<span class="tleitura" title="Tempo de leitura: ${m} ${m === 1 ? 'minuto' : 'minutos'}"><span class="tl-ico" aria-hidden="true"></span>${m} min</span>`;
 };
 
 /** Tira a formatação do Markdown e devolve só o texto (usado em resumos e descrições). */
