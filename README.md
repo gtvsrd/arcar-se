@@ -108,6 +108,7 @@ A versão aparece no rodapé (ex.: `v1.0.1`) e fica em `site.config.json`, no ca
 
 Histórico:
 
+- `1.13.1` — bastidores: cliente Supabase 2.45.4 → 2.120.0 (`js/vendor/supabase.js`).
 - `1.13.0` — a lista de artigos vem sem o texto completo: o tempo de leitura dos cards vem da contagem de palavras feita pelo banco, a busca roda no banco e o texto de um artigo só é buscado quando ele é aberto (leitura e editor) ou antes de excluir e apagar imagens sem uso. Requer `supabase/migracoes/11-lista-sem-texto.sql`; sem ela, o site baixa tudo como antes.
 - `1.12.11` — bastidores: teste da ordem dos scripts e dos nomes globais (`tests/site/test_ordem_dos_scripts.py`); `markdown.js` passa a carregar antes de `caixas.js`, que depende dele.
 - `1.12.10` — bastidores: as duas funções grandes do editor (`createRichEditor` em `js/utils/rich-editor.js` e `editor` em `js/views/editor-views.js`) divididas em partes por assunto; nada muda na tela.
