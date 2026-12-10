@@ -3,7 +3,12 @@
  * O visual vem dos mesmos arquivos CSS do app; aqui só montamos o HTML.
  */
 
-/** Monta o <head> comum (título, descrição, link canônico, prévias de link e dados estruturados). */
+/**
+ * Monta o <head> comum (título, descrição, idioma e região, link canônico, prévias de link e dados estruturados).
+ * Idioma e região: o domínio .se é da Suécia e o Google o trata como sinal de site sueco; o hreflang (Google) e o
+ * content-language (Bing) dizem que o público é o Brasil. O hreflang aponta para a própria página (só há a versão
+ * pt-BR) e o x-default diz que ela vale também para quem busca em outro idioma.
+ */
 export function headMeta({ title, description, canonical, type = 'website', image, imageSize, site, jsonLd, noindex = false }) {
   const { esc } = site.helpers;
   const meta = (attr, name, value) => `<meta ${attr}="${name}" content="${esc(value)}" />`;
@@ -11,7 +16,9 @@ export function headMeta({ title, description, canonical, type = 'website', imag
   return [
     `<meta name="description" content="${esc(description)}" />`,
     noindex ? '<meta name="robots" content="noindex" />' : '',
+    meta('http-equiv', 'content-language', site.config.language),
     canonical ? `<link rel="canonical" href="${esc(canonical)}" />` : '',
+    ...(canonical && !noindex ? hreflangs(canonical, site.config.language).map(([lang, href]) => `<link rel="alternate" hreflang="${esc(lang)}" href="${esc(href)}" />`) : []),
     meta('property', 'og:site_name', site.config.siteName),
     meta('property', 'og:locale', site.config.locale),
     meta('property', 'og:type', type),
@@ -37,6 +44,12 @@ export function headMeta({ title, description, canonical, type = 'website', imag
     .filter(Boolean)
     .join('\n    ');
 }
+
+/** Versões da página para o hreflang (no <head> e no sitemap.xml): o idioma do site e o x-default, as duas no mesmo endereço. */
+export const hreflangs = (url, language) => [
+  [language, url],
+  ['x-default', url],
+];
 
 /** JSON seguro para ficar dentro de <script> (impede fechar a tag por engano). */
 const safeJson = (o) => JSON.stringify(o).replace(/</g, '\\u003c');

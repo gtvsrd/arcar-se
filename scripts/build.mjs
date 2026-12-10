@@ -15,7 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
-import { homeMain, headMeta, navHTML, sideHTML, postPage, fixedPage, notFoundPage, writersPage, redirectPage } from './templates.mjs';
+import { homeMain, headMeta, navHTML, sideHTML, postPage, fixedPage, notFoundPage, writersPage, redirectPage, hreflangs } from './templates.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.resolve(ROOT, process.env.OUT_DIR || '_site');
@@ -247,10 +247,12 @@ write('index.html', index);
 
 // sitemap e robots
 const day = (d) => new Date(d).toISOString().slice(0, 10);
-const url = (loc, lastmod) => `  <url><loc>${loc}</loc>${lastmod ? `<lastmod>${day(lastmod)}</lastmod>` : ''}</url>`;
+// cada endereço leva as mesmas versões do hreflang que a página tem no <head> (templates.mjs > hreflangs)
+const alternates = (loc) => hreflangs(loc, config.language).map(([lang, href]) => `<xhtml:link rel="alternate" hreflang="${lang}" href="${href}"/>`).join('');
+const url = (loc, lastmod) => `  <url><loc>${loc}</loc>${lastmod ? `<lastmod>${day(lastmod)}</lastmod>` : ''}${alternates(loc)}</url>`;
 write(
   'sitemap.xml',
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n` +
     [
       url(base + '/', posts[0] && posts[0].date),
       ...pages.map((g) => url(`${base}/pagina/${g.slug}/`)),
