@@ -1,8 +1,9 @@
 # Gera as páginas dos artigos a partir do Supabase e publica o site no GitHub Pages.
 # O site é sempre montado com o código mais recente da main QUE PASSOU NOS TESTES (.github/workflows/testes.yml):
 # um envio de código que quebra algum teste não chega ao site, que continua na última versão boa.
-# Roda: quando os testes de um envio para a main terminam, a cada 30 minutos (pega artigos novos/editados, com o
-# mesmo código já aprovado) e manualmente (aba Actions > Run workflow).
+# Roda: quando os testes de um envio para a main terminam; quando o banco avisa que mudou algo das páginas geradas
+# (artigo publicado, página, caixa, perfil: supabase/migracoes/12-aviso-ao-github.sql); a cada 30 minutos, como
+# reserva para algum aviso perdido; e manualmente (aba Actions > Run workflow).
 name: Publicar site
 
 on:
@@ -14,6 +15,8 @@ on:
     # duas vezes por hora, fora dos minutos mais disputados (:00 e :30), em que o GitHub atrasa ou pula as rodadas
     # agendadas: com '*/30' ele vinha rodando só de 1 a 3 vezes por dia
     - cron: '13,43 * * * *'
+  repository_dispatch:
+    types: [conteudo]
   workflow_dispatch:
 
 permissions:

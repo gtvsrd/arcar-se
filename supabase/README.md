@@ -27,12 +27,13 @@ Todos, menos o `01-base.sql`, podem ser rodados de novo sem estragar nada.
 | `09-perfis-ocultos.sql` | Perfil de escritor oculto só é lido por ele e pelo administrador. |
 | `10-limite-de-curtidas-e-leituras.sql` | Limite de curtidas e leituras por endereço, sem guardar o IP. |
 | `11-lista-sem-texto.sql` | Palavras de cada artigo contadas pelo banco e busca no banco, para o site baixar a lista de artigos sem o texto. Rode antes de publicar a versão do site que usa. |
+| `12-aviso-ao-github.sql` | O banco avisa o GitHub quando muda algo das páginas geradas, e o site é publicado na hora. Precisa de um token do GitHub guardado no Vault (instruções no começo do arquivo). |
 
 O banco do site em produção tem todos aplicados, até o `10`.
 
 ## Mudança nova no banco
 
-1. Crie o arquivo com o próximo número (`11-...sql`). Ele deve poder ser rodado de novo sem erro: use
+1. Crie o arquivo com o próximo número (`13-...sql`). Ele deve poder ser rodado de novo sem erro: use
    `create table if not exists`, `create or replace function`, `drop policy if exists` antes de `create policy`.
 2. Escreva um cenário em `tests/banco/cenarios/` que confira a regra nova e rode `python3 tests/rodar.py banco`.
    O teste aplica a pasta inteira na ordem, então um arquivo novo entra sozinho.
