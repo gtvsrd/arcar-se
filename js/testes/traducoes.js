@@ -4,14 +4,12 @@
  * banco e passam por cima. O texto do código fica guardado em `txt0`, para comparar e para voltar a ele.
  * Cada frase salva sobe a revisão da tradução do teste: a versão mostrada fica "pt-BR-0.1-r3", por exemplo.
  *
- * Depende de: api.js (sb, admin) e rapido-itens.js.
+ * Depende de: api.js (sb, admin) e definicoes.js.
  */
 
-/** Testes com tradução editável: frases e versão da tradução no código. */
+/** Testes com tradução editável (os de js/testes/definicoes.js): frases e versão da tradução no código. */
 function trdTestes() {
-  return {
-    rapido: { itens: TESTE_RAPIDO_ITENS, versao: TESTE_RAPIDO_VERSAO },
-  };
+  return TESTES_DEF;
 }
 
 /** Estado carregado do banco: revisão de cada teste e as frases mudadas (teste → item → { texto, em }). */

@@ -202,11 +202,21 @@ Vem de `supabase/migracoes/02-painel-e-criadores.sql`.
 
 ## Testes de autoconhecimento (#/testes)
 
-Testes Big Five gratuitos e anônimos: tudo roda no navegador e nada é enviado ao servidor.
-- `js/testes/big-five.js`: traços, escala de resposta, textos provisórios e pontuação;
-- `js/testes/rapido-itens.js`: os 50 marcadores do IPIP (domínio público) traduzidos (versão preliminar);
-- `js/testes/rapido-normas.js`: percentis provisórios, **gerados** por `scripts/normas/rapido.mjs`;
-- `js/views/testes-views.js`: página de lista, perguntas e resultado. A lista de testes (e a caixa "Testes" da lateral) fica em `TESTES`, em `js/testes/lista.js`.
+Testes Big Five gratuitos e anônimos, o **Mapa da Personalidade** em duas versões: rápida (50 frases) e completa
+(IPIP-NEO-120: 120 frases, cinco traços e 30 facetas). Tudo roda no navegador; as respostas, a idade e o sexo não são
+enviados ao servidor.
+- `js/testes/big-five.js`: traços, facetas, escala de resposta, textos provisórios, grupos de idade e sexo e o cálculo do percentil;
+- `js/testes/rapido-itens.js` e `js/testes/completo-itens.js`: as frases do IPIP (domínio público) traduzidas (versão preliminar);
+- `js/testes/definicoes.js`: os dois testes (frases, escalas, de onde vêm as normas);
+- `js/testes/traducoes.js` e `js/views/testes-traducoes.js`: frases editadas pelo administrador no site (Testes › Traduções), com histórico (`supabase/migracoes/13-traducoes-dos-testes.sql`);
+- `js/views/testes-views.js` e `js/views/testes-analise.js`: lista, instruções, perguntas, resultado e o modo de análise do administrador. A lista de testes (e a caixa "Testes" da lateral) fica em `TESTES`, em `js/testes/lista.js`.
 
-Para refazer os percentis do teste rápido: baixe `IPIP-FFM-data-8Nov2018.zip` em https://openpsychometrics.org/_rawdata/,
-descompacte e rode `node scripts/normas/rapido.mjs caminho/para/data-final.csv`.
+Normas (percentis provisórios), todas **geradas** por scripts em `scripts/normas/`:
+- teste rápido, geral: `js/testes/rapido-normas.js`. Baixe `IPIP-FFM-data-8Nov2018.zip` em https://openpsychometrics.org/_rawdata/,
+  descompacte e rode `node scripts/normas/rapido.mjs caminho/para/data-final.csv`;
+- teste rápido, por idade e sexo: `js/testes/dados/rapido-grupos.json`. Baixe `BIG5.zip` no mesmo endereço, descompacte e rode
+  `node scripts/normas/rapido-grupos.mjs caminho/para/BIG5/data.csv`;
+- teste completo: `js/testes/dados/completo-normas.json`. Baixe `IPIP120.dat` em https://osf.io/wxvth/ e rode
+  `node scripts/normas/completo.mjs caminho/para/IPIP120.dat`.
+
+Os `.json` de `js/testes/dados/` só são baixados quando alguém abre o teste.

@@ -1,53 +1,76 @@
 /**
- * Testes de autoconhecimento: página #/testes (lista e explicação) e o teste rápido (#/testes/rapido).
+ * Testes de autoconhecimento: página #/testes (lista e explicação) e os dois testes do Mapa da Personalidade,
+ * #/testes/rapido e #/testes/completo (definidos em js/testes/definicoes.js), com as mesmas telas: instruções com
+ * idade e sexo, frases (uma por tela no celular, 10 por tela no computador) e resultado.
  * Tudo roda no navegador: as respostas ficam só nesta aba (sessionStorage) e nada é enviado ao servidor.
  */
 
-const TR_CHAVE = 'arcarse-teste-rapido';
-/** Crédito curto da versão rápida, mostrado nas instruções e no resultado (os créditos completos ficam em #/testes). */
-const TR_CREDITO =
-  'Frases do <a href="https://ipip.ori.org/" target="_blank" rel="noopener">International Personality Item Pool</a>, em domínio público: versão de 50 itens dos marcadores Big Five de Goldberg (1992), traduzida pelo Arcar.se.';
+/** Teste aberto agora (TESTES_DEF.rapido ou .completo) e as normas dele, quando já carregadas. */
+let TR = TESTES_DEF.rapido;
+let TRN = null;
+/** Idade e sexo da última vez, para já virem marcados no outro teste ou ao refazer. */
+const TR_PERFIL_CHAVE = 'arcarse-testes-perfil';
 /** Celular: uma frase por tela. Telas maiores: páginas de 10. */
 const TR_CELULAR = window.matchMedia('(max-width: 640px)');
 const trPorTela = () => (TR_CELULAR.matches ? 1 : 10);
 
+/** Título do teste aberto, como aparece na lista. */
+const trTitulo = () => (TESTES.find((t) => t.slug === TR.slug) || {}).titulo || TESTES_NOME;
+/** Crédito curto do teste aberto, nas instruções e no resultado (os créditos completos ficam em #/testes). */
+const trCredito = () =>
+  `Frases do <a href="https://ipip.ori.org/" target="_blank" rel="noopener">International Personality Item Pool</a>, em domínio público: ${TR.credito}, traduzida pelo Arcar.se.`;
+
 /**
- * Estado do teste rápido: respostas (0 = sem resposta), `item` = primeira frase da tela atual (-1 = ainda nas
- * instruções), se terminou e quando começou. Guardar a frase (e não a página) deixa trocar entre celular e
- * computador no meio do teste sem perder o lugar.
+ * Estado do teste aberto: respostas (0 = sem resposta), `item` = primeira frase da tela atual (-1 = ainda nas
+ * instruções), se terminou, quando começou, e idade e sexo (0 e '' = preferiu não dizer). Guardar a frase (e não a
+ * página) deixa trocar entre celular e computador no meio do teste sem perder o lugar.
  */
 function trCarregar() {
   try {
-    const s = JSON.parse(sessionStorage.getItem(TR_CHAVE) || 'null');
-    if (s && s.versao === TESTE_RAPIDO_VERSAO && Array.isArray(s.respostas) && s.respostas.length === TESTE_RAPIDO_ITENS.length) {
+    const s = JSON.parse(sessionStorage.getItem(TR.sessao) || 'null');
+    if (s && s.versao === TR.versao && Array.isArray(s.respostas) && s.respostas.length === TR.itens.length) {
       if (s.item === undefined) s.item = s.pagina >= 0 ? s.pagina * 10 : -1; // estado salvo pela versão com páginas
+      if (s.idade === undefined) Object.assign(s, { idade: 0, sexo: '' }); // começado antes de o teste perguntar
       return s;
     }
   } catch (e) {}
-  return { versao: TESTE_RAPIDO_VERSAO, respostas: new Array(TESTE_RAPIDO_ITENS.length).fill(0), item: -1, fim: false, inicio: 0 };
+  return { versao: TR.versao, respostas: new Array(TR.itens.length).fill(0), item: -1, fim: false, inicio: 0, idade: 0, sexo: '' };
 }
 function trSalvar(s) {
   try {
-    sessionStorage.setItem(TR_CHAVE, JSON.stringify(s));
+    sessionStorage.setItem(TR.sessao, JSON.stringify(s));
   } catch (e) {}
 }
+function trPerfilLer() {
+  try {
+    return JSON.parse(sessionStorage.getItem(TR_PERFIL_CHAVE) || 'null');
+  } catch (e) {
+    return null;
+  }
+}
 
-/** Rotas: #/testes (lista), #/testes/rapido, #/testes/completo (em breve) e #/testes/traducoes (administrador). */
+/** Rotas: #/testes (lista), #/testes/rapido, #/testes/completo e #/testes/traducoes (administrador). */
 async function testes(v) {
   if (v === 'traducoes') return testesTraducoes(); // js/views/testes-traducoes.js
   const t = TESTES.find((x) => x.slug === v);
   if (!t) return testesLista();
-  if (!testeDisponivel(t)) return testeEmBreve(t); // ainda não lançado (ou fechado para quem não é administrador)
+  if (!testeDisponivel(t) || !TESTES_DEF[v]) return testeEmBreve(t); // ainda não lançado (ou fechado para quem não é administrador)
+  TR = TESTES_DEF[v];
+  TRN = null;
   // frases cuja tradução o administrador mudou no site (js/testes/traducoes.js); uma busca por visita
-  const aqui = location.hash;
-  await trdCarregar();
+  // normas: baixadas já ao abrir (o completo vem de um arquivo à parte); o modo de análise espera por elas
+  const aqui = location.hash,
+    normas = testeNormas(TR)
+      .then((n) => (TRN = n))
+      .catch(() => null);
+  await Promise.all([trdCarregar(), trAnaliseLigada() ? normas : null]);
   if (location.hash !== aqui) return;
-  if (v === 'rapido') return testeRapido();
-  testeEmBreve(t);
+  testeAbrir();
 }
 
 /** Página com a lista de testes e o que é preciso saber antes de fazer. */
 function testesLista() {
+  const nr = TESTE_RAPIDO_NORMAS.n.toLocaleString('pt-BR');
   trocar(
     '#main',
     `<article class="art testes">
@@ -69,10 +92,11 @@ function testesLista() {
       <div class="body">
         <p>O <b>Mapa da Personalidade</b> mede o <b>Big Five</b>, ou Cinco Grandes Fatores, o modelo de personalidade mais estudado na psicologia. Ele descreve cinco grandes traços:
         abertura à experiência, conscienciosidade, extroversão, amabilidade e neuroticismo. Cada pessoa fica em algum ponto de cada traço;
-        não existe resultado certo ou errado, nem um "tipo" fixo.</p>
+        não existe resultado certo ou errado, nem um "tipo" fixo. A versão completa também mostra as seis facetas de cada traço.</p>
         <ul>
           <li><b>É para autoconhecimento e reflexão.</b> Não é uma avaliação psicológica, não dá diagnóstico e não substitui a conversa com um profissional.</li>
           <li><b>É anônimo.</b> Você não precisa de conta, e suas respostas não saem do seu navegador.</li>
+          <li><b>Idade e sexo servem só para comparar</b> o seu resultado com o de pessoas parecidas com você. Você pode preferir não dizer.</li>
           <li><b>Para quem tem 14 anos ou mais.</b></li>
           <li><b>As frases vêm de questionários científicos em domínio público</b>, com a origem indicada abaixo. A tradução para o português é do Arcar.se e ainda está em versão preliminar.</li>
           <li><b>Os percentis são provisórios.</b> Por enquanto, seu resultado é comparado com respostas dadas em inglês, principalmente nos Estados Unidos. Ainda não há uma base brasileira.</li>
@@ -83,9 +107,10 @@ function testesLista() {
         <ul>
           <li><b>Frases:</b> <a href="https://ipip.ori.org/" target="_blank" rel="noopener">International Personality Item Pool (IPIP)</a>, um banco de itens de personalidade em domínio público criado por Lewis R. Goldberg e mantido pelo Oregon Research Institute.</li>
           <li><b>Versão rápida:</b> versão de 50 itens dos marcadores Big Five de Goldberg (1992).</li>
-          <li><b>Versão completa, em preparação:</b> IPIP-NEO-120, de John A. Johnson (2014).</li>
-          <li><b>Tradução:</b> Arcar.se, versão preliminar ${esc(trdVersao('rapido'))}.</li>
-          <li><b>Base de comparação dos percentis provisórios:</b> ${TESTE_RAPIDO_NORMAS.n.toLocaleString('pt-BR')} respostas do <a href="https://openpsychometrics.org/" target="_blank" rel="noopener">Open-Source Psychometrics Project</a>.</li>
+          <li><b>Versão completa:</b> IPIP-NEO-120, de John A. Johnson (2014).</li>
+          <li><b>Tradução:</b> Arcar.se, versões preliminares ${esc(trdVersao('rapido'))} da rápida e ${esc(trdVersao('completo'))} da completa.</li>
+          <li><b>Base de comparação da versão rápida:</b> ${nr} respostas do <a href="https://openpsychometrics.org/" target="_blank" rel="noopener">Open-Source Psychometrics Project</a> e, na comparação por idade e sexo, 19.357 respostas da base BIG5 do mesmo projeto.</li>
+          <li><b>Base de comparação da versão completa:</b> 403.951 respostas dos dados públicos de Johnson (2014), com idade e sexo, disponíveis no <a href="https://osf.io/tbmh5/" target="_blank" rel="noopener">Open Science Framework</a>.</li>
         </ul>
         <p class="hint">Referências:</p>
         <ul class="hint testes-refs">
@@ -113,37 +138,79 @@ function testeEmBreve(t) {
   );
 }
 
-/** Teste rápido: instruções, perguntas (uma por tela no celular, 10 por tela no computador) e resultado. */
-function testeRapido() {
+/** Abre o teste no ponto em que a pessoa parou: instruções, frases ou resultado. */
+function testeAbrir() {
   const s = trCarregar();
   if (s.fim) return trResultado(s);
   if (s.item < 0) return trInicio(s);
   trPagina(s);
 }
 
+/** Campos de idade e sexo das instruções. */
+function trPerfilHTML(s) {
+  const p = s.item >= 0 || s.fim ? s : trPerfilLer() || {},
+    idade = p.idade === undefined ? '' : String(p.idade),
+    sexo = p.sexo === undefined ? null : p.sexo;
+  const idades = [];
+  for (let i = 14; i <= 99; i++) idades.push(`<option value="${i}"${idade === String(i) ? ' selected' : ''}>${i} anos</option>`);
+  const op = (v, rot) => `<label class="tr-perfil-op"><input type="radio" name="tr-sexo" value="${v}"${sexo === v ? ' checked' : ''}><span>${rot}</span></label>`;
+  return `<fieldset class="tr-perfil">
+    <legend>Sobre você</legend>
+    <p class="hint">Para comparar o seu resultado com o de pessoas parecidas com você. Fica só neste navegador, como as respostas.</p>
+    <div class="tr-perfil-campos">
+      <label class="tr-perfil-idade">Idade
+        <select id="tr-idade"><option value=""${idade === '' ? ' selected' : ''}>Escolha</option><option value="0"${idade === '0' ? ' selected' : ''}>Prefiro não dizer</option>${idades.join('')}</select>
+      </label>
+      <div class="tr-perfil-sexo" role="radiogroup" aria-labelledby="tr-sexo-rot">
+        <span id="tr-sexo-rot" class="tr-perfil-rot">Sexo</span>
+        <div class="tr-perfil-ops">${op('f', 'Feminino')}${op('m', 'Masculino')}${op('', 'Prefiro não dizer')}</div>
+      </div>
+    </div>
+    <p class="err" id="tr-perfil-err" role="status"></p>
+  </fieldset>`;
+}
+
 function trInicio(s) {
   trPainelColocar('');
   trFaixaSumir();
+  const n = TR.itens.length;
   trocar(
     '#main',
-    `<article class="art testes">
-      <h1>${esc(TESTES[0].titulo)}</h1>
+    `<article class="art testes" data-k="teste-${TR.slug}-inicio">
+      <h1>${esc(trTitulo())}</h1>
       <div class="body">
-        <p>Você vai ler <b>50 frases</b> sobre comportamentos do dia a dia. Para cada uma, marque o quanto ela descreve você. Leva cerca de 5 minutos.</p>
+        <p>Você vai ler <b>${n} frases</b> sobre comportamentos do dia a dia. Para cada uma, marque o quanto ela descreve você. Leva ${TR.duracao}.</p>
         <ul>
           <li>Pense em como você <b>geralmente é hoje</b>, não em como gostaria de ser.</li>
           <li>Compare-se com pessoas da sua idade.</li>
           <li>Não existe resposta certa. Responda com sinceridade e sem pensar demais em cada frase.</li>
         </ul>
-        <p class="hint">Suas respostas ficam só neste navegador e somem quando você fecha a aba.</p>
-        <p class="hint">${TR_CREDITO}</p>
       </div>
-      <div class="acts">${voltarHTML('#/testes', 'Testes')}<button class="btn acts-dir" id="tr-comecar" type="button">Começar</button></div>
+      ${trPerfilHTML(s)}
+      <div class="body">
+        <p class="hint">Suas respostas ficam só neste navegador e somem quando você fecha a aba.</p>
+        <p class="hint">${trCredito()}</p>
+      </div>
+      <div class="acts">${voltarHTML('#/testes', 'Testes')}<button class="btn acts-dir" id="tr-comecar" type="button">${s.item >= 0 ? 'Continuar' : 'Começar'}</button></div>
     </article>`,
   );
   $('#tr-comecar').onclick = () => {
-    s.item = 0;
-    s.inicio = Date.now();
+    const idade = $('#tr-idade').value,
+      sexo = document.querySelector('input[name="tr-sexo"]:checked');
+    const falta = [idade === '' && 'sua idade', !sexo && 'o sexo'].filter(Boolean);
+    if (falta.length) {
+      $('#tr-perfil-err').textContent = `Escolha ${falta.join(' e ')} para começar. Se preferir, marque "Prefiro não dizer".`;
+      return;
+    }
+    s.idade = +idade;
+    s.sexo = sexo.value;
+    try {
+      sessionStorage.setItem(TR_PERFIL_CHAVE, JSON.stringify({ idade: s.idade, sexo: s.sexo }));
+    } catch (e) {}
+    if (s.item < 0) {
+      s.item = 0;
+      s.inicio = Date.now();
+    }
     trSalvar(s);
     trPagina(s);
     window.scrollTo(0, 0);
@@ -151,7 +218,7 @@ function trInicio(s) {
 }
 
 function trPagina(s) {
-  const total = TESTE_RAPIDO_ITENS.length,
+  const total = TR.itens.length,
     porTela = trPorTela(),
     uma = porTela === 1, // celular: uma frase por tela
     de = Math.floor(Math.max(0, Math.min(s.item, total - 1)) / porTela) * porTela,
@@ -162,7 +229,8 @@ function trPagina(s) {
   s.item = de;
   const contagem = (n) =>
     uma ? `Frase ${de + 1} de ${total} · ${n} ${n === 1 ? 'respondida' : 'respondidas'}` : `Página ${de / porTela + 1} de ${Math.ceil(total / porTela)} · ${n} de ${total} frases respondidas`;
-  const itens = TESTE_RAPIDO_ITENS.slice(de, ate)
+  const itens = TR.itens
+    .slice(de, ate)
     .map((it, j) => {
       const i = de + j;
       return `<fieldset class="tr-item" data-i="${i}">
@@ -179,8 +247,8 @@ function trPagina(s) {
   // (reaproveitados, os botões de opção levariam a marcação antiga e um clique na mesma opção não contaria)
   trocar(
     '#main',
-    `<article class="art testes${uma ? ' tr-uma' : ''}" data-k="teste-rapido-${porTela}-${de}${anal ? '-analise' : ''}">
-      <h1>${esc(TESTES[0].titulo)}</h1>
+    `<article class="art testes${uma ? ' tr-uma' : ''}" data-k="teste-${TR.slug}-${porTela}-${de}${anal ? '-analise' : ''}">
+      <h1>${esc(trTitulo())}</h1>
       <div class="tr-progresso" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${respondidas}" aria-label="Frases respondidas">
         <span style="width:${(respondidas / total) * 100}%"></span>
       </div>
@@ -205,14 +273,13 @@ function trPagina(s) {
   form.onchange = (e) => {
     const f = e.target.closest('.tr-item');
     if (!f || e.target.type !== 'radio') return; // a caixa do editor de tradução também dispara "change"
-
     const i = +f.dataset.i,
       antes = s.respostas[i];
     s.respostas[i] = +e.target.value;
     if (anal) {
       $(`#tr-an-${i}`).innerHTML = trItemAnaliseHTML(i, s.respostas[i]);
       const aberto = $('#tr-vivo details').open;
-      $('#tr-vivo').innerHTML = trPainelAoVivoHTML(s.respostas, trUltimaMudanca(s.respostas, i, antes), TESTE_RAPIDO_ITENS[i].t);
+      $('#tr-vivo').innerHTML = trPainelAoVivoHTML(s.respostas, trUltimaMudanca(s.respostas, i, antes), TR.itens[i]);
       $('#tr-vivo details').open = aberto;
     }
     f.classList.remove('tr-falta');
@@ -273,6 +340,7 @@ function trPagina(s) {
     if (de === 0) {
       s.item = -1;
       trSalvar(s);
+      s.item = 0; // nas instruções, o botão vira "Continuar" e mantém idade e sexo
       return trInicio(s);
     }
     s.item = de - porTela;
@@ -315,11 +383,11 @@ function trFaixaAtualizar() {
     trFaixa.className = 'tr-faixa';
     trFaixa.setAttribute('aria-hidden', 'true'); // a barra de progresso da página já informa leitores de tela
     trFaixa.innerHTML = '<div class="tr-faixa-in"><span class="tr-faixa-nome"></span><span class="tr-faixa-n"></span></div><span class="tr-faixa-prog"></span>';
-    trFaixa.querySelector('.tr-faixa-nome').textContent = TESTES[0].titulo;
     document.body.appendChild(trFaixa);
   }
   const n = +pr.getAttribute('aria-valuenow'),
     total = +pr.getAttribute('aria-valuemax');
+  trFaixa.querySelector('.tr-faixa-nome').textContent = trTitulo();
   trFaixa.querySelector('.tr-faixa-n').textContent = `${n} de ${total}`;
   trFaixa.style.setProperty('--feito', n / total);
   trFaixa.classList.toggle('visivel', pr.getBoundingClientRect().bottom < 0);
@@ -341,48 +409,119 @@ window.addEventListener('scroll', trFaixaAgendar, { passive: true });
 window.addEventListener('resize', trFaixaAgendar);
 window.addEventListener('hashchange', () => setTimeout(trFaixaAtualizar, 0));
 
-/** Apaga as respostas e volta para as instruções. */
+/** Apaga as respostas e volta para as instruções (idade e sexo continuam marcados). */
 function trReiniciar() {
   try {
-    sessionStorage.removeItem(TR_CHAVE);
+    sessionStorage.removeItem(TR.sessao);
   } catch (e) {}
-  testeRapido();
+  testeAbrir();
   window.scrollTo(0, 0);
 }
 
-function trResultado(s) {
-  const pts = big5Pontuar(TESTE_RAPIDO_ITENS, s.respostas),
-    anal = trAnaliseLigada();
+/** Pontos de cada escala: { id: { soma, n, total, min, max } }, só das escalas com todas as frases respondidas. */
+function trSomas(respostas) {
+  const r = {};
+  for (const [id, e] of Object.entries(testeEscalas(TR))) {
+    let soma = 0,
+      n = 0;
+    for (const i of e.indices) {
+      const v = respostas[i];
+      if (v >= 1 && v <= 5) (soma += trPontos(TR.itens[i], v)), n++;
+    }
+    if (n === e.indices.length) r[id] = { soma, n, min: n, max: n * 5, media: soma / n };
+  }
+  return r;
+}
+
+/** Percentil de uma soma na escala `id`, no grupo `g` das normas carregadas. */
+const trPercentilDe = (id, soma, g) => big5Percentil(TRN.grupos[g].contagem[id], soma, TRN.escalas[id].min);
+
+/** Frase do percentil: "mais alto que 62% das mulheres de 18 a 24 anos da base de comparação". */
+function trPercentilTexto(p, g) {
+  const quem = g === 'geral' ? 'das pessoas' : `${g[0] === 'm' ? 'dos' : 'das'} ${big5GrupoRotulo(g)}`;
+  return p >= 50 ? `mais alto que ${p}% ${quem} da base de comparação` : `mais baixo que ${100 - p}% ${quem} da base de comparação`;
+}
+
+/** Resultado. As normas do completo vêm de um arquivo à parte: espera chegar antes de desenhar. */
+async function trResultado(s) {
+  trPainelColocar('');
+  trFaixaSumir();
+  if (!TRN) {
+    const aqui = location.hash;
+    if (!$('#main .tr-res')) $('#main').innerHTML = `<article class="art testes"><h1>Seu resultado</h1><p class="hint">Calculando…</p></article>`;
+    try {
+      TRN = await testeNormas(TR);
+    } catch (e) {
+      if (location.hash !== aqui) return;
+      trocar(
+        '#main',
+        `<article class="art testes"><h1>Seu resultado</h1>
+          <p>Não foi possível carregar a base de comparação agora. Suas respostas estão guardadas: tente de novo em instantes.</p>
+          <div class="acts">${voltarHTML('#/testes', 'Testes')}<button class="btn acts-dir" type="button" id="tr-tentar">Tentar de novo</button></div></article>`,
+      );
+      $('#tr-tentar').onclick = () => trResultado(s);
+      return;
+    }
+    if (location.hash !== aqui) return;
+  }
+  const pts = trSomas(s.respostas),
+    g = testeGrupo(TRN, s.idade, s.sexo),
+    pedido = big5GrupoChaves(s.idade, s.sexo)[0],
+    anal = trAnaliseLigada(),
+    esc_ = testeEscalas(TR);
+  const nivel = (f) => `<span class="tr-nivel tr-nivel--${f}">${BIG5_FAIXAS[f]}</span>`;
   const blocos = BIG5_ORDEM.map((t) => {
     const tr = BIG5_TRACOS[t],
-      g = pts[t];
-    if (!g) return '';
-    const p = TESTE_RAPIDO_NORMAS.percentis[t][g.soma - 10],
+      x = pts[t];
+    if (!x) return '';
+    const p = trPercentilDe(t, x.soma, g),
       f = big5Faixa(p);
+    const facetas = TR.facetas
+      ? `<div class="tr-facetas"><h3>Facetas</h3>${Object.keys(esc_)
+          .filter((id) => esc_[id].tipo === 'faceta' && esc_[id].traco === t && pts[id])
+          .map((id) => {
+            const fc = BIG5_FACETAS[id],
+              pf = trPercentilDe(id, pts[id].soma, g),
+              ff = big5Faixa(pf);
+            return `<div class="tr-fac">
+              <div class="tr-fac-topo"><span class="tr-fac-nome">${esc(fc.nome)}</span><span class="tr-fac-p">${nivel(ff)} <span class="tr-fac-num">percentil <b>${pf}</b></span></span></div>
+              <div class="tr-barra tr-barra--fina" aria-hidden="true"><span class="tr-marca" style="left:${pf}%"></span></div>
+              <p class="tr-fac-txt">${esc(ff === 0 ? fc.baixo : ff === 2 ? fc.alto : `Na média: ${fc.sobre}.`)}</p>
+              ${anal ? trResultadoFacetaAnaliseHTML(id, pts[id], s.respostas, g) : ''}
+            </div>`;
+          })
+          .join('')}</div>`
+      : '';
     return `<section class="tr-res">
-      <div class="tr-res-topo"><h2>${esc(tr.nome)}</h2><span class="tr-faixa tr-faixa--${f}">${BIG5_FAIXAS[f]}</span></div>
+      <div class="tr-res-topo"><h2>${esc(tr.nome)}</h2>${nivel(f)}</div>
       <p class="tr-sobre">${esc(tr.sobre[0].toUpperCase() + tr.sobre.slice(1))}</p>
       <div class="tr-barra" aria-hidden="true"><span class="tr-marca" style="left:${p}%"></span></div>
       <div class="tr-escala" aria-hidden="true"><span>Mais baixo</span><span>Na média</span><span>Mais alto</span></div>
-      <p class="tr-percentil"><b>Percentil ${p}</b>: ${p >= 50 ? `mais alto que ${p}% das pessoas` : `mais baixo que ${100 - p}% das pessoas`} da base de comparação.</p>
+      <p class="tr-percentil"><b>Percentil ${p}</b>: ${trPercentilTexto(p, g)}.</p>
       <p>${esc(tr.faixas[f])}</p>
-      ${anal ? trResultadoTracoAnaliseHTML(t, g, s.respostas) : ''}
+      ${anal ? trResultadoTracoAnaliseHTML(t, x, s.respostas, g) : ''}
+      ${facetas}
     </section>`;
   }).join('');
+  const grupoTxt =
+    g === 'geral'
+      ? 'A comparação é com todas as pessoas da base, sem separar por idade nem sexo.'
+      : `A comparação é com <b>${esc(big5GrupoRotulo(g))}</b>.`;
   trocar(
     '#main',
-    `<article class="art testes" data-k="teste-rapido-resultado${anal ? '-analise' : ''}">
+    `<article class="art testes" data-k="teste-${TR.slug}-resultado${anal ? '-analise' : ''}">
       <h1>Seu resultado</h1>
-      <p class="testes-lead">${esc(TESTES[0].titulo)}. Cada barra mostra onde você ficou em relação a outras pessoas que fizeram o teste.</p>
+      <p class="testes-lead">${esc(trTitulo())}. Cada barra mostra onde você ficou em relação a outras pessoas que fizeram o teste.</p>
+      <p class="tr-grupo">${grupoTxt}${g !== pedido && pedido !== 'geral' ? ' Ainda não há respostas suficientes do seu grupo exato na base.' : ''}</p>
       ${trAnaliseInterruptorHTML()}
-      ${anal ? trFormulaGeralHTML() : ''}
+      ${anal ? trFormulaGeralHTML(g) : ''}
       ${blocos}
       ${anal ? trResultadoTabelaHTML(s.respostas) : ''}
       <div class="notice tr-aviso">
         <p><b>Leia com carinho.</b> Este resultado é um retrato de como você se descreveu hoje. Personalidade muda ao longo da vida, e nenhum traço é melhor ou pior: cada um tem vantagens e desafios.</p>
-        <p>Os percentis são provisórios: a comparação usa ${TESTE_RAPIDO_NORMAS.n.toLocaleString('pt-BR')} respostas dadas em inglês, principalmente nos Estados Unidos. Isto não é uma avaliação psicológica.</p>
+        <p>Os percentis são provisórios: a comparação usa respostas dadas em inglês, principalmente nos Estados Unidos. Isto não é uma avaliação psicológica.</p>
       </div>
-      <p class="hint tr-credito">${TR_CREDITO} <a href="#/testes">Origem e créditos</a></p>
+      <p class="hint tr-credito">${trCredito()} <a href="#/testes">Origem e créditos</a></p>
       <div class="acts">
         ${voltarHTML('#/testes', 'Testes')}
         <button class="btn alt acts-dir" type="button" id="tr-refazer">Refazer o teste</button>
@@ -390,7 +529,5 @@ function trResultado(s) {
     </article>`,
   );
   $('#tr-refazer').onclick = trReiniciar;
-  trPainelColocar('');
-  trFaixaSumir();
   trAnaliseInterruptorLigar(() => trResultado(s));
 }

@@ -6,6 +6,13 @@ do modo de análise e o teste usando a redação salva no banco (ou a do código
 
 from base import *
 
+
+def comecar(pg):
+    """Nas instruções: idade e sexo (obrigatórios, com "Prefiro não dizer") e Começar."""
+    pg.select_option('#tr-idade', '30')
+    pg.check('input[name="tr-sexo"][value="f"]', force=True)
+    pg.click('#tr-comecar')
+
 with navegador() as b:
     # visitante: a página é restrita
     reset()
@@ -80,7 +87,7 @@ with navegador() as b:
     S['data']['teste_traducoes_revisao'] = [{'teste': 'rapido', 'revisao': 5}]
     pg = abrir(b, 'u1', 'admin')
     ir(pg, '#/testes/rapido', '#tr-comecar')
-    pg.click('#tr-comecar')
+    comecar(pg)
     pg.wait_for_selector('.tr-item')
     chk('teste mostra a frase editada no banco', pg.inner_text('.tr-item[data-i="0"] .tr-txt') == 'Sou a alma da festa.')
     chk('modo de análise marca a frase editada', 'editada no site' in pg.inner_text('#tr-an-0'))
@@ -103,7 +110,7 @@ with navegador() as b:
     pg = abrir(b, 'u1', 'admin')
     pg.route('**/rest/v1/teste_traducoes*', lambda r: r.fulfill(status=404, content_type='application/json', body='{"message":"relation does not exist"}'))
     ir(pg, '#/testes/rapido', '#tr-comecar')
-    pg.click('#tr-comecar')
+    comecar(pg)
     pg.wait_for_selector('.tr-item')
     chk('sem a tabela no banco, o teste usa o texto do código', pg.inner_text('.tr-item[data-i="0"] .tr-txt') == 'Sou quem anima a festa.')
     chk('sem erros de script sem a tabela', not pg.errs, pg.errs)

@@ -93,7 +93,7 @@ async function testesTraducoes() {
 }
 
 /** Rótulo de uma frase: traço (e faceta, no teste completo). */
-const trdRotulo = (it) => (it.f ? `${BIG5_TRACOS[it.t].nome} › ${it.fn}` : BIG5_TRACOS[it.t].nome);
+const trdRotulo = (it) => (it.f ? `${BIG5_TRACOS[it.t].nome} › ${BIG5_FACETAS[it.f].nome}` : BIG5_TRACOS[it.t].nome);
 
 function trdPagina() {
   const testes = trdTestes(),

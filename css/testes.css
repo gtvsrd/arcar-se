@@ -167,15 +167,17 @@
   color: var(--mut);
   margin: 2px 0 14px;
 }
-.tr-faixa {
+/* faixa do resultado (mais baixo, na média, mais alto); não confundir com .tr-faixa, a faixa fixa do topo */
+.tr-nivel {
   font-size: 13px;
   font-weight: 700;
   padding: 2px 10px;
   border-radius: 10px;
   background: var(--chip);
   color: var(--chip-ink);
+  white-space: nowrap;
 }
-.tr-faixa--1 {
+.tr-nivel--1 {
   background: none;
   border: 1px solid var(--ln);
   color: var(--mut);
@@ -229,6 +231,149 @@
   margin: 0;
   color: var(--mut);
   font-size: 15px;
+}
+
+/* grupo de comparação, logo abaixo do título do resultado */
+.tr-grupo {
+  margin: 0 0 18px;
+}
+
+/* facetas (teste completo): abaixo de cada traço, em barras mais finas */
+.tr-facetas {
+  margin: 18px 0 8px;
+  padding: 14px 16px 6px;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+}
+.tr-facetas h3 {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mut);
+  margin: 0 0 10px;
+}
+.tr-fac {
+  padding: 8px 0 10px;
+}
+.tr-fac + .tr-fac {
+  border-top: 1px solid var(--ln);
+}
+.tr-fac-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 10px;
+  margin-bottom: 8px;
+}
+.tr-fac-nome {
+  font-weight: 700;
+}
+.tr-fac-p {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.tr-fac-p .tr-nivel {
+  font-size: 12px;
+  padding: 1px 8px;
+}
+.tr-barra--fina {
+  height: 8px;
+}
+.tr-barra--fina .tr-marca {
+  width: 14px;
+  height: 14px;
+  border-width: 2px;
+}
+.tr-fac-txt {
+  margin: 8px 0 0;
+  font-size: 15.5px;
+  color: var(--mut);
+}
+.tr-an-res--fac {
+  margin-top: 8px;
+}
+
+/* idade e sexo, nas instruções */
+.tr-perfil {
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  padding: 14px 16px 6px;
+  margin: 18px 0 10px;
+}
+.tr-perfil legend {
+  font-weight: 700;
+  padding: 0 6px;
+}
+.tr-perfil > .hint {
+  margin: 0 0 12px;
+}
+.tr-perfil-campos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 28px;
+}
+.tr-perfil-idade {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tr-perfil-idade select {
+  width: auto;
+  min-width: 190px;
+  font: inherit;
+}
+.tr-perfil-sexo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tr-perfil-rot {
+  font-weight: 600;
+}
+.tr-perfil-ops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tr-perfil-op {
+  margin: 0;
+  font-weight: 400;
+  cursor: pointer;
+}
+.tr-perfil-op input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.tr-perfil-op span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  background: var(--sf);
+}
+.tr-perfil-op:hover span {
+  border-color: var(--ac);
+}
+.tr-perfil-op input:checked + span {
+  border-color: var(--ac);
+  background: var(--ac);
+  color: var(--ac2);
+  font-weight: 600;
+}
+.tr-perfil-op input:focus-visible + span {
+  outline: 2px solid var(--warm);
+  outline-offset: 2px;
+}
+.tr-perfil .err {
+  margin: 8px 0 4px;
 }
 
 @container (max-width: 600px) {
@@ -786,4 +931,11 @@
 }
 .trd-acts[hidden] {
   display: none;
+}
+.tr-fac-num {
+  font-size: 14px;
+  color: var(--mut);
+}
+.tr-fac-num b {
+  color: var(--ink);
 }
