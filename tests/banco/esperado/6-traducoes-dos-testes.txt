@@ -1,0 +1,39 @@
+1. visitante tenta salvar (não pode chamar a função):
+ERROR:  permission denied for function salvar_traducao
+2. visitante tenta gravar direto na tabela:
+ERROR:  permission denied for table teste_traducoes
+3. escritor tenta salvar:
+ERROR:  Apenas administradores
+CONTEXT:  PL/pgSQL function salvar_traducao(text,text,text) line 7 at RAISE
+4. escritor tenta gravar direto e mudar a revisão:
+ERROR:  permission denied for table teste_traducoes
+ERROR:  permission denied for table teste_traducoes_revisao
+5. administrador salva duas frases (revisão 1 e 2), com espaços sobrando:
+1
+2
+6. salvar a mesma redação de novo não muda nada (continua 2):
+2
+7. muda de novo e depois volta ao texto do código (3 e 4):
+3
+4
+8. teste desconhecido e texto longo demais:
+ERROR:  Teste desconhecido: outro
+CONTEXT:  PL/pgSQL function salvar_traducao(text,text,text) line 8 at RAISE
+ERROR:  Frase longa demais: o máximo é de 300 caracteres
+CONTEXT:  PL/pgSQL function salvar_traducao(text,text,text) line 9 at RAISE
+9. o completo tem revisão própria:
+1
+10. administrador lê o histórico:
+rapido EXT1 r1: (código) -> Sou a alegria da festa.
+rapido AGR1 r2: (código) -> Me importo pouco com os outros.
+rapido EXT1 r3: Sou a alegria da festa. -> Sou quem mais anima a festa.
+rapido EXT1 r4: Sou quem mais anima a festa. -> (código)
+completo N1_1 r1: (código) -> Me preocupo com as coisas.
+11. visitante lê as frases mudadas e as revisões, mas não o histórico:
+completo N1_1: Me preocupo com as coisas.
+rapido AGR1: Me importo pouco com os outros.
+completo r1
+rapido r4
+ERROR:  permission denied for table teste_traducoes_historico
+12. escritor também não lê o histórico:
+0

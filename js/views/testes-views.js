@@ -32,11 +32,16 @@ function trSalvar(s) {
   } catch (e) {}
 }
 
-/** Rotas: #/testes (lista), #/testes/rapido, #/testes/completo (em breve). */
-function testes(v) {
+/** Rotas: #/testes (lista), #/testes/rapido, #/testes/completo (em breve) e #/testes/traducoes (administrador). */
+async function testes(v) {
+  if (v === 'traducoes') return testesTraducoes(); // js/views/testes-traducoes.js
   const t = TESTES.find((x) => x.slug === v);
   if (!t) return testesLista();
   if (!testeDisponivel(t)) return testeEmBreve(t); // ainda não lançado (ou fechado para quem não é administrador)
+  // frases cuja tradução o administrador mudou no site (js/testes/traducoes.js); uma busca por visita
+  const aqui = location.hash;
+  await trdCarregar();
+  if (location.hash !== aqui) return;
   if (v === 'rapido') return testeRapido();
   testeEmBreve(t);
 }
@@ -49,6 +54,7 @@ function testesLista() {
       <h1>Testes</h1>
       <p class="testes-lead">Testes gratuitos de personalidade para se conhecer melhor e refletir sobre o seu jeito de ser.${TESTES_PUBLICOS ? '' : ' <b>Em breve no Arcar.se.</b>'}</p>
       ${!TESTES_PUBLICOS && testesLiberados() ? '<p class="notice testes-fechado">Os testes estão <b>fechados para o público</b>: visitantes e escritores veem "em breve". Só administradores conseguem abrir e fazer os testes.</p>' : ''}
+      ${admin ? '<p class="testes-adm"><a class="btn alt sm" href="#/testes/traducoes">Editar traduções</a></p>' : ''}
       <div class="testes-lista">
         ${TESTES.map((t) => {
           const ok = testeDisponivel(t);
@@ -78,7 +84,7 @@ function testesLista() {
           <li><b>Frases:</b> <a href="https://ipip.ori.org/" target="_blank" rel="noopener">International Personality Item Pool (IPIP)</a>, um banco de itens de personalidade em domínio público criado por Lewis R. Goldberg e mantido pelo Oregon Research Institute.</li>
           <li><b>Versão rápida:</b> versão de 50 itens dos marcadores Big Five de Goldberg (1992).</li>
           <li><b>Versão completa, em preparação:</b> IPIP-NEO-120, de John A. Johnson (2014).</li>
-          <li><b>Tradução:</b> Arcar.se, versão preliminar ${esc(TESTE_RAPIDO_VERSAO)}.</li>
+          <li><b>Tradução:</b> Arcar.se, versão preliminar ${esc(trdVersao('rapido'))}.</li>
           <li><b>Base de comparação dos percentis provisórios:</b> ${TESTE_RAPIDO_NORMAS.n.toLocaleString('pt-BR')} respostas do <a href="https://openpsychometrics.org/" target="_blank" rel="noopener">Open-Source Psychometrics Project</a>.</li>
         </ul>
         <p class="hint">Referências:</p>
@@ -160,7 +166,7 @@ function trPagina(s) {
     .map((it, j) => {
       const i = de + j;
       return `<fieldset class="tr-item" data-i="${i}">
-        <legend><span class="tr-num">${i + 1}.</span> ${esc(it.txt)}</legend>
+        <legend><span class="tr-num">${i + 1}.</span> <span class="tr-txt">${esc(it.txt)}</span></legend>
         <div class="tr-opcoes">${BIG5_ESCALA.map(
           (rot, v) =>
             `<label class="tr-op"><input type="radio" name="tr${i}" value="${v + 1}"${s.respostas[i] === v + 1 ? ' checked' : ''}><span>${esc(rot)}</span></label>`,
@@ -195,9 +201,11 @@ function trPagina(s) {
   trFaixaAtualizar();
   const form = $('#tr-form');
   let avanco = 0;
+  if (anal) trAnaliseEditarLigar(form); // "Editar tradução" em cada frase
   form.onchange = (e) => {
     const f = e.target.closest('.tr-item');
-    if (!f) return;
+    if (!f || e.target.type !== 'radio') return; // a caixa do editor de tradução também dispara "change"
+
     const i = +f.dataset.i,
       antes = s.respostas[i];
     s.respostas[i] = +e.target.value;

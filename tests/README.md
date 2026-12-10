@@ -32,6 +32,7 @@ O que precisa estar instalado:
 | `site/test_lista_sem_texto.py` | Lista de artigos sem o texto: colunas pedidas, tempo de leitura vindo do banco, busca no banco, texto buscado ao abrir o artigo e o editor, exclusão sem apagar imagem em uso, e o app num banco ainda sem a migração 11. |
 | `site/test_login_verificacao.py` | Verificação contra robôs na janela de login. |
 | `site/test_ordem_dos_scripts.py` | Nomes globais e ordem dos scripts, sem abrir o navegador: nenhum nome declarado no topo de dois arquivos de `js/`; o que um arquivo diz precisar no cabeçalho ("Depende de:") vem antes dele no `index.html` e em `EQUIPE_SCRIPTS`; todo arquivo de `js/` é carregado por alguém. |
+| `site/test_testes_traducoes.py` | Traduções dos testes: página Testes › Traduções só para o administrador, editar, cancelar, voltar ao texto do código, histórico, busca, "Editar tradução" no modo de análise, o teste usando a redação do banco e o texto do código quando o banco não tem a migração 13. |
 | `banco/cenarios/*.sql` | Regras de segurança do banco: o que cada papel (visitante, criador, administrador) consegue ler e gravar. |
 
 ## Como os testes do site funcionam

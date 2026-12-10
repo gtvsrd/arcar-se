@@ -117,6 +117,38 @@ def responder(route):
         elif r.method == 'DELETE':
             S['edits'].pop(pid, None)
         return J([], 204)
+    # traduções dos testes (supabase/migracoes/13-traducoes-dos-testes.sql); antes do laço do fim, porque
+    # "teste_traducoes" também está no nome das outras duas tabelas
+    if '/rpc/salvar_traducao' in u:
+        d = r.post_data_json or {}
+        S['log'].append(('RPC', 'salvar_traducao', d))
+        if S['role'] != 'admin':
+            return J({'message': 'Apenas administradores'}, 400)
+        t, it = d['p_teste'], d['p_item']
+        novo = re.sub(r'\s+', ' ', d.get('p_texto') or '').strip() or None
+        trad = S['data'].setdefault('teste_traducoes', [])
+        revs = S['data'].setdefault('teste_traducoes_revisao', [])
+        rev = next((x for x in revs if x['teste'] == t), None) or revs.append({'teste': t, 'revisao': 0}) or revs[-1]
+        velho = next((x['texto'] for x in trad if x['teste'] == t and x['item'] == it), None)
+        if velho == novo:
+            return J(rev['revisao'])
+        trad[:] = [x for x in trad if not (x['teste'] == t and x['item'] == it)]
+        if novo:
+            trad.append({'teste': t, 'item': it, 'texto': novo, 'updated_at': '2026-12-10T12:00:00Z'})
+        rev['revisao'] += 1
+        S['data'].setdefault('teste_traducoes_historico', []).insert(
+            0, {'teste': t, 'item': it, 'antes': velho, 'depois': novo, 'revisao': rev['revisao'], 'changed_at': '2026-12-10T12:00:00Z'})
+        return J(rev['revisao'])
+    for k in ('teste_traducoes_historico', 'teste_traducoes_revisao', 'teste_traducoes'):
+        if f'/rest/v1/{k}?' in u:
+            linhas = S['data'].get(k, [])
+            if k == 'teste_traducoes_historico':
+                if S['role'] != 'admin':
+                    return J([])
+                for campo in ('teste', 'item'):
+                    if campo in q:
+                        linhas = [x for x in linhas if x[campo] == q[campo][0].removeprefix('eq.')]
+            return J(linhas)
     if '/rest/v1/posts' in u and r.method in ('POST', 'PATCH', 'DELETE'):
         S['log'].append((r.method, 'posts', r.post_data_json if r.method != 'DELETE' else None))
         saves.append(r.method)

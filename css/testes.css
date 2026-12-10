@@ -614,3 +614,176 @@
 .teste-card > .btn {
   align-self: flex-end;
 }
+
+/* ---------- traduções (só administradores): js/views/testes-traducoes.js ---------- */
+.testes-adm {
+  margin: 0 0 18px;
+}
+.trd-abas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 18px 0 6px;
+}
+.trd-aba {
+  background: none;
+  border: 1px solid var(--ln);
+  border-radius: 999px;
+  padding: 6px 14px;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.trd-aba span {
+  color: var(--mut);
+  font-weight: 400;
+}
+.trd-aba.on {
+  border-color: var(--ac);
+  color: var(--ac);
+}
+.trd-resumo {
+  margin: 12px 0;
+}
+.trd-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  margin-bottom: 18px;
+}
+.trd-filtros input[type='search'] {
+  flex: 1 1 260px;
+  padding: 9px 11px;
+  border: 1px solid var(--ln);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+}
+.trd-filtros label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-weight: 400;
+  cursor: pointer;
+}
+.trd-filtros label input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--ac);
+}
+.trd-lista {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 24px;
+}
+.trd-item {
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+}
+.trd-item.editando {
+  border-color: var(--warm);
+}
+.trd-topo {
+  font-size: 13.5px;
+  color: var(--mut);
+}
+.trd-topo code,
+.trd-item code {
+  font-size: 12.5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--sf);
+  border: 1px solid var(--ln);
+}
+.trd-num {
+  font-weight: 700;
+  color: var(--ink);
+}
+.trd-tag {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 8px;
+  border: 1px solid var(--warm);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.trd-en {
+  margin: 8px 0 2px;
+  font-style: italic;
+  color: var(--mut);
+}
+.trd-txt {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+.trd-cod {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  color: var(--mut);
+}
+.trd-acts {
+  margin-top: 8px;
+  align-items: center;
+}
+.trd-hist ul {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  font-size: 14px;
+}
+.trd-hist li {
+  margin-bottom: 6px;
+}
+.trd-hist-data {
+  display: block;
+  color: var(--mut);
+  font-size: 12.5px;
+}
+.trd-hist-antes {
+  text-decoration: line-through;
+  color: var(--mut);
+}
+.trd-editor {
+  margin-top: 6px;
+}
+.trd-editor textarea {
+  font: inherit;
+  font-size: 16px;
+  resize: vertical;
+  min-height: 3.2em;
+}
+.trd-editor-info {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--mut);
+}
+.trd-editor .err {
+  min-height: 0;
+  margin: 4px 0 0;
+}
+.trd-editor .acts {
+  margin-top: 6px;
+}
+/* no modo de análise, o editor fica dentro do bloco de dados da frase */
+.tr-an-editar {
+  margin-left: 6px;
+  font-size: 14px;
+}
+.tr-an-trd .trd-editor {
+  margin: 6px 0 10px;
+}
+.tr-an .trd-tag {
+  margin-left: 0;
+}
+.trd-acts[hidden] {
+  display: none;
+}

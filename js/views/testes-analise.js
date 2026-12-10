@@ -25,7 +25,7 @@ function trAnaliseLigada() {
 function trAnaliseInterruptorHTML() {
   if (!trPodeAnalisar()) return '';
   return `<label class="tr-an-chave"><input type="checkbox" id="tr-an-liga"${trAnaliseLigada() ? ' checked' : ''}>
-    Modo de análise <span>(só administradores)</span></label>`;
+    Modo de análise <span>· só administradores</span></label>`;
 }
 function trAnaliseInterruptorLigar(aoMudar) {
   const c = $('#tr-an-liga');
@@ -68,13 +68,37 @@ function trItemAnaliseHTML(i, v) {
     .join('');
   return `<p class="tr-an-id"><code>${it.id}</code> · ${esc(nome)} · <b>chave ${it.k === 1 ? '+' : '−'}</b>
       ${it.k === 1 ? '(concordar aumenta o traço)' : '(invertida: concordar diminui o traço)'}</p>
-    <p class="tr-an-en">Original: <i lang="en">${esc(it.en)}</i></p>
+    <p class="tr-an-en">Original: <i lang="en">${esc(it.en)}</i>${it.txt !== it.txt0 ? ' · <span class="trd-tag">Tradução editada no site</span>' : ''}
+      <button class="linkbtn tr-an-editar" type="button" data-i="${i}">Editar tradução</button></p>
+    <div class="tr-an-trd"></div>
     <p class="tr-an-pts">${pts}</p>
     <div class="tr-an-base">
       <div class="tr-an-dist" aria-label="Como a base respondeu esta frase">${dist}</div>
       <p>Na base: média <b>${trNum(st.media)}</b> pontos (desvio ${trNum(st.dp)}) ·
       correlação com o resto do traço <b>r = ${trNum(st.r)}</b> <span class="tr-an-tag ${cls}">${forca}</span></p>
     </div>`;
+}
+
+/**
+ * "Editar tradução" no modo de análise: abre o editor da frase logo abaixo do original (js/views/testes-traducoes.js)
+ * e, ao salvar, troca o texto da frase na tela.
+ */
+function trAnaliseEditarLigar(form) {
+  form.addEventListener('click', (e) => {
+    const b = e.target.closest('.tr-an-editar');
+    if (!b) return;
+    const i = +b.dataset.i,
+      it = TESTE_RAPIDO_ITENS[i],
+      caixa = form.querySelector(`#tr-an-${i} .tr-an-trd`);
+    if (caixa.querySelector('.trd-editor')) return;
+    caixa.innerHTML = trdEditorHTML(it);
+    b.hidden = true;
+    trdEditorLigar(caixa, 'rapido', it, () => {
+      form.querySelector(`.tr-item[data-i="${i}"] .tr-txt`).textContent = it.txt;
+      const marcada = form.querySelector(`input[name="tr${i}"]:checked`);
+      form.querySelector(`#tr-an-${i}`).innerHTML = trItemAnaliseHTML(i, marcada ? +marcada.value : 0);
+    });
+  });
 }
 
 /** Percentil de uma soma, limitado às somas possíveis (10 a 50). */
