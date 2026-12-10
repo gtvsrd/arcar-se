@@ -34,6 +34,7 @@ O que precisa estar instalado:
 | `site/test_ordem_dos_scripts.py` | Nomes globais e ordem dos scripts, sem abrir o navegador: nenhum nome declarado no topo de dois arquivos de `js/`; o que um arquivo diz precisar no cabeçalho ("Depende de:") vem antes dele no `index.html` e em `EQUIPE_SCRIPTS`; todo arquivo de `js/` é carregado por alguém. |
 | `site/test_testes_traducoes.py` | Traduções dos testes: página Testes › Traduções só para o administrador, editar, cancelar, voltar ao texto do código, histórico, busca, "Editar tradução" no modo de análise, o teste usando a redação do banco e o texto do código quando o banco não tem a migração 13. |
 | `site/test_testes_mapa.py` | Os dois testes do Mapa da Personalidade: idade e sexo obrigatórios (com "Prefiro não dizer"), grupo de comparação, percentis dos traços e das 30 facetas conferidos com um cálculo feito no próprio teste a partir de `js/testes/dados/`, modo de análise, falha ao baixar as normas e tela do celular. |
+| `site/test_testes_metodologia.py` | Página Testes › Metodologia: fechada para visitantes e escritores enquanto os testes não forem lançados, seções, links, tabelas lidas das normas e celular. |
 | `banco/cenarios/*.sql` | Regras de segurança do banco: o que cada papel (visitante, criador, administrador) consegue ler e gravar. |
 
 ## Como os testes do site funcionam

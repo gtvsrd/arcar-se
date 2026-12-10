@@ -30,6 +30,6 @@ function testesBoxHTML(prefixo = '') {
     'Testes',
     `<ul>${TESTES.map((t) =>
       testeDisponivel(t) ? `<li><a href="${prefixo}#/testes/${t.slug}">${esc(t.titulo)}</a></li>` : `<li>${esc(t.titulo)}</li>`,
-    ).join('')}<li><a href="${prefixo}#/testes">Sobre os testes</a></li></ul>`,
+    ).join('')}${testesLiberados() ? `<li><a href="${prefixo}#/testes/metodologia">Metodologia</a></li>` : ''}<li><a href="${prefixo}#/testes">Sobre os testes</a></li></ul>`,
   );
 }

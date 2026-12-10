@@ -454,7 +454,8 @@ dialog [hidden] {
 
 /* Avisos, contador no menu e botão com cara de link */
 .notice {
-  border-left: 4px solid var(--warm);
+  border: 1px solid var(--warm);
+  border-radius: 6px;
   padding: 12px 16px;
 }
 .notice ul {

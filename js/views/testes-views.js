@@ -49,9 +49,10 @@ function trPerfilLer() {
   }
 }
 
-/** Rotas: #/testes (lista), #/testes/rapido, #/testes/completo e #/testes/traducoes (administrador). */
+/** Rotas: #/testes (lista), #/testes/rapido, #/testes/completo, #/testes/metodologia e #/testes/traducoes (administrador). */
 async function testes(v) {
   if (v === 'traducoes') return testesTraducoes(); // js/views/testes-traducoes.js
+  if (v === 'metodologia') return testesMetodologia(); // js/views/testes-metodologia.js
   const t = TESTES.find((x) => x.slug === v);
   if (!t) return testesLista();
   if (!testeDisponivel(t) || !TESTES_DEF[v]) return testeEmBreve(t); // ainda não lançado (ou fechado para quem não é administrador)
@@ -70,7 +71,6 @@ async function testes(v) {
 
 /** Página com a lista de testes e o que é preciso saber antes de fazer. */
 function testesLista() {
-  const nr = TESTE_RAPIDO_NORMAS.n.toLocaleString('pt-BR');
   trocar(
     '#main',
     `<article class="art testes">
@@ -98,27 +98,19 @@ function testesLista() {
           <li><b>É anônimo.</b> Você não precisa de conta, e suas respostas não saem do seu navegador.</li>
           <li><b>Idade e sexo servem só para comparar</b> o seu resultado com o de pessoas parecidas com você. Você pode preferir não dizer.</li>
           <li><b>Para quem tem 14 anos ou mais.</b></li>
-          <li><b>As frases vêm de questionários científicos em domínio público</b>, com a origem indicada abaixo. A tradução para o português é do Arcar.se e ainda está em versão preliminar.</li>
+          <li><b>As frases vêm de questionários científicos em domínio público</b>. A tradução para o português é do Arcar.se e ainda está em versão preliminar.</li>
           <li><b>Os percentis são provisórios.</b> Por enquanto, seu resultado é comparado com respostas dadas em inglês, principalmente nos Estados Unidos. Ainda não há uma base brasileira.</li>
         </ul>
       </div>
-      <h2>Origem das frases e créditos</h2>
-      <div class="body testes-creditos">
-        <ul>
-          <li><b>Frases:</b> <a href="https://ipip.ori.org/" target="_blank" rel="noopener">International Personality Item Pool (IPIP)</a>, um banco de itens de personalidade em domínio público criado por Lewis R. Goldberg e mantido pelo Oregon Research Institute.</li>
-          <li><b>Versão rápida:</b> versão de 50 itens dos marcadores Big Five de Goldberg (1992).</li>
-          <li><b>Versão completa:</b> IPIP-NEO-120, de John A. Johnson (2014).</li>
-          <li><b>Tradução:</b> Arcar.se, versões preliminares ${esc(trdVersao('rapido'))} da rápida e ${esc(trdVersao('completo'))} da completa.</li>
-          <li><b>Base de comparação da versão rápida:</b> ${nr} respostas do <a href="https://openpsychometrics.org/" target="_blank" rel="noopener">Open-Source Psychometrics Project</a> e, na comparação por idade e sexo, 19.357 respostas da base BIG5 do mesmo projeto.</li>
-          <li><b>Base de comparação da versão completa:</b> 403.951 respostas dos dados públicos de Johnson (2014), com idade e sexo, disponíveis no <a href="https://osf.io/tbmh5/" target="_blank" rel="noopener">Open Science Framework</a>.</li>
-        </ul>
-        <p class="hint">Referências:</p>
-        <ul class="hint testes-refs">
-          <li>Goldberg, L. R. (1992). The development of markers for the Big-Five factor structure. <i>Psychological Assessment, 4</i>, 26–42.</li>
-          <li>Goldberg, L. R., Johnson, J. A., Eber, H. W., Hogan, R., Ashton, M. C., Cloninger, C. R., &amp; Gough, H. G. (2006). The International Personality Item Pool and the future of public-domain personality measures. <i>Journal of Research in Personality, 40</i>, 84–96.</li>
-          <li>Johnson, J. A. (2014). Measuring thirty facets of the Five Factor Model with a 120-item public domain inventory: Development of the IPIP-NEO-120. <i>Journal of Research in Personality, 51</i>, 78–89.</li>
-        </ul>
-      </div>
+      ${
+        testesLiberados()
+          ? `<h2>Metodologia</h2>
+      <div class="body">
+        <p>De onde vêm as frases e as bases de comparação, como o resultado é calculado, limitações e referências.</p>
+        <p><a class="btn alt" href="#/testes/metodologia">Ler a metodologia</a></p>
+      </div>`
+          : ''
+      }
     </article>`,
   );
 }
@@ -189,7 +181,7 @@ function trInicio(s) {
       ${trPerfilHTML(s)}
       <div class="body">
         <p class="hint">Suas respostas ficam só neste navegador e somem quando você fecha a aba.</p>
-        <p class="hint">${trCredito()}</p>
+        <p class="hint">${trCredito()} <a href="#/testes/metodologia">Metodologia</a></p>
       </div>
       <div class="acts">${voltarHTML('#/testes', 'Testes')}<button class="btn acts-dir" id="tr-comecar" type="button">${s.item >= 0 ? 'Continuar' : 'Começar'}</button></div>
     </article>`,
@@ -521,7 +513,7 @@ async function trResultado(s) {
         <p><b>Leia com carinho.</b> Este resultado é um retrato de como você se descreveu hoje. Personalidade muda ao longo da vida, e nenhum traço é melhor ou pior: cada um tem vantagens e desafios.</p>
         <p>Os percentis são provisórios: a comparação usa respostas dadas em inglês, principalmente nos Estados Unidos. Isto não é uma avaliação psicológica.</p>
       </div>
-      <p class="hint tr-credito">${trCredito()} <a href="#/testes">Origem e créditos</a></p>
+      <p class="hint tr-credito">${trCredito()} <a href="#/testes/metodologia">Metodologia</a></p>
       <div class="acts">
         ${voltarHTML('#/testes', 'Testes')}
         <button class="btn alt acts-dir" type="button" id="tr-refazer">Refazer o teste</button>

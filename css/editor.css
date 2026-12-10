@@ -355,7 +355,6 @@ label.sub {
 /* Editor: aviso de rascunho guardado neste navegador (Restaurar / Descartar) e linha de situação do rascunho automático */
 .box.notice.rasc-aviso {
   margin-bottom: 18px;
-  border: 1px solid var(--warm); /* borda fina na caixa toda, sem a barra grossa dos outros avisos */
 }
 .rasc-aviso p {
   margin: 0 0 10px;
