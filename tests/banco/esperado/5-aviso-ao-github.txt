@@ -1,0 +1,20 @@
+1. sem token guardado, nada é enviado:
+0
+2. criador cria e edita rascunho: não avisa:
+0
+3. administrador publica o rascunho: avisa, com o token e o tipo do evento:
+1|https://api.github.com/repos/gtvsrd/arcar-se/dispatches|{"event_type": "conteudo"}|Bearer tok-teste
+4. editar artigo publicado avisa; salvar sem mudar nada não avisa:
+2
+5. várias mudanças numa transação: um aviso só:
+3
+6. página, caixa da lateral, perfil e criadores avisam:
+4
+5
+6
+7. despublicar e excluir artigo publicado avisam; excluir rascunho não:
+7
+7
+8
+8. visitante e logado não chamam a função direto:
+ERROR:  permission denied for function avisar_github

@@ -18,3 +18,10 @@ grant usage on schema public, auth to anon, authenticated;
 -- como no Supabase: o que é criado em "public" já nasce acessível aos dois papéis (quem protege é o RLS)
 alter default privileges in schema public grant all on tables to anon, authenticated;
 alter default privileges in schema public grant execute on functions to anon, authenticated;
+-- pg_net e Vault (supabase/migracoes/12-aviso-ao-github.sql): net.http_post só anota o pedido em net.pedidos
+create schema net;
+create table net.pedidos (id bigserial primary key, url text, body jsonb, headers jsonb);
+create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds integer default 5000)
+  returns bigint language sql as $$ insert into net.pedidos (url, body, headers) values (url, body, headers) returning id $$;
+create schema vault;
+create table vault.decrypted_secrets (name text, decrypted_secret text);
