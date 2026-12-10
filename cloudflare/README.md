@@ -5,7 +5,7 @@ entrega as páginas do GitHub Pages acrescentando os cabeçalhos de segurança d
 
 ## Registros de DNS
 
-Todos com o proxy ligado (nuvem laranja), menos os TXT, que não têm proxy:
+A, AAAA e CNAME com o proxy ligado (nuvem laranja); os TXT não têm proxy:
 
 | Tipo | Nome | Conteúdo |
 |---|---|---|
@@ -14,12 +14,19 @@ Todos com o proxy ligado (nuvem laranja), menos os TXT, que não têm proxy:
 | CNAME | `www` | `gtvsrd.github.io` |
 | TXT | `@` | verificação do Google Search Console (`google-site-verification=...`) |
 | TXT | `_github-pages-challenge-gtvsrd` | verificação do domínio no GitHub |
+| TXT | `@` | `v=spf1 -all` (o domínio não envia e-mail; os do login vêm do Supabase) |
+| TXT | `_dmarc` | `v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s` (provedores recusam e-mail falso em nome do arcar.se) |
+
+Se um dia o arcar.se tiver e-mail próprio (`contato@arcar.se`), os dois últimos precisam mudar junto.
 
 ## Configurações
 
+- **DNSSEC** ligado (DNS › Configurações). O registro DS que a Cloudflare mostra está na Hostinger (hPanel ›
+  Domínios › arcar.se › DNSSEC); se um dia o domínio sair da Cloudflare, tire o DS da Hostinger antes da troca.
 - **SSL/TLS › Visão geral:** modo **Completo (estrito)** (Full (strict)). O GitHub Pages tem certificado próprio para
   arcar.se; com o modo Flexível o site entraria em laço de redirecionamento.
-- **SSL/TLS › Certificados de borda:** **Sempre usar HTTPS** ligado. O HSTS vai junto com os outros cabeçalhos (abaixo), não nesta tela.
+- **SSL/TLS › Certificados de borda:** **Sempre usar HTTPS** ligado e versão mínima do TLS **1.2**. O HSTS vai junto
+  com os outros cabeçalhos (abaixo), não nesta tela.
 - **Regras › Visão geral › Criar regra › Response Header Transform Rule:** uma regra, "Cabeçalhos de segurança", para **todas as
   solicitações**, com um **Definir** (Set) para cada linha de `cabecalhos.txt` (nome à esquerda dos dois-pontos, valor
   à direita).
