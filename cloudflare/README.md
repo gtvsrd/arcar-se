@@ -20,11 +20,12 @@ Todos com o proxy ligado (nuvem laranja), menos os TXT, que não têm proxy:
 - **SSL/TLS › Visão geral:** modo **Completo (estrito)** (Full (strict)). O GitHub Pages tem certificado próprio para
   arcar.se; com o modo Flexível o site entraria em laço de redirecionamento.
 - **SSL/TLS › Certificados de borda:** **Sempre usar HTTPS** ligado. O HSTS vai junto com os outros cabeçalhos (abaixo), não nesta tela.
-- **Regras › Transform Rules › Modify Response Header:** uma regra, "Cabeçalhos de segurança", para **todas as
+- **Regras › Visão geral › Criar regra › Response Header Transform Rule:** uma regra, "Cabeçalhos de segurança", para **todas as
   solicitações**, com um **Definir** (Set) para cada linha de `cabecalhos.txt` (nome à esquerda dos dois-pontos, valor
   à direita).
-- Deixe desligados o Rocket Loader, o Web Analytics da Cloudflare e a ofuscação de e-mail: eles põem scripts na
-  página que os cabeçalhos bloqueiam.
+- O Web Analytics da Cloudflare fica ligado (ela o põe nas páginas sozinha) e o script dele está liberado nos
+  cabeçalhos. A ofuscação de e-mail pode ficar ligada: o script dela vem do próprio site. Deixe o Rocket Loader
+  desligado: o script dele os cabeçalhos bloqueiam.
 
 ## Ao mudar os cabeçalhos
 
