@@ -23,6 +23,8 @@ let creator = false; // true se um criador (colaborador) está logado
 let me = null; // { id, email } do usuário da equipe logado
 let builtSlugs = new Set(); // artigos que já têm página própria gerada (post/<slug>/), lida de post/manifest.json
 let manifestGeradoEm = 0; // quando o build gerou as páginas (ms)
+let builtCats = new Set(); // categorias que já têm página própria (categoria/<slug>/), lida de post/manifest.json
+let testesComPagina = false; // o build gerou as páginas dos testes (testes/…/)?
 
 /** Admin ou criador logado. */
 const staff = () => admin || creator;
@@ -204,6 +206,9 @@ const temPaginaGerada = (slug) => !!slug && builtSlugs.has(slug) && !editadoDepo
  */
 const postUrl = (p) => (temPaginaGerada(p.slug) ? `post/${p.slug}/` : `#/post/${p.slug || p.id}`);
 
+/** Endereço de uma categoria: a página própria (categoria/<slug>/), ou a rota do app se ainda não houver. */
+const catUrl = (c) => (builtCats.has(slugify(c)) ? catCaminho(c) : catRotaApp('')(c));
+
 /** Acha um artigo pelo slug ou, nos links antigos, pelo id. */
 const findPost = (key) => db.posts.find((p) => p.slug === key || p.id === key);
 
@@ -222,9 +227,13 @@ async function loadManifest() {
     const r = await fetch('post/manifest.json', { cache: 'no-cache' });
     const m = r.ok ? await r.json() : null;
     builtSlugs = new Set(Array.isArray(m && m.slugs) ? m.slugs : []);
+    builtCats = new Set(Array.isArray(m && m.categorias) ? m.categorias : []);
+    testesComPagina = !!(m && m.testes);
     manifestGeradoEm = Date.parse((m && m.generatedAt) || '') || 0;
   } catch (e) {
     builtSlugs = new Set();
+    builtCats = new Set();
+    testesComPagina = false;
   }
 }
 

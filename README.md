@@ -65,12 +65,18 @@ Pronto: no blog, clique em **Entrar** e use esse e-mail e senha.
 ### 6. Páginas reais para cada artigo (SEO e prévia de links)
 O workflow lê os artigos publicados no Supabase e gera, a cada execução:
 - `post/<slug>/index.html`: uma página HTML completa por artigo, com título, descrição, imagem e prévia de link (Open Graph);
+- `categoria/<nome>/`: uma página por categoria, com os cards dos artigos publicados nela (`categoria/psicologia-clinica/`);
+- `testes/`, `testes/mapa-da-personalidade/`, `testes/mapa-da-personalidade-completo/` e `testes/metodologia/`: o próprio app num endereço sem `#`, com título e prévia de link próprios (enquanto `TESTES_PUBLICOS` for `false`, ficam fora do Google e do sitemap);
 - `pagina/sobre/`, `escritores/` (cards da equipe; o endereço antigo `pagina/contato/` leva para lá), `sitemap.xml`, `robots.txt` e `404.html`;
 - a home com a lista de artigos já dentro do HTML.
 
 **Quando ele roda:** depois que os testes de um envio para a `main` passam, a cada 30 minutos e manualmente. O site é sempre montado com o código mais recente da `main` que passou nos testes: se um envio quebrar algum teste, nada é publicado e o site continua na última versão boa (os artigos novos seguem aparecendo). Um artigo novo aparece no blog na hora,
 mas só ganha página própria na próxima execução (até ~30 min). Para publicar imediatamente: Actions > Publicar site > Run workflow.
 Observação: o GitHub desliga workflows agendados depois de 60 dias sem nenhuma atividade no repositório; se acontecer, reative na aba Actions.
+
+**Por que ainda há `#` em alguns endereços:** o GitHub Pages só entrega arquivos que existem. Tudo o que o build gera tem endereço próprio, sem `#`;
+o que é montado só no navegador (painel, editor, busca, traduções dos testes) continua em `#/…`, porque sem o `#` o GitHub Pages daria 404.
+Links antigos com `#` (`#/post/…`, `#/cat/…`, `#/testes/…`) levam sozinhos para a página nova.
 
 **Endereços legíveis (slug):** o endereço vem do título (`/post/cinco-habitos-para-escrever-melhor/`). Mudar o título **não** muda o endereço;
 só muda se você editar o campo "Endereço do artigo" no editor. Um banco criado antes de 22/10/2026, sem a coluna dos endereços, precisa de `supabase/avulsos/migracao-slugs.sql` uma vez.
@@ -109,6 +115,7 @@ A versão aparece no rodapé (ex.: `v1.0.1`) e fica em `site.config.json`, no ca
 
 Histórico:
 
+- `1.15.0` — categorias e testes com endereço sem `#`: cada categoria ganha a página `categoria/<nome>/` (com prévia de link e no sitemap) e os testes ficam em `testes/`, `testes/mapa-da-personalidade/`, `testes/mapa-da-personalidade-completo/` e `testes/metodologia/`. Os links do site já apontam para elas e os antigos (`#/cat/…`, `#/testes/…`) levam até elas. Enquanto os testes estiverem fechados, as páginas deles ficam fora do Google.
 - `1.14.0` — testes (ainda fechados para o público): teste completo do Mapa da Personalidade (IPIP-NEO-120, 120 frases, cinco traços e 30 facetas, com normas dos dados de Johnson, 2014); idade e sexo nas instruções dos dois testes, com comparação pelo grupo mais parecido; traduções das frases editáveis pelo administrador no site (Testes › Traduções e "Editar tradução" no modo de análise), com histórico e versão; página Testes › Metodologia com origem das frases, bases, cálculo, limitações e referências. Também: a faixa do resultado (mais baixo, na média, mais alto) volta a aparecer, e os avisos ganham borda fina na caixa inteira no lugar da barra grossa. Requer `supabase/migracoes/13-traducoes-dos-testes.sql` para salvar traduções; sem ela, os testes usam as frases do código.
 - `1.13.6` — bastidores: as páginas geradas e o `sitemap.xml` dizem que o público do blog é o Brasil (hreflang `pt-BR` e `x-default` para o Google, meta `content-language` para o Bing), já que o domínio .se é da Suécia.
 - `1.13.5` — reloginho ao lado do tempo de leitura (cards, destaque e artigo); nos cards dos escritores, as redes e contatos aparecem só pelo ícone (o nome, o site ou o e-mail aparece ao passar o mouse).

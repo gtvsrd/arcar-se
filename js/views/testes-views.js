@@ -3,7 +3,15 @@
  * #/testes/rapido e #/testes/completo (definidos em js/testes/definicoes.js), com as mesmas telas: instruções com
  * idade e sexo, frases (uma por tela no celular, 10 por tela no computador) e resultado.
  * Tudo roda no navegador: as respostas ficam só nesta aba (sessionStorage) e nada é enviado ao servidor.
+ *
+ * Depende de: api.js (testesComPagina) e lista.js (TESTES, testesHref).
  */
+
+/**
+ * Endereço de uma tela dos testes: a página gerada (testes/mapa-da-personalidade/…) quando o build a criou, ou a rota
+ * do app (#/testes/…). Ver testesHref em js/testes/lista.js e testesComPagina em js/data/api.js.
+ */
+const trHref = (v = '') => testesHref(v, testesComPagina);
 
 /** Teste aberto agora (TESTES_DEF.rapido ou .completo) e as normas dele, quando já carregadas. */
 let TR = TESTES_DEF.rapido;
@@ -84,7 +92,7 @@ function testesLista() {
           return `<div class="teste-card${ok ? '' : ' teste-card--breve'}">
             <h2>${esc(t.titulo)}</h2>
             <p>${esc(t.resumo)}</p>
-            ${ok ? `<a class="btn" href="#/testes/${t.slug}">Fazer o teste</a>` : '<span class="pill teste-breve">Em breve</span>'}
+            ${ok ? `<a class="btn" href="${trHref(t.slug)}">Fazer o teste</a>` : '<span class="pill teste-breve">Em breve</span>'}
           </div>`;
         }).join('')}
       </div>
@@ -107,7 +115,7 @@ function testesLista() {
           ? `<h2>Metodologia</h2>
       <div class="body">
         <p>De onde vêm as frases e as bases de comparação, como o resultado é calculado, limitações e referências.</p>
-        <p><a class="btn alt" href="#/testes/metodologia">Ler a metodologia</a></p>
+        <p><a class="btn alt" href="${trHref('metodologia')}">Ler a metodologia</a></p>
       </div>`
           : ''
       }
@@ -124,9 +132,9 @@ function testeEmBreve(t) {
     '#main',
     `<article class="art testes"><h1>${esc(t ? t.titulo : 'Teste')}</h1>
      <p>Este teste ainda está sendo preparado e será lançado em breve.${
-       t !== rapido && testeDisponivel(rapido) ? ' Enquanto isso, você pode fazer o <a href="#/testes/rapido">teste rápido</a>.' : ''
+       t !== rapido && testeDisponivel(rapido) ? ` Enquanto isso, você pode fazer o <a href="${trHref('rapido')}">teste rápido</a>.` : ''
      }</p>
-     <p><a href="#/testes">Ver os testes</a></p></article>`,
+     <p><a href="${trHref()}">Ver os testes</a></p></article>`,
   );
 }
 
@@ -181,9 +189,9 @@ function trInicio(s) {
       ${trPerfilHTML(s)}
       <div class="body">
         <p class="hint">Suas respostas ficam só neste navegador e somem quando você fecha a aba.</p>
-        <p class="hint">${trCredito()} <a href="#/testes/metodologia">Metodologia</a></p>
+        <p class="hint">${trCredito()} <a href="${trHref('metodologia')}">Metodologia</a></p>
       </div>
-      <div class="acts">${voltarHTML('#/testes', 'Testes')}<button class="btn acts-dir" id="tr-comecar" type="button">${s.item >= 0 ? 'Continuar' : 'Começar'}</button></div>
+      <div class="acts">${voltarHTML(trHref(), 'Testes')}<button class="btn acts-dir" id="tr-comecar" type="button">${s.item >= 0 ? 'Continuar' : 'Começar'}</button></div>
     </article>`,
   );
   $('#tr-comecar').onclick = () => {
@@ -449,7 +457,7 @@ async function trResultado(s) {
         '#main',
         `<article class="art testes"><h1>Seu resultado</h1>
           <p>Não foi possível carregar a base de comparação agora. Suas respostas estão guardadas: tente de novo em instantes.</p>
-          <div class="acts">${voltarHTML('#/testes', 'Testes')}<button class="btn acts-dir" type="button" id="tr-tentar">Tentar de novo</button></div></article>`,
+          <div class="acts">${voltarHTML(trHref(), 'Testes')}<button class="btn acts-dir" type="button" id="tr-tentar">Tentar de novo</button></div></article>`,
       );
       $('#tr-tentar').onclick = () => trResultado(s);
       return;
@@ -513,9 +521,9 @@ async function trResultado(s) {
         <p><b>Leia com carinho.</b> Este resultado é um retrato de como você se descreveu hoje. Personalidade muda ao longo da vida, e nenhum traço é melhor ou pior: cada um tem vantagens e desafios.</p>
         <p>Os percentis são provisórios: a comparação usa respostas dadas em inglês, principalmente nos Estados Unidos. Isto não é uma avaliação psicológica.</p>
       </div>
-      <p class="hint tr-credito">${trCredito()} <a href="#/testes/metodologia">Metodologia</a></p>
+      <p class="hint tr-credito">${trCredito()} <a href="${trHref('metodologia')}">Metodologia</a></p>
       <div class="acts">
-        ${voltarHTML('#/testes', 'Testes')}
+        ${voltarHTML(trHref(), 'Testes')}
         <button class="btn alt acts-dir" type="button" id="tr-refazer">Refazer o teste</button>
       </div>
     </article>`,

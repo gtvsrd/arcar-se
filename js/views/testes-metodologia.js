@@ -5,7 +5,7 @@
  * As tabelas de grupos e de confiabilidade são lidas das próprias normas (js/testes/definicoes.js), para nunca
  * ficarem diferentes do que o teste usa.
  *
- * Depende de: helpers.js ($, esc, voltarHTML), big-five.js, definicoes.js e traducoes.js.
+ * Depende de: helpers.js ($, esc, voltarHTML), big-five.js, definicoes.js, traducoes.js e testes-views.js (trHref).
  */
 
 const mtLink = (url, texto) => `<a href="${esc(url)}" target="_blank" rel="noopener">${texto}</a>`;
@@ -237,7 +237,7 @@ function mtPagina() {
         <li>${mtLink('https://openpsychometrics.org/_rawdata/', 'Open-Source Psychometrics Project')}: dados públicos usados na versão rápida.</li>
       </ul>
       </div>
-      <div class="acts">${voltarHTML('#/testes', 'Testes')}</div>
+      <div class="acts">${voltarHTML(trHref(), 'Testes')}</div>
     </article>`,
   );
   // os links do índice rolam até a seção sem trocar a rota (#/testes/metodologia)

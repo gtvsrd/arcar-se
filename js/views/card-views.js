@@ -10,9 +10,9 @@
 
 /**
  * Faixa do topo do card/artigo: imagem de capa (se houver) ou cor da categoria, com a categoria em destaque.
- * `large`: a capa grande do artigo, em que cada categoria é um link. `raiz`: caminho até a raiz do site.
+ * `large`: a capa grande do artigo, em que cada categoria é um link. `catHref`: endereço de cada categoria.
  */
-function coverHTML(p, large, raiz = '') {
+function coverHTML(p, large, catHref = catRotaApp('')) {
   const img = p.img ? `<img src="${esc(p.img)}" alt="" loading="lazy">` : '';
   const cat =
     '<div class="cover-cats">' +
@@ -20,7 +20,7 @@ function coverHTML(p, large, raiz = '') {
       .map((c, i) => {
         const cls = 'cover-cat' + (i ? ' cover-cat--more' : '');
         return large
-          ? `<a class="${cls}" href="${raiz}#/cat/${encodeURIComponent(c)}">${esc(c)}</a>`
+          ? `<a class="${cls}" href="${esc(catHref(c))}">${esc(c)}</a>`
           : `<span class="${cls}">${esc(c)}</span>`;
       })
       .join('') +
@@ -52,11 +52,12 @@ function cardBaseHTML(p, d) {
 
 /**
  * O artigo inteiro: capa grande, linha de informações, título, texto, curtir/compartilhar e o card de quem escreveu.
- * `d`: raiz (caminho até a raiz do site, para os links das categorias), autor (perfil), selo e leituras (HTML),
- *      acoes (HTML de curtir/compartilhar), cartaoAutor (HTML do card do escritor) e voltar (endereço do "Voltar").
+ * `d`: catHref (endereço de cada categoria; sem ele, a rota do app a partir de `raiz`), autor (perfil), selo e
+ *      leituras (HTML), acoes (HTML de curtir/compartilhar), cartaoAutor (HTML do card do escritor) e voltar
+ *      (endereço do "Voltar").
  */
 function articleBaseHTML(p, d) {
-  return `<article class="art">${coverHTML(p, true, d.raiz || '')}<div class="meta">${bylineHTML(d.autor)}<span>${fmt(p.date)}</span>${tempoLeituraHTML(p)}${d.leituras || ''}${d.selo || ''}</div>
+  return `<article class="art">${coverHTML(p, true, d.catHref || catRotaApp(d.raiz))}<div class="meta">${bylineHTML(d.autor)}<span>${fmt(p.date)}</span>${tempoLeituraHTML(p)}${d.leituras || ''}${d.selo || ''}</div>
    <h1>${esc(p.title)}</h1><div class="body">${hyphenateJustified(md(p.body))}</div>
    ${d.acoes || ''}
    ${d.cartaoAutor || ''}

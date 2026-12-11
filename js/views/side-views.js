@@ -22,7 +22,8 @@ function navLinksHTML(inicio, paginas) {
 /**
  * Caixas da coluna lateral: busca, avisos, categorias, artigos recentes, páginas, testes e as caixas livres.
  * `d`: boxes (caixas editáveis do painel), cats (de contarCategorias),
- *      raiz (caminho até a raiz do site, para os links das categorias), recentes e paginas (listas de [endereço, nome])
+ *      catHref (endereço de cada categoria; sem ele, a rota do app a partir de `raiz`),
+ *      recentes e paginas (listas de [endereço, nome])
  *      e testes (HTML da caixa de testes).
  */
 function sideBoxesBaseHTML(d) {
@@ -35,7 +36,7 @@ function sideBoxesBaseHTML(d) {
      `<ul>${
        Object.keys(d.cats)
          .sort()
-         .map((c) => `<li><a href="${d.raiz}#/cat/${encodeURIComponent(c)}">${esc(c)}</a><span>${d.cats[c]}</span></li>`)
+         .map((c) => `<li><a href="${esc((d.catHref || catRotaApp(d.raiz))(c))}">${esc(c)}</a><span>${d.cats[c]}</span></li>`)
          .join('') || '<li>Nenhuma ainda</li>'
      }</ul>`,
    )}

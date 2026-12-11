@@ -26,7 +26,7 @@ async function start() {
   // o build deixa a lista de artigos pronta na home; em outras rotas (busca, categoria, painel…) ela não deve piscar
   // na tela: enquanto os dados chegam, a tela já fica com o formato certo (sem a lateral no painel; no editor, o
   // painel do artigo no lugar das caixas da lateral) e um esqueleto do conteúdo, em vez de "Carregando…"
-  const onHome = !location.hash || location.hash === '#/';
+  const onHome = !rotaAtual();
   prepararTela();
   if (!onHome || !$('#main').children.length) $('#main').innerHTML = esqueletoHTML();
   if (document.body.classList.contains('editando')) $('#side').innerHTML = esqueletoPainelHTML(); // sem as caixas da lateral
@@ -49,7 +49,7 @@ async function start() {
 }
 /** Formato da tela da rota atual antes de os dados chegarem (o route() confirma depois). */
 function prepararTela() {
-  const a = location.hash.replace(/^#\/?/, '').split('/')[0];
+  const a = rotaAtual().split('/')[0];
   const editando = a === 'novo' || a === 'editar' || a === 'editarpagina' || a === 'revisar';
   document.body.classList.toggle('on-panel', a === 'painel');
   document.body.classList.toggle('pagina-artigo', a === 'post');
@@ -72,7 +72,7 @@ function prepararTela() {
 
 /** Esqueleto do conteúdo enquanto carrega: blocos cinza que pulsam, no formato da tela que vai abrir. */
 function esqueletoHTML() {
-  const a = location.hash.replace(/^#\/?/, '').split('/')[0];
+  const a = rotaAtual().split('/')[0];
   const linhas = (n) => Array.from({ length: n }, (_, i) => `<span class="esq esq-linha" style="width:${[92, 100, 84, 96, 70][i % 5]}%"></span>`).join('');
   if (a === 'painel')
     return `<div class="panel esq-tela" aria-busy="true" aria-label="Carregando o painel"><h1>Painel</h1>

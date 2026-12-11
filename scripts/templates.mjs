@@ -82,10 +82,10 @@ export function sideHTML(site, root) {
   return `${site.helpers.SIDE_TOGGLE}
    ${site.side({
      boxes: site.boxes,
-     raiz: root,
+     catHref: (c) => root + site.helpers.catCaminho(c),
      recentes: site.posts.slice(0, 5).map((p) => [`${root}post/${p.slug}/`, p.title]),
      paginas: navPages(site, root),
-     testes: site.helpers.testesBoxHTML(root),
+     testes: site.helpers.testesBoxHTML(root, true),
    })}`;
 }
 
@@ -262,6 +262,33 @@ export function writersPage(site) {
     main: site.writersHTML(site.writers),
     scripts: ['js/views/writers-views.js'],
   });
+}
+
+/**
+ * Página de uma categoria: os cards dos artigos publicados nela, como na rota #/cat/ do app.
+ * `cat`: { nome, posts } (nomes que dão o mesmo endereço ficam juntos; ver build.mjs).
+ */
+export function categoryPage(cat, site) {
+  const { esc } = site.helpers;
+  const root = '../../';
+  const url = `${site.base}/${site.helpers.catCaminho(cat.nome)}`;
+  const head = headMeta({
+    title: `Categoria: ${cat.nome}`,
+    description: `Artigos sobre ${cat.nome} no ${site.config.siteName}: ${cat.posts.map((p) => p.title).join(' · ')}`.slice(0, 160),
+    canonical: url,
+    image: `${site.base}/assets/og-default.png`,
+    site,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: `${cat.nome} — ${site.config.siteName}`,
+      url,
+      inLanguage: site.config.language,
+      hasPart: cat.posts.map((p) => ({ '@type': 'BlogPosting', headline: p.title, url: `${site.base}/post/${p.slug}/` })),
+    },
+  });
+  const main = `<h1>Categoria: ${esc(cat.nome)}</h1><div class="grid">${cat.posts.map((p) => site.card(p, { root })).join('')}</div>`;
+  return pageShell({ site, root, title: `${cat.nome} — ${site.config.siteName}`, head, main });
 }
 
 /** Endereço antigo (/pagina/contato/): leva para /escritores/. */

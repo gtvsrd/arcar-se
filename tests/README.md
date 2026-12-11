@@ -29,6 +29,7 @@ O que precisa estar instalado:
 | `site/test_editor_*.py` | Editor de artigos: rascunho automático e aviso ao sair, atalhos de digitação e de teclado, linha divisória, imagens, vídeo, sublistas, contagem de palavras. |
 | `site/test_revisao_de_edicoes.py` | Edição de artigo publicado por criador (edição pendente, aprovar, devolver, descartar), exclusão só pelo administrador, link de retorno do login. |
 | (todos os de `site/`) | O site é servido com os cabeçalhos de segurança de `cloudflare/cabecalhos.txt`; o que eles bloquearem (script, fonte, vídeo) vira erro de script e reprova o teste. |
+| `site/test_enderecos_sem_hash.py` | Categorias e testes sem `#`: páginas `categoria/…/` e `testes/…/` geradas, manifesto e sitemap, links do site e das páginas geradas, links antigos com `#` levando às páginas novas, testes fora do Google enquanto fechados, e o app sem as páginas geradas continuando pelo `#`. |
 | `site/test_lista_sem_texto.py` | Lista de artigos sem o texto: colunas pedidas, tempo de leitura vindo do banco, busca no banco, texto buscado ao abrir o artigo e o editor, exclusão sem apagar imagem em uso, e o app num banco ainda sem a migração 11. |
 | `site/test_login_verificacao.py` | Verificação contra robôs na janela de login. |
 | `site/test_ordem_dos_scripts.py` | Nomes globais e ordem dos scripts, sem abrir o navegador: nenhum nome declarado no topo de dois arquivos de `js/`; o que um arquivo diz precisar no cabeçalho ("Depende de:") vem antes dele no `index.html` e em `EQUIPE_SCRIPTS`; todo arquivo de `js/` é carregado por alguém. |

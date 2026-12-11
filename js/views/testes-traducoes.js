@@ -3,7 +3,7 @@
  * todas as frases e o original em inglês ao lado, e o editor de uma frase, usado também pelo botão "Editar tradução"
  * do modo de análise (js/views/testes-analise.js). Dados e gravação em js/testes/traducoes.js.
  *
- * Depende de: helpers.js ($, esc, toast, voltarHTML), big-five.js (BIG5_TRACOS) e traducoes.js.
+ * Depende de: helpers.js ($, esc, toast, voltarHTML), big-five.js (BIG5_TRACOS), traducoes.js e testes-views.js (trHref).
  */
 
 /** Limite de caracteres de uma frase, o mesmo do banco. */
@@ -126,7 +126,7 @@ function trdPagina() {
       </div>
       <ol class="trd-lista" id="trd-lista"></ol>
       <p class="hint trd-vazio" id="trd-vazio" hidden>Nenhuma frase encontrada.</p>
-      <div class="acts">${voltarHTML('#/testes', 'Testes')}</div>
+      <div class="acts">${voltarHTML(trHref(), 'Testes')}</div>
     </article>`,
   );
   document.querySelectorAll('.trd-aba').forEach((b) => {

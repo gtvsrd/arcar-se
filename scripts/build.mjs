@@ -3,6 +3,7 @@
  *  - copia o app (index.html, css, js, assets)
  *  - lê do Supabase os artigos publicados e as páginas fixas
  *  - cria uma página HTML real para cada artigo (post/<slug>/index.html) e para cada página fixa
+ *  - cria uma página para cada categoria (categoria/<slug>/) e para cada tela pública dos testes (testes/…/)
  *  - cria sitemap.xml, robots.txt, 404.html e post/manifest.json
  *  - deixa a lista de artigos já pronta dentro do index.html (para buscadores e prévias)
  *
@@ -15,7 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
-import { homeMain, headMeta, navHTML, sideHTML, postPage, fixedPage, notFoundPage, writersPage, redirectPage, hreflangs } from './templates.mjs';
+import { homeMain, headMeta, navHTML, sideHTML, postPage, fixedPage, notFoundPage, writersPage, redirectPage, categoryPage, hreflangs } from './templates.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.resolve(ROOT, process.env.OUT_DIR || '_site');
@@ -45,7 +46,7 @@ if (!SUPABASE_URL || !SUPABASE_KEY || /SEU-PROJETO|SUA-CHAVE/.test(SUPABASE_URL 
 
 // ---------- funções compartilhadas com o app (mesmo código do navegador, para o texto sair idêntico) ----------
 const helpers = vm.runInNewContext(
-  ['js/utils/helpers.js', 'js/utils/markdown.js', 'js/utils/caixas.js', 'js/testes/lista.js'].map(read).join('\n') + '\n({ SITE_TZ, esc, fmt, fmtShort, colorOf, md, plainText, tempoLeituraHTML, slugify, catsOf, hyphenateJustified, pageLabel, HIDDEN_PAGES, avisosHTML, livresHTML, testesBoxHTML, sideBox, SIDE_TOGGLE })',
+  ['js/utils/helpers.js', 'js/utils/markdown.js', 'js/utils/caixas.js', 'js/testes/lista.js'].map(read).join('\n') + '\n({ SITE_TZ, esc, fmt, fmtShort, colorOf, md, plainText, tempoLeituraHTML, slugify, catsOf, catCaminho, catRotaApp, hyphenateJustified, pageLabel, HIDDEN_PAGES, avisosHTML, livresHTML, testesBoxHTML, sideBox, SIDE_TOGGLE, TESTES, TESTES_PUBLICOS, TESTES_PAGINAS, TESTES_NOME, testesCaminho })',
   {},
 );
 
@@ -137,7 +138,7 @@ const autorDe = (p) => {
   return a && a.display_name ? { ...a, avatar_url: soHttp(a.avatar_url) } : null;
 };
 site.card = (p, { root, hero = false }) => cardCtx.cardBaseHTML(semImagemRuim(p), { href: `${root}post/${p.slug}/`, autor: autorDe(p), hero });
-site.article = (p, d) => cardCtx.articleBaseHTML(semImagemRuim(p), { autor: autorDe(p), ...d });
+site.article = (p, d) => cardCtx.articleBaseHTML(semImagemRuim(p), { autor: autorDe(p), catHref: (c) => (d.raiz || '') + helpers.catCaminho(c), ...d });
 featCtx.cardHTML = (p, hero) => site.card(p, { root: '', hero });
 // faixa de curtir/compartilhar: mesmo HTML do app (js/post-actions.js)
 const paCtx = { document: { addEventListener() {} } };
@@ -215,12 +216,71 @@ if (sharp)
       }),
   );
 
+// categorias: uma página para cada endereço (categoria/<slug>/). Nomes que dão o mesmo endereço ("Saúde" e "Saude")
+// ficam juntos, com o nome que aparecer primeiro (os artigos vêm do mais recente para o mais antigo).
+const categorias = new Map();
+for (const p of posts)
+  for (const c of helpers.catsOf(p)) {
+    const slug = helpers.slugify(c);
+    if (!slug) continue;
+    const g = categorias.get(slug) || { nome: c, posts: [] };
+    if (!g.posts.includes(p)) g.posts.push(p);
+    categorias.set(slug, g);
+  }
+
 for (const p of posts) write(`post/${p.slug}/index.html`, postPage(p, site));
+for (const g of categorias.values()) write(`${helpers.catCaminho(g.nome)}index.html`, categoryPage(g, site));
 for (const g of pages) write(`pagina/${g.slug}/index.html`, fixedPage(g, site));
 write('escritores/index.html', writersPage(site));
 write('pagina/contato/index.html', redirectPage(site, `${base}/escritores/`));
-write('post/manifest.json', JSON.stringify({ generatedAt: new Date().toISOString(), slugs: posts.map((p) => p.slug) }));
+// o app lê este arquivo para saber o que já tem página própria (js/data/api.js > loadManifest)
+write(
+  'post/manifest.json',
+  JSON.stringify({ generatedAt: new Date().toISOString(), slugs: posts.map((p) => p.slug), categorias: [...categorias.keys()], testes: true }),
+);
 write('404.html', notFoundPage(site));
+
+// Testes: cada tela pública (lista, metodologia e cada teste) é o próprio app (index.html) num endereço sem #, com
+// título e prévia de link próprios. O data-rota diz ao app qual tela mostrar (js/router.js > rotaAtual) e o <base>
+// faz os endereços relativos (css/, js/, #/painel…) apontarem para a raiz do site, como no index.html.
+// Enquanto os testes estão fechados (TESTES_PUBLICOS em js/testes/lista.js), as páginas ficam fora do Google.
+const testesTela = (v) => {
+  const t = helpers.TESTES.find((x) => x.slug === v);
+  if (t)
+    return {
+      title: t.titulo,
+      description: `Teste gratuito de personalidade baseado no Big Five (Cinco Grandes Fatores). ${t.resumo}`,
+    };
+  if (v === 'metodologia')
+    return {
+      title: 'Metodologia dos testes',
+      description: `Como os testes do ${helpers.TESTES_NOME} foram montados: de onde vêm as frases, as bases de comparação, o cálculo do resultado, as limitações e as referências.`,
+    };
+  return { title: 'Testes', description: 'Testes gratuitos de personalidade para se conhecer melhor e refletir sobre o seu jeito de ser.' };
+};
+for (const v of helpers.TESTES_PAGINAS) {
+  const { title, description } = testesTela(v);
+  const caminho = helpers.testesCaminho(v);
+  let html = read('index.html');
+  const troca = (from, to) => {
+    if (!html.includes(from)) fail(`index.html mudou e o build não achou o trecho: ${from}`);
+    html = html.replace(from, () => to);
+  };
+  troca('<html lang="pt-BR">', `<html lang="${helpers.esc(config.language)}" data-rota="${helpers.esc(('testes/' + v).replace(/\/$/, ''))}">`);
+  troca('<meta charset="utf-8" />', `<meta charset="utf-8" />\n    <base href="${basePath}/" />`);
+  troca('<title>Arcar.se — Blog</title>', `<title>${helpers.esc(title)} — ${helpers.esc(config.siteName)}</title>`);
+  troca(
+    '<link rel="icon" type="image/svg+xml"',
+    headMeta({ title, description, canonical: `${base}/${caminho}`, image: `${base}/assets/og-default.png`, site, noindex: !helpers.TESTES_PUBLICOS }) +
+      '\n    <link rel="icon" type="image/svg+xml"',
+  );
+  troca('<body>', `<body data-root="${basePath}/">`); // appUrl (api.js): a raiz do site, não o endereço desta página
+  troca('<nav id="nav"></nav>', `<nav id="nav">${navHTML(site, '')}</nav>`);
+  troca('<main id="main"></main>', `<main id="main"><article class="art"><h1>${helpers.esc(title)}</h1><p>${helpers.esc(description)}</p></article></main>`);
+  troca('<aside id="side"></aside>', `<aside id="side">${sideHTML(site, '')}</aside>`);
+  troca('<span class="ver"></span>', config.version ? `<span class="ver">v${config.version}</span>` : '');
+  write(caminho + 'index.html', html);
+}
 
 // home: o app (index.html) com meta tags e a lista de artigos já dentro
 let index = read('index.html');
@@ -257,10 +317,14 @@ write(
       url(base + '/', posts[0] && posts[0].date),
       ...pages.map((g) => url(`${base}/pagina/${g.slug}/`)),
       url(`${base}/escritores/`),
+      ...[...categorias.values()].map((g) => url(`${base}/${helpers.catCaminho(g.nome)}`, g.posts[0].date)),
+      ...(helpers.TESTES_PUBLICOS ? helpers.TESTES_PAGINAS.map((v) => url(`${base}/${helpers.testesCaminho(v)}`)) : []),
       ...posts.map((p) => url(`${base}/post/${p.slug}/`, p.date)),
     ].join('\n') +
     '\n</urlset>\n',
 );
 write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${base}/sitemap.xml\n`);
 
-console.log(`Site gerado em ${path.relative(process.cwd(), OUT) || '.'}: ${posts.length} artigo(s), ${pages.length} página(s). Endereço base: ${base}`);
+console.log(
+  `Site gerado em ${path.relative(process.cwd(), OUT) || '.'}: ${posts.length} artigo(s), ${pages.length} página(s), ${categorias.size} categoria(s), ${helpers.TESTES_PAGINAS.length} página(s) de testes. Endereço base: ${base}`,
+);

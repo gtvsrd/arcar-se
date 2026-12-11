@@ -62,6 +62,13 @@ function slugify(text, max = 90) {
 const viewsLabel = (n) => (n === 1 ? '1 leitura' : n.toLocaleString('pt-BR') + ' leituras');
 /** Categorias de um artigo (até 3; a primeira é a principal, a mesma de "cat"). */
 const catsOf = (p) => (Array.isArray(p.cats) && p.cats.length ? p.cats : [p.cat]);
+/**
+ * Caminho da página gerada de uma categoria (scripts/build.mjs): "Psicologia clínica" vira categoria/psicologia-clinica/.
+ * Nomes que dão o mesmo endereço (ex.: "Saúde" e "Saude") ficam na mesma página.
+ */
+const catCaminho = (c) => `categoria/${slugify(c)}/`;
+/** Endereço de cada categoria na rota do app (#/cat/Nome), para quando ainda não há página gerada. `raiz`: caminho até a raiz. */
+const catRotaApp = (raiz) => (c) => `${raiz || ''}#/cat/${encodeURIComponent(c)}`;
 
 /** Nome das páginas fixas no menu e na lista "Páginas": fixo, independente do título editado na página. */
 const PAGE_LABELS = { sobre: 'Sobre', contato: 'Contato' };

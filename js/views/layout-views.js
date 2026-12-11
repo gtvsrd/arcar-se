@@ -68,10 +68,10 @@ function sideBoxesHTML(boxes = db.boxes) {
   return sideBoxesBaseHTML({
     boxes,
     cats: contarCategorias(ps),
-    raiz: '',
+    catHref: catUrl,
     recentes: ps.slice(0, 5).map((p) => [postUrl(p), p.title]),
     paginas: navPages(),
-    testes: testesBoxHTML(),
+    testes: testesBoxHTML('', testesComPagina),
   });
 }
 

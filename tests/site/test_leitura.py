@@ -86,7 +86,7 @@ with navegador() as b:
     chk('G2b artigo gerado: idioma e região (hreflang pt-BR e x-default no próprio endereço, content-language)', alt == [['pt-BR', canon], ['x-default', canon]] and pg.locator('meta[http-equiv=content-language]').get_attribute('content') == 'pt-BR', str(alt))
     sm = pg.request.get(B2 + 'sitemap.xml').text()
     chk('G2c sitemap: cada endereço com as versões do hreflang', 'xmlns:xhtml="http://www.w3.org/1999/xhtml"' in sm and sm.count('<url>') == sm.count('hreflang="pt-BR"') == sm.count('hreflang="x-default"') > 0 and f'<loc>{canon}</loc>' in sm, sm[:300])
-    chk('G3 artigo gerado: links saem da pasta do artigo', pg.locator('.art .cover--lg a.cover-cat').get_attribute('href') == '../../#/cat/Filosofia' and pg.locator('.art a.voltar').get_attribute('href') == '../../')
+    chk('G3 artigo gerado: links saem da pasta do artigo', pg.locator('.art .cover--lg a.cover-cat').get_attribute('href') == '../../categoria/filosofia/' and pg.locator('.art a.voltar').get_attribute('href') == '../../')
     art_site = pg.locator('.art').evaluate(SEM_O_QUE_VARIA)
     lado_site = pg.locator('#side').evaluate(SEM_O_QUE_VARIA)
     menu_site = pg.evaluate("[...document.querySelectorAll('#nav > a')].map(a=>a.textContent.trim())")

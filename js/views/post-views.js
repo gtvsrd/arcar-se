@@ -119,6 +119,7 @@ function post(key) {
         leituras: viewsHTML(p),
         acoes: p.pub ? postActionsHTML({ id: p.id, slug: p.slug, url: shareUrl(p), title: p.title }) : '',
         cartaoAutor: autorCardHTML(p),
+        catHref: catUrl,
         voltar: '#/',
       }),
   );

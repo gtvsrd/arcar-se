@@ -1,10 +1,21 @@
 /**
  * Roteador por hash (#/...) e controle de acesso às rotas restritas
+ *
+ * O app também roda nas páginas dos testes geradas pelo build (testes/…/): lá a tela vem do atributo data-rota do
+ * <html> (ex.: "testes/rapido"), e não do que vem depois do #.
  */
+
+/** Tela das páginas geradas que são o próprio app (testes/…/); vazio no index.html. */
+const ROTA_DA_PAGINA = document.documentElement.dataset.rota || '';
+
+/** Rota da tela atual, sem o "#/": "painel/perfil", "testes/rapido", "" (página inicial). */
+const rotaAtual = () => location.hash.replace(/^#\/?/, '') || ROTA_DA_PAGINA;
 
 /** Lê a URL (#/...) e mostra a tela correspondente. */
 function route() {
-  const h = location.hash.replace(/^#\/?/, '').split('/'),
+  // numa página gerada dos testes, uma rota com # (Sair, busca, links antigos) é do app na raiz do site
+  if (ROTA_DA_PAGINA && /^#\//.test(location.hash)) return location.replace(appUrl() + location.hash);
+  const h = rotaAtual().split('/'),
     a = h[0],
     v = decodeURIComponent(h.slice(1).join('/'));
   stopCarousel();
@@ -35,6 +46,9 @@ function route() {
   else if (a === 'pagina' && v === 'avisos') location.replace(admin ? '#/painel/avisos' : '#/');
   else if (a === 'pagina' && !staff() && db.pages[v]) location.replace(`pagina/${v}/`);
   else if (a === 'pagina') page(v);
+  // categoria e testes com página própria: vai para ela (endereço sem #, com prévia de link)
+  else if (a === 'cat' && builtCats.has(slugify(v))) location.replace(catCaminho(v));
+  else if (a === 'testes' && !ROTA_DA_PAGINA && testesComPagina && TESTES_PAGINAS.includes(v)) location.replace(testesCaminho(v));
   else if (a === 'cat')
     cards(
       visible().filter((p) => catsOf(p).includes(v)),
