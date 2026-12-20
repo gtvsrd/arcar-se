@@ -323,6 +323,42 @@ write(
     ].join('\n') +
     '\n</urlset>\n',
 );
+// feed RSS: os 20 artigos mais recentes, com título, resumo, autor e categorias; o texto completo fica no site
+const FEED_MAX = 20;
+const xml = (s) => String(s ?? '').replace(/[<>&'"]/g, (ch) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' })[ch]);
+const rfc822 = (d) => new Date(d).toUTCString();
+const feedItens = posts.slice(0, FEED_MAX).map((p) => {
+  const link = `${base}/post/${p.slug}/`;
+  const autor = p.author_id && profiles[p.author_id] && profiles[p.author_id].display_name;
+  return [
+    '    <item>',
+    `      <title>${xml(p.title)}</title>`,
+    `      <link>${xml(link)}</link>`,
+    `      <guid isPermaLink="true">${xml(link)}</guid>`,
+    `      <pubDate>${rfc822(p.date)}</pubDate>`,
+    autor ? `      <dc:creator>${xml(autor)}</dc:creator>` : '',
+    ...helpers.catsOf(p).map((c) => `      <category>${xml(c)}</category>`),
+    `      <description>${xml((p.excerpt || '').trim())}</description>`,
+    '    </item>',
+  ]
+    .filter(Boolean)
+    .join('\n');
+});
+write(
+  'feed.xml',
+  `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>${xml(config.siteName)}</title>
+    <link>${xml(base + '/')}</link>
+    <atom:link href="${xml(base + '/feed.xml')}" rel="self" type="application/rss+xml" />
+    <description>${xml(config.description)}</description>
+    <language>${xml(config.language)}</language>${posts[0] ? `\n    <lastBuildDate>${rfc822(posts[0].date)}</lastBuildDate>` : ''}
+${feedItens.join('\n')}
+  </channel>
+</rss>
+`,
+);
 write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${base}/sitemap.xml\n`);
 
 console.log(
