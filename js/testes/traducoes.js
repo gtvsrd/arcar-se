@@ -2,7 +2,7 @@
  * Traduções das frases dos testes que o administrador editou no site (supabase/migracoes/13-traducoes-dos-testes.sql).
  * A tradução de cada frase fica no código (js/testes/*-itens.js, campo `txt`); as frases mudadas no site vêm do
  * banco e passam por cima. O texto do código fica guardado em `txt0`, para comparar e para voltar a ele.
- * Cada frase salva sobe a revisão da tradução do teste: a versão mostrada fica "pt-BR-0.1-r3", por exemplo.
+ * Cada frase salva sobe a revisão da tradução do teste: a versão mostrada fica "pt-BR-0.2-r3", por exemplo.
  *
  * Depende de: api.js (sb, admin) e definicoes.js.
  */

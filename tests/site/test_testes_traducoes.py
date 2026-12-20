@@ -29,7 +29,7 @@ with navegador() as b:
     pg.click('.testes-adm a')
     pg.wait_for_selector('.trd-item')
     chk('lista com as 50 frases do teste rápido', pg.locator('.trd-item').count() == 50)
-    chk('versão sem revisão: pt-BR-0.1', 'pt-BR-0.1 ·' in pg.inner_text('.trd-resumo'), pg.inner_text('.trd-resumo'))
+    chk('versão sem revisão: pt-BR-0.2', 'pt-BR-0.2 ·' in pg.inner_text('.trd-resumo'), pg.inner_text('.trd-resumo'))
     chk('original em inglês ao lado', 'I am the life of the party.' in pg.inner_text('.trd-item:first-child .trd-en'))
 
     # editar a primeira frase
@@ -46,7 +46,7 @@ with navegador() as b:
     chk('salvou pelo banco com o texto limpo', rpc and rpc[-1][2] == {'p_teste': 'rapido', 'p_item': 'EXT1', 'p_texto': 'Sou a alegria da festa.'}, rpc)
     chk('frase mostra o texto novo e a marca de editada', pg.inner_text(f'{primeira} .trd-txt') == 'Sou a alegria da festa.')
     chk('mostra o texto do código abaixo', 'Sou quem anima a festa.' in pg.inner_text(f'{primeira} .trd-cod'))
-    chk('versão sobe para pt-BR-0.1-r1', 'pt-BR-0.1-r1' in pg.inner_text('.trd-resumo') and '1 frase editada' in pg.inner_text('.trd-resumo'))
+    chk('versão sobe para pt-BR-0.2-r1', 'pt-BR-0.2-r1' in pg.inner_text('.trd-resumo') and '1 frase editada' in pg.inner_text('.trd-resumo'))
 
     # cancelar não grava
     n = len(S['log'])
@@ -77,7 +77,7 @@ with navegador() as b:
     rpc = [x for x in S['log'] if x[1] == 'salvar_traducao']
     chk('"Voltar ao texto do código" manda texto vazio', rpc[-1][2]['p_texto'] is None, rpc[-1])
     chk('frase volta ao texto do código', pg.inner_text(f'{primeira} .trd-txt') == 'Sou quem anima a festa.')
-    chk('versão sobe para r2', 'pt-BR-0.1-r2' in pg.inner_text('.trd-resumo'))
+    chk('versão sobe para r2', 'pt-BR-0.2-r2' in pg.inner_text('.trd-resumo'))
     chk('sem erros de script na página de traduções', not pg.errs, pg.errs)
     pg.context.close()
 

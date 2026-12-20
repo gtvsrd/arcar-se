@@ -42,7 +42,7 @@ with navegador() as b:
     chk('número de pessoas do grupo geral do completo vem das normas',
         f"{COMPLETO['grupos']['geral']['n']:,}".replace(',', '.') in linhas.nth(0).inner_text())
     chk('alfa das facetas do completo', 'Valores 0,64' in pg.inner_text('#mt-alfa'))
-    chk('versão da tradução aparece', 'pt-BR-0.1' in texto)
+    chk('versão da tradução aparece', 'pt-BR-0.2' in texto)
     pg.click('.mt-indice a[href="#mt-refs"]')
     try:  # a rolagem é suave: numa máquina lenta leva mais tempo
         esperar(pg, "document.getElementById('mt-refs').getBoundingClientRect().top < 400", 5000)
