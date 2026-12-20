@@ -1032,3 +1032,28 @@
   margin-bottom: 8px;
   overflow-wrap: anywhere;
 }
+.mt-revisao summary {
+  cursor: pointer;
+  color: var(--mut);
+}
+.mt-revisao ul {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+}
+.mt-revisao li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ln);
+}
+.mt-revisao li p {
+  margin: 0 0 2px;
+  overflow-wrap: anywhere;
+}
+.mt-revisao-orig,
+.mt-revisao-rot {
+  color: var(--mut);
+}
+.mt-revisao-cod {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}

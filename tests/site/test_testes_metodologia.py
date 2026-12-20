@@ -43,6 +43,9 @@ with navegador() as b:
         f"{COMPLETO['grupos']['geral']['n']:,}".replace(',', '.') in linhas.nth(0).inner_text())
     chk('alfa das facetas do completo', 'Valores 0,64' in pg.inner_text('#mt-alfa'))
     chk('versão da tradução aparece', 'pt-BR-0.2' in texto)
+    chk('revisão pt-BR-0.2 documentada', 'Revisões da tradução' in texto and pg.locator('.mt-revisao li').count() == 25)
+    pg.click('.mt-revisao summary')
+    chk('revisão mostra antes, agora e motivo', all(x in pg.inner_text('.mt-revisao') for x in ('Ofendo as pessoas.', 'Insulto as pessoas.', 'I insult people.', 'o original fala de insultar')))
     pg.click('.mt-indice a[href="#mt-refs"]')
     try:  # a rolagem é suave: numa máquina lenta leva mais tempo
         esperar(pg, "document.getElementById('mt-refs').getBoundingClientRect().top < 400", 5000)

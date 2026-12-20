@@ -59,6 +59,52 @@ function mtFacetasHTML() {
   ).join('')}</div>`;
 }
 
+/**
+ * Revisão pt-BR-0.2 da tradução (dezembro de 2026): todas as frases foram conferidas contra o original em inglês e
+ * estas foram reescritas. Cada linha: códigos da frase (na rápida e/ou na completa), original, redação da versão
+ * pt-BR-0.1, redação nova e motivo. É um registro histórico: não muda quando uma frase é editada depois no site.
+ */
+const MT_REVISAO_02 = [
+  ['AGR3 · I79', 'I insult people.', 'Ofendo as pessoas.', 'Insulto as pessoas.', '"Ofender" pode ser sem querer; o original fala de insultar.'],
+  ['I66', 'I lose my temper.', 'Perco a calma.', 'Perco a paciência.', 'O original é sobre raiva; "perder a calma" também vale para pânico.'],
+  ['I71', 'I am often down in the dumps.', 'Com frequência fico sem ânimo.', 'Fico de baixo astral com frequência.', 'O original é tristeza; "sem ânimo" lia como falta de energia.'],
+  ['EXT10', 'I am quiet around strangers.', 'Fico em silêncio perto de desconhecidos.', 'Falo pouco perto de desconhecidos.', '"Em silêncio" é absoluto; o original é falar pouco.'],
+  ['AGR7', 'I am not really interested in others.', 'No fundo, não tenho muito interesse pelos outros.', 'Não me interesso muito pelos outros.', '"No fundo" sugeria uma verdade escondida que o original não tem.'],
+  ['OPN6', 'I do not have a good imagination.', 'Minha imaginação não é muito boa.', 'Não tenho uma boa imaginação.', '"Muito" suavizava a frase.'],
+  ['EXT4', 'I keep in the background.', 'Prefiro ficar em segundo plano.', 'Fico em segundo plano.', 'O original descreve um comportamento, não uma preferência.'],
+  ['I16', 'I find it difficult to approach others.', 'Tenho dificuldade de me aproximar das pessoas.', 'Tenho dificuldade de abordar as pessoas.', '"Me aproximar" podia ser lido como criar intimidade; o original é iniciar contato.'],
+  ['I103', "I don't understand people who get emotional.", 'Não entendo quem se emociona.', 'Não entendo as pessoas que se deixam levar pela emoção.', '"Se emocionar" é ficar comovido, mais estreito que o original.'],
+  ['CSN1 · I25', 'I am always prepared.', 'Sempre me preparo com antecedência.', 'Estou sempre com tudo preparado.', 'O original é um estado; a tradução tinha virado ação e ganhado "com antecedência".'],
+  ['EST2', 'I am relaxed most of the time.', 'Na maior parte do tempo, me sinto em paz.', 'Ando sem preocupações na maior parte do tempo.', '"Em paz" tinha um peso existencial que o original não tem.'],
+  ['I20', 'I work hard.', 'Me dedico muito ao que faço.', 'Me esforço muito no que faço.', 'O original fala de esforço, não de dedicação.'],
+  ['I54', 'I think highly of myself.', 'Me tenho em alta conta.', 'Me acho o máximo.', '"Ter em alta conta" é uma expressão difícil para adolescentes.'],
+  ['I96', 'I am not easily annoyed.', 'Não me aborreço com facilidade.', 'Não é fácil me tirar do sério.', '"Aborrecer" também é ficar triste ou entediado; o original é irritação.'],
+  ['I107', 'I like to take it easy.', 'Gosto de levar as coisas com calma.', 'Gosto de levar a vida sem pressa.', '"Com calma" lia como calma emocional; a frase mede ritmo de atividade.'],
+  ['I111', 'I am able to control my cravings.', 'Consigo controlar minhas vontades.', 'Consigo controlar os meus desejos mais fortes.', 'O original é desejo intenso, não qualquer vontade.'],
+  ['I80', 'I do just enough work to get by.', 'Faço só o mínimo para dar conta.', 'Faço só o mínimo necessário para seguir a vida.', '"Dar conta" soava como sucesso; o original é fazer só o suficiente.'],
+  ['I95', 'I know how to get things done.', 'Sei como fazer as coisas acontecerem.', 'Sei como terminar o que precisa ser feito.', 'O original é concluir o que há para fazer, não ter iniciativa.'],
+  ['I27', 'I radiate joy.', 'Transmito alegria.', 'Eu irradio alegria.', '"Irradiar" é o equivalente direto do original.'],
+  ['I33', 'I enjoy wild flights of fantasy.', 'Gosto de soltar a imaginação em fantasias.', 'Gosto de deixar a imaginação voar solta.', 'Recupera a ideia de fantasia sem freio do original.'],
+  ['I21', 'I go on binges.', 'Caio em exageros, como comer ou gastar demais de uma vez.', 'Caio em exageros, como comer, beber ou comprar demais de uma vez.', 'Exemplos alinhados com os da outra frase sobre exageros.'],
+  ['OPN2 · I83', 'I have difficulty understanding abstract ideas.', 'Tenho dificuldade para entender ideias abstratas (como teorias e conceitos).', 'Tenho dificuldade para entender ideias abstratas.', 'O trecho entre parênteses não existe no original.'],
+  ['OPN4', 'I am not interested in abstract ideas.', 'Não me interesso por ideias abstratas (como teorias e conceitos).', 'Não me interesso por ideias abstratas.', 'O trecho entre parênteses não existe no original.'],
+  ['EXT7 · I37', 'I talk to a lot of different people at parties.', 'Converso com muitas pessoas diferentes nas festas.', 'Converso com muitas pessoas diferentes em festas.', '"Em festas" é genérico, como no original.'],
+  ['I117', 'I look at the bright side of life.', 'Olho o lado bom da vida.', 'Vejo as coisas pelo lado bom.', 'Redação mais natural em português.'],
+];
+
+/** Lista das frases reescritas numa revisão da tradução: original, antes, agora e motivo. */
+function mtRevisaoHTML(linhas) {
+  return `<details class="mt-revisao"><summary>Ver as ${linhas.length} frases alteradas</summary><ul>${linhas
+    .map(
+      ([cod, en, antes, agora, motivo]) =>
+        `<li><p class="mt-revisao-orig"><span class="mt-revisao-cod">${esc(cod)}</span> <i lang="en">${esc(en)}</i></p>
+        <p><span class="mt-revisao-rot">Antes:</span> ${esc(antes)}</p>
+        <p><span class="mt-revisao-rot">Agora:</span> <b>${esc(agora)}</b></p>
+        <p class="hint">${esc(motivo)}</p></li>`,
+    )
+    .join('')}</ul></details>`;
+}
+
 async function testesMetodologia() {
   trPainelColocar('');
   trFaixaSumir();
@@ -133,6 +179,11 @@ function mtPagina() {
         <li>Cada mudança feita no site fica registrada, com a redação anterior, e a versão da tradução sobe a cada frase alterada. Assim dá para saber
           qual redação cada pessoa leu.</li>
       </ul>
+      <h3 id="mt-revisoes">Revisões da tradução</h3>
+      <p><b>pt-BR-0.2, dezembro de 2026.</b> Todas as frases das duas versões foram conferidas, uma a uma, contra o original em inglês.
+      ${MT_REVISAO_02.length} foram reescritas para ficar mais perto do sentido original; as demais continuam como na versão pt-BR-0.1. Quatro das frases
+      alteradas aparecem nas duas versões do teste e mudaram nas duas.</p>
+      ${mtRevisaoHTML(MT_REVISAO_02)}
       <p>Os próximos passos para validar a tradução são a retrotradução, em que outra pessoa traduz de volta para o inglês sem ver o original, a revisão por
       especialistas e a análise das respostas brasileiras.</p>
 
