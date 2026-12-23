@@ -37,18 +37,18 @@ with navegador() as b:
     for u in ('https://ipip.ori.org/', 'https://osf.io/wxvth/', 'https://openpsychometrics.org/_rawdata/', 'https://doi.org/10.1016/j.jrp.2014.05.003'):
         chk(f'link para {u}', u in links)
     chk('links externos abrem em outra aba com rel=noopener', pg.eval_on_selector_all('#main a[target=_blank]', 'as => as.every((a) => a.rel.includes("noopener"))'))
-    linhas = pg.locator('#mt-grupos tbody tr')
+    linhas = pg.locator('.mt-grupos tbody tr')
     chk('tabela com os 18 grupos', linhas.count() == 18)
     chk('número de pessoas do grupo geral do completo vem das normas',
         f"{COMPLETO['grupos']['geral']['n']:,}".replace(',', '.') in linhas.nth(0).inner_text())
-    chk('alfa das facetas do completo', 'Valores 0,64' in pg.inner_text('#mt-alfa'))
+    chk('alfa das facetas do completo', 'Valores 0,64' in pg.inner_text('.mt-alfa'))
     chk('versão da tradução aparece', 'pt-BR-0.2' in texto)
     chk('revisão pt-BR-0.2 documentada', 'Revisões da tradução' in texto and pg.locator('.mt-revisao li').count() == 25)
     pg.click('.mt-revisao summary')
     chk('revisão mostra antes, agora e motivo', all(x in pg.inner_text('.mt-revisao') for x in ('Ofendo as pessoas.', 'Insulto as pessoas.', 'I insult people.', 'o original fala de insultar')))
-    pg.click('.mt-indice a[href="#mt-refs"]')
+    pg.click('.mt-indice a[href="#mt-referencias-e-links"]')
     try:  # a rolagem é suave: numa máquina lenta leva mais tempo
-        esperar(pg, "document.getElementById('mt-refs').getBoundingClientRect().top < 400", 5000)
+        esperar(pg, "document.getElementById('mt-referencias-e-links').getBoundingClientRect().top < 400", 5000)
         rolou = True
     except TimeoutError:
         rolou = False

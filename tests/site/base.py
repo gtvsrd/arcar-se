@@ -149,6 +149,29 @@ def responder(route):
                     if campo in q:
                         linhas = [x for x in linhas if x[campo] == q[campo][0].removeprefix('eq.')]
             return J(linhas)
+    # textos das páginas dos testes (supabase/migracoes/14-textos-dos-testes.sql)
+    if '/rpc/salvar_textos_teste' in u:
+        d = r.post_data_json or {}
+        S['log'].append(('RPC', 'salvar_textos_teste', d))
+        if S['role'] != 'admin':
+            return J({'message': 'Apenas administradores'}, 400)
+        linhas, n = S['data'].setdefault('teste_textos', []), 0
+        for campo, novo in d['p_textos'].items():
+            velho = next((x['texto'] for x in linhas if x['pagina'] == d['p_pagina'] and x['campo'] == campo), None)
+            if velho == novo:
+                continue
+            linhas[:] = [x for x in linhas if not (x['pagina'] == d['p_pagina'] and x['campo'] == campo)]
+            if novo is not None:
+                linhas.append({'pagina': d['p_pagina'], 'campo': campo, 'texto': novo})
+            S['data'].setdefault('teste_textos_historico', []).insert(
+                0, {'pagina': d['p_pagina'], 'campo': campo, 'antes': velho, 'depois': novo, 'changed_at': '2026-12-23T12:00:00Z'})
+            n += 1
+        return J(n)
+    if '/rest/v1/teste_textos_historico?' in u:
+        pagina = q.get('pagina', [''])[0].removeprefix('eq.')
+        return J([x for x in S['data'].get('teste_textos_historico', []) if x['pagina'] == pagina] if S['role'] == 'admin' else [])
+    if '/rest/v1/teste_textos?' in u:
+        return J(S['data'].get('teste_textos', []))
     if '/rest/v1/posts' in u and r.method in ('POST', 'PATCH', 'DELETE'):
         S['log'].append((r.method, 'posts', r.post_data_json if r.method != 'DELETE' else None))
         saves.append(r.method)

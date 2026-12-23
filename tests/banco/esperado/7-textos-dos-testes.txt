@@ -1,0 +1,28 @@
+1. visitante tenta salvar pela função e direto na tabela:
+ERROR:  permission denied for function salvar_textos_teste
+ERROR:  permission denied for table teste_textos
+2. escritor tenta salvar pela função e direto na tabela:
+ERROR:  Apenas administradores
+ERROR:  permission denied for table teste_textos
+3. administrador salva dois campos de uma vez (2), e um deles vazio:
+2
+4. salvar o mesmo de novo não muda nada (0):
+0
+5. muda um campo, volta ao original com nulo (1 e 1), e nulo onde já é o original (0):
+1
+1
+0
+6. página e campo com nome inválido, e texto longo demais:
+ERROR:  new row for relation "teste_textos" violates check constraint "teste_textos_pagina_check"
+ERROR:  new row for relation "teste_textos" violates check constraint "teste_textos_campo_check"
+ERROR:  new row for relation "teste_textos" violates check constraint "teste_textos_texto_check"
+7. administrador lê o histórico:
+testes lead: (original) -> ""
+testes titulo: (original) -> "Nossos testes"
+testes titulo: "Nossos testes" -> "Testes da equipe"
+testes titulo: "Testes da equipe" -> (original)
+8. visitante lê os textos, mas não o histórico:
+testes lead: ""
+ERROR:  permission denied for table teste_textos_historico
+9. escritor também não lê o histórico:
+0

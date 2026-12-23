@@ -29,6 +29,7 @@ Todos, menos o `01-base.sql`, podem ser rodados de novo sem estragar nada.
 | `11-lista-sem-texto.sql` | Palavras de cada artigo contadas pelo banco e busca no banco, para o site baixar a lista de artigos sem o texto. Rode antes de publicar a versão do site que usa. |
 | `12-aviso-ao-github.sql` | O banco avisa o GitHub quando muda algo das páginas geradas, e o site é publicado na hora. Precisa de um token do GitHub guardado no Vault (instruções no começo do arquivo). |
 | `13-traducoes-dos-testes.sql` | Traduções das frases dos testes editadas pelo administrador no site, com histórico e revisão da tradução de cada teste. Sem ela, o site usa as frases do código e não consegue salvar. |
+| `14-textos-dos-testes.sql` | Textos das páginas dos testes (Testes, Metodologia, instruções e resultado) editados pelo administrador no site, com histórico. Sem ela, o site usa os textos do código e não consegue salvar. |
 
 O banco do site em produção tem todos aplicados, até o `10`.
 
