@@ -25,8 +25,9 @@ with navegador() as b:
     reset()
     pg = abrir(b, 'u1', 'admin')
     ir(pg, '#/testes', '.testes-adm a')
-    chk('administrador vê "Editar traduções" na página Testes', pg.get_attribute('.testes-adm a', 'href') == '#/testes/traducoes')
-    pg.click('.testes-adm a')
+    traducoes = '.testes-adm a:has-text("Editar traduções")'
+    chk('administrador vê "Editar traduções" na página Testes', pg.get_attribute(traducoes, 'href') == '#/testes/traducoes')
+    pg.click(traducoes)
     pg.wait_for_selector('.trd-item')
     chk('lista com as 50 frases do teste rápido', pg.locator('.trd-item').count() == 50)
     chk('versão sem revisão: pt-BR-0.2', 'pt-BR-0.2 ·' in pg.inner_text('.trd-resumo'), pg.inner_text('.trd-resumo'))

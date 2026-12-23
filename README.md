@@ -115,6 +115,7 @@ A versão aparece no rodapé (ex.: `v1.0.1`) e fica em `site.config.json`, no ca
 
 Histórico:
 
+- `1.17.0` — testes (ainda fechados para o público): os textos das páginas Testes, Metodologia, das instruções e do resultado passam a ser editáveis pelo administrador no site (Testes › Editar textos), com o editor visual dos artigos, versões anteriores e volta ao texto original. As tabelas, listas e números automáticos entram no texto por códigos como `[[facetas]]`, e o índice da Metodologia segue os títulos. Requer `supabase/migracoes/14-textos-dos-testes.sql` para salvar; sem ela, as páginas usam o texto original.
 - `1.16.0` — feed RSS em `feed.xml` (os 20 artigos mais recentes, com título, resumo, autor e categorias), anunciado em todas as páginas geradas; e as fontes passam a ser servidas pelo próprio site (`assets/fonts/` e `css/fontes.css`), sem nenhum pedido ao Google: mesmas fontes e pesos de antes, menos a DM Sans, que era baixada e não era usada. Os cabeçalhos de segurança deixam de liberar o Google Fonts (`cloudflare/cabecalhos.txt`; a regra na Cloudflare precisa ser atualizada à mão depois da publicação).
 - `1.15.2` — testes (ainda fechados para o público): "Recomeçar do zero" e "Refazer o teste" perguntam antes de apagar as respostas ou o resultado; ao trocar de tela, o foco do teclado vai para a primeira frase (ou para o título, nas instruções e no resultado), e o número de cada frase diz o total para leitores de tela ("11 de 50").
 - `1.15.1` — testes (ainda fechados para o público): revisão da tradução das frases do Mapa da Personalidade contra o original em inglês, com 25 frases reescritas para ficar mais perto do sentido original (29 linhas nos dois testes, contando as frases que se repetem); a versão da tradução passa a `pt-BR-0.2`. A página Metodologia ganha a parte "Revisões da tradução", com cada frase alterada: original, redação anterior, redação nova e motivo.
@@ -220,6 +221,7 @@ enviados ao servidor.
 - `js/testes/rapido-itens.js` e `js/testes/completo-itens.js`: as frases do IPIP (domínio público) traduzidas (versão preliminar);
 - `js/testes/definicoes.js`: os dois testes (frases, escalas, de onde vêm as normas);
 - `js/testes/traducoes.js` e `js/views/testes-traducoes.js`: frases editadas pelo administrador no site (Testes › Traduções), com histórico (`supabase/migracoes/13-traducoes-dos-testes.sql`);
+- `js/testes/textos-padrao.js`, `js/testes/textos.js` e `js/views/testes-textos.js`: textos das páginas Testes, Metodologia, instruções e resultado, editáveis pelo administrador no site (Testes › Editar textos, `supabase/migracoes/14-textos-dos-testes.sql`). O texto salvo no site passa por cima do que está no código;
 - `js/views/testes-views.js` e `js/views/testes-analise.js`: lista, instruções, perguntas, resultado e o modo de análise do administrador. A lista de testes (e a caixa "Testes" da lateral) fica em `TESTES`, em `js/testes/lista.js`.
 
 Normas (percentis provisórios), todas **geradas** por scripts em `scripts/normas/`:

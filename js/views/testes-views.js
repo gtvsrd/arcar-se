@@ -4,7 +4,7 @@
  * idade e sexo, frases (uma por tela no celular, 10 por tela no computador) e resultado.
  * Tudo roda no navegador: as respostas ficam só nesta aba (sessionStorage) e nada é enviado ao servidor.
  *
- * Depende de: api.js (testesComPagina) e lista.js (TESTES, testesHref).
+ * Depende de: api.js (testesComPagina), lista.js (TESTES, testesHref) e textos.js (txt, txtCorpoHTML).
  */
 
 /**
@@ -57,64 +57,59 @@ function trPerfilLer() {
   }
 }
 
-/** Rotas: #/testes (lista), #/testes/rapido, #/testes/completo, #/testes/metodologia e #/testes/traducoes (administrador). */
+/** Rotas: #/testes (lista), #/testes/rapido, #/testes/completo, #/testes/metodologia e, do administrador, #/testes/traducoes e #/testes/textos. */
 async function testes(v) {
   if (v === 'traducoes') return testesTraducoes(); // js/views/testes-traducoes.js
   if (v === 'metodologia') return testesMetodologia(); // js/views/testes-metodologia.js
+  if (v.split('/')[0] === 'textos') return testesTextos(v.split('/')[1]); // js/views/testes-textos.js
+  const aqui = location.hash;
   const t = TESTES.find((x) => x.slug === v);
-  if (!t) return testesLista();
+  if (!t) {
+    await txtCarregar(); // textos que o administrador mudou no site (js/testes/textos.js); uma busca por visita
+    if (location.hash === aqui) testesLista();
+    return;
+  }
   if (!testeDisponivel(t) || !TESTES_DEF[v]) return testeEmBreve(t); // ainda não lançado (ou fechado para quem não é administrador)
   TR = TESTES_DEF[v];
   TRN = null;
   // frases cuja tradução o administrador mudou no site (js/testes/traducoes.js); uma busca por visita
   // normas: baixadas já ao abrir (o completo vem de um arquivo à parte); o modo de análise espera por elas
-  const aqui = location.hash,
-    normas = testeNormas(TR)
-      .then((n) => (TRN = n))
-      .catch(() => null);
-  await Promise.all([trdCarregar(), trAnaliseLigada() ? normas : null]);
+  const normas = testeNormas(TR)
+    .then((n) => (TRN = n))
+    .catch(() => null);
+  await Promise.all([trdCarregar(), txtCarregar(), trAnaliseLigada() ? normas : null]);
   if (location.hash !== aqui) return;
   testeAbrir();
 }
 
 /** Página com a lista de testes e o que é preciso saber antes de fazer. */
 function testesLista() {
+  const lead = txt('testes', 'lead'),
+    convite = txt('testes', 'metodologia');
   trocar(
     '#main',
     `<article class="art testes">
-      <h1>Testes</h1>
-      <p class="testes-lead">Testes gratuitos de personalidade para se conhecer melhor e refletir sobre o seu jeito de ser.${TESTES_PUBLICOS ? '' : ' <b>Em breve no Arcar.se.</b>'}</p>
+      <h1>${esc(txt('testes', 'titulo'))}</h1>
+      <p class="testes-lead">${esc(lead)}${TESTES_PUBLICOS ? '' : ' <b>Em breve no Arcar.se.</b>'}</p>
       ${!TESTES_PUBLICOS && testesLiberados() ? '<p class="notice testes-fechado">Os testes estão <b>fechados para o público</b>: visitantes e escritores veem "em breve". Só administradores conseguem abrir e fazer os testes.</p>' : ''}
-      ${admin ? '<p class="testes-adm"><a class="btn alt sm" href="#/testes/traducoes">Editar traduções</a></p>' : ''}
+      ${admin ? '<p class="testes-adm">' + txtBotaoHTML('testes') + ' <a class="btn alt sm" href="#/testes/traducoes">Editar traduções</a></p>' : ''}
       <div class="testes-lista">
         ${TESTES.map((t) => {
-          const ok = testeDisponivel(t);
+          const ok = testeDisponivel(t),
+            resumo = txt('testes', 'resumo_' + t.slug);
           return `<div class="teste-card${ok ? '' : ' teste-card--breve'}">
             <h2>${esc(t.titulo)}</h2>
-            <p>${esc(t.resumo)}</p>
+            <p>${esc(resumo)}</p>
             ${ok ? `<a class="btn" href="${trHref(t.slug)}">Fazer o teste</a>` : '<span class="pill teste-breve">Em breve</span>'}
           </div>`;
         }).join('')}
       </div>
-      <h2>Sobre os testes</h2>
-      <div class="body">
-        <p>O <b>Mapa da Personalidade</b> mede o <b>Big Five</b>, ou Cinco Grandes Fatores, o modelo de personalidade mais estudado na psicologia. Ele descreve cinco grandes traços:
-        abertura à experiência, conscienciosidade, extroversão, amabilidade e neuroticismo. Cada pessoa fica em algum ponto de cada traço;
-        não existe resultado certo ou errado, nem um "tipo" fixo. A versão completa também mostra as seis facetas de cada traço.</p>
-        <ul>
-          <li><b>É para autoconhecimento e reflexão.</b> Não é uma avaliação psicológica, não dá diagnóstico e não substitui a conversa com um profissional.</li>
-          <li><b>É anônimo.</b> Você não precisa de conta, e suas respostas não saem do seu navegador.</li>
-          <li><b>Idade e sexo servem só para comparar</b> o seu resultado com o de pessoas parecidas com você. Você pode preferir não dizer.</li>
-          <li><b>Para quem tem 14 anos ou mais.</b></li>
-          <li><b>As frases vêm de questionários científicos em domínio público</b>. A tradução para o português é do Arcar.se e ainda está em versão preliminar.</li>
-          <li><b>Os percentis são provisórios.</b> Por enquanto, seu resultado é comparado com respostas dadas em inglês, principalmente nos Estados Unidos. Ainda não há uma base brasileira.</li>
-        </ul>
-      </div>
+      <div class="body">${txtCorpoHTML('testes')}</div>
       ${
         testesLiberados()
           ? `<h2>Metodologia</h2>
       <div class="body">
-        <p>De onde vêm as frases e as bases de comparação, como o resultado é calculado, limitações e referências.</p>
+        ${convite ? `<p>${esc(convite)}</p>` : ''}
         <p><a class="btn alt" href="${trHref('metodologia')}">Ler a metodologia</a></p>
       </div>`
           : ''
@@ -191,16 +186,11 @@ function trInicio(s, focar) {
     `<article class="art testes" data-k="teste-${TR.slug}-inicio">
       <h1>${esc(trTitulo())}</h1>
       <div class="body">
-        <p>Você vai ler <b>${n} frases</b> sobre comportamentos do dia a dia. Para cada uma, marque o quanto ela descreve você. Leva ${TR.duracao}.</p>
-        <ul>
-          <li>Pense em como você <b>geralmente é hoje</b>, não em como gostaria de ser.</li>
-          <li>Compare-se com pessoas da sua idade.</li>
-          <li>Não existe resposta certa. Responda com sinceridade e sem pensar demais em cada frase.</li>
-        </ul>
+        ${txtCorpoHTML('instrucoes', { valores: { 'numero-de-frases': n, duracao: esc(TR.duracao) } })}
       </div>
       ${trPerfilHTML(s)}
       <div class="body">
-        <p class="hint">Suas respostas ficam só neste navegador e somem quando você fecha a aba.</p>
+        ${txt('instrucoes', 'nota') ? `<p class="hint">${esc(txt('instrucoes', 'nota'))}</p>` : ''}
         <p class="hint">${trCredito()} <a href="${trHref('metodologia')}">Metodologia</a></p>
       </div>
       <div class="acts">${voltarHTML(trHref(), 'Testes')}<button class="btn acts-dir" id="tr-comecar" type="button">${s.item >= 0 ? 'Continuar' : 'Começar'}</button></div>
@@ -563,16 +553,15 @@ async function trResultado(s, focar) {
   trocar(
     '#main',
     `<article class="art testes" data-k="teste-${TR.slug}-resultado${anal ? '-analise' : ''}">
-      <h1>Seu resultado</h1>
-      <p class="testes-lead">${esc(trTitulo())}. Cada barra mostra onde você ficou em relação a outras pessoas que fizeram o teste.</p>
+      <h1>${esc(txt('resultado', 'titulo'))}</h1>
+      <p class="testes-lead">${esc(trTitulo())}. ${esc(txt('resultado', 'lead'))}</p>
       <p class="tr-grupo">${grupoTxt}${g !== pedido && pedido !== 'geral' ? ' Ainda não há respostas suficientes do seu grupo exato na base.' : ''}</p>
       ${trAnaliseInterruptorHTML()}
       ${anal ? trFormulaGeralHTML(g) : ''}
       ${blocos}
       ${anal ? trResultadoTabelaHTML(s.respostas) : ''}
       <div class="notice tr-aviso">
-        <p><b>Leia com carinho.</b> Este resultado é um retrato de como você se descreveu hoje. Personalidade muda ao longo da vida, e nenhum traço é melhor ou pior: cada um tem vantagens e desafios.</p>
-        <p>Os percentis são provisórios: a comparação usa respostas dadas em inglês, principalmente nos Estados Unidos. Isto não é uma avaliação psicológica.</p>
+        ${txtCorpoHTML('resultado')}
       </div>
       <p class="hint tr-credito">${trCredito()} <a href="${trHref('metodologia')}">Metodologia</a></p>
       <div class="acts">

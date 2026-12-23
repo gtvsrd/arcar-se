@@ -452,11 +452,15 @@ async function deleteCover(url) {
       .catch(() => {});
 }
 
-/** Apaga do Storage as imagens da lista que nenhum artigo, edição pendente ou página usa mais. */
+/** Apaga do Storage as imagens da lista que nenhum artigo, edição pendente, página, caixa ou texto dos testes usa mais. */
 async function deleteUnusedImages(urls) {
   if (!urls.some(Boolean)) return;
   await carregarTodosOsTextos(); // a lista de artigos não traz o texto, e as imagens do meio do texto contam
+  // textos das páginas dos testes; se a consulta falhar (que não por faltar a migração 14), não arrisca apagar nada
+  const { data: textos, error } = await sb.from('teste_textos').select('texto');
+  if (error && !['PGRST205', '42P01'].includes(error.code)) return;
   const inUse = new Set([
+    ...(textos || []).flatMap((x) => mdImages(x.texto)),
     ...db.posts.flatMap((p) => [p.img, ...mdImages(p.body)]),
     ...Object.values(db.edits).flatMap((e) => [e.img, ...mdImages(e.body)]),
     ...Object.values(db.pages).flatMap((g) => mdImages(g.body)),
