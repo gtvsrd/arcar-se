@@ -18,6 +18,32 @@ with navegador() as b:
     chk('C2 sitemap com as categorias', f'<loc>{B2}categoria/filosofia/</loc>' in sm and f'<loc>{B2}categoria/relacoes/</loc>' in sm)
     chk('T1 sitemap sem os testes enquanto estão fechados', '/testes/' not in sm)
 
+    # ---------- feed RSS ----------
+    import xml.etree.ElementTree as ET
+    canal = ET.fromstring(pg.request.get(B2 + 'feed.xml').text()).find('channel')
+    its = canal.findall('item')
+    publicados = sorted((p for p in BASE['posts'] if p['pub']), key=lambda p: p['date'], reverse=True)
+    chk('F1 feed: só os artigos publicados, do mais novo para o mais antigo', [i.findtext('link') for i in its] == [f"{B2}post/{p['slug']}/" for p in publicados[:20]],
+        str([i.findtext('link') for i in its])[:300])
+    chk('F2 feed: cada artigo com título, resumo, data e categoria',
+        its[0].findtext('title') == publicados[0]['title'] and its[0].findtext('description') == publicados[0]['excerpt'].strip()
+        and its[0].findtext('pubDate').endswith('GMT') and its[0].findtext('category') in publicados[0]['cats'])
+    chk('F3 feed: nome e endereço do site', canal.findtext('title') == 'Arcar.se' and canal.findtext('link') == B2)
+
+    # ---------- fontes servidas pelo próprio site ----------
+    pedidos = []
+    pg.on('request', lambda r: pedidos.append(r.url))
+    pg.goto(B2 + 'post/a0/')
+    pg.wait_for_selector('#main article')
+    pg.evaluate('document.fonts.ready')
+    chk('F4 página gerada anuncia o feed', pg.locator('link[rel=alternate][type="application/rss+xml"]').get_attribute('href') == B2 + 'feed.xml')
+    fontes = [u for u in pedidos if '.woff2' in u]
+    chk('F5 fontes do texto, dos títulos e do artigo vêm do próprio site',
+        all(u.startswith(B2 + 'assets/fonts/') for u in fontes) and {u.split('/')[-1].split('-latin')[0] for u in fontes} == {'source-sans-3', 'fraunces', 'literata'}, str(fontes))
+    chk('F6 nenhum pedido ao Google', not any('fonts.g' in u or 'google' in u for u in pedidos), str([u for u in pedidos if 'goog' in u]))
+    chk('F7 as três fontes carregam', sorted(set(pg.evaluate("[...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/['\"]/g, ''))"))) == ['Fraunces', 'Literata', 'Source Sans 3'])
+    chk('F8 nada bloqueado pelos cabeçalhos de segurança', not pg.errs, pg.errs)
+
     # ---------- página de uma categoria ----------
     pg.goto(B2 + 'categoria/filosofia/')
     pg.wait_for_selector('#main .grid .card')

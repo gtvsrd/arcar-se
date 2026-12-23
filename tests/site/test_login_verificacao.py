@@ -34,7 +34,7 @@ with navegador() as b:
                 return route.fulfill(status=200,content_type='application/json',body='{}')
             if '/auth/v1/' in u: return route.fulfill(status=200,content_type='application/json',body='{}')
             return responder(route)
-        pg.route('**/*.supabase.co/**',au); pg.route('**/fonts.g*/**',lambda r:r.abort()); pg.route('**/challenges.cloudflare.com/**',cf)
+        pg.route('**/*.supabase.co/**',au); pg.route('**/challenges.cloudflare.com/**',cf)
         pg.route('**/js/config.js*',lambda r:r.fulfill(status=200,content_type='application/javascript',body=re.sub(r'const TURNSTILE_SITEKEY = "[^"]*"','const TURNSTILE_SITEKEY = "%s"'%chave,CFG)))
         return pg
     def entrar(pg,email='a@b.c',senha='segredo1'):

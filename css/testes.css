@@ -1057,3 +1057,19 @@
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
+
+/* Texto só para leitores de tela (o "de 50" depois do número da frase) */
+.tr-so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* Título e frase que recebem o foco ao trocar de tela (trFocar em js/views/testes-views.js) não são botões:
+   ficam sem o contorno de foco. As opções de resposta continuam com o delas. */
+.testes h1:focus,
+.tr-item:focus {
+  outline: none;
+}

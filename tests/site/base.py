@@ -197,7 +197,6 @@ def abrir(b, uid=None, role=None, w=1280, hh=1000, fuso='America/Sao_Paulo'):
     if uid:
         ctx.add_init_script("localStorage.setItem('sb-zwnauuiwqdsjlurwptvd-auth-token', %s)" % json.dumps(json.dumps(sessao(uid))))
     pg.route('**/*.supabase.co/**', responder)
-    pg.route('**/fonts.g*/**', lambda r: r.abort())  # as fontes do Google não fazem falta aos testes
     return pg
 
 
