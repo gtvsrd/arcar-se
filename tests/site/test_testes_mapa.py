@@ -91,10 +91,44 @@ with navegador() as b:
     chk('rápido: frase do percentil fala dos homens', 'dos homens de 18 a 24 anos' in pg.inner_text('.tr-percentil'))
     chk('rápido: faixa de cada traço visível no resultado', pg.locator('.tr-nivel').count() == 5 and pg.is_visible('.tr-nivel'))
     chk('rápido: sem facetas', pg.locator('.tr-fac').count() == 0)
-    # refazer mantém idade e sexo marcados
+    # refazer pergunta antes de apagar o resultado; depois de confirmar, mantém idade e sexo marcados
     pg.click('#tr-refazer')
+    pg.wait_for_selector('#tr-reinicio-dlg[open]')
+    chk('refazer: pergunta antes de apagar o resultado', 'Refazer o teste?' in pg.inner_text('#tr-reinicio-dlg'))
+    pg.click('#tr-reinicio-nao')
+    chk('refazer: "Ficar no resultado" fecha a pergunta e mantém o resultado',
+        not pg.query_selector('#tr-reinicio-dlg[open]') and pg.locator('.tr-res').count() == 5)
+    pg.click('#tr-refazer')
+    pg.click('#tr-reinicio-sim')
     pg.wait_for_selector('#tr-comecar')
+    chk('refazer: depois de confirmar, o foco vai para o título das instruções', pg.evaluate("document.activeElement.tagName") == 'H1')
     chk('refazer: idade e sexo já vêm marcados', pg.input_value('#tr-idade') == '20' and pg.is_checked('input[name="tr-sexo"][value="m"]'))
+    # recomeçar no meio do teste: sem respostas, volta direto; com respostas, pergunta antes de apagar
+    pg.click('#tr-comecar')
+    pg.wait_for_selector('.tr-item')
+    chk('ao começar, o foco vai para a primeira frase', pg.evaluate("document.activeElement.matches('.tr-item[data-i=\"0\"]')"))
+    chk('número da frase diz o total para leitores de tela', pg.text_content('.tr-item[data-i="0"] .tr-num') == '1 de 50.',
+        pg.text_content('.tr-item[data-i="0"] .tr-num'))
+    pg.click('#tr-reiniciar')
+    pg.wait_for_selector('#tr-comecar')
+    chk('recomeçar sem nenhuma resposta não pergunta', not pg.query_selector('#tr-reinicio-dlg[open]'))
+    pg.click('#tr-comecar')
+    pg.wait_for_selector('.tr-item')
+    for i in range(10):
+        pg.click(f'.tr-item[data-i="{i}"] .tr-op:nth-child(3)')
+    pg.click('#tr-form button[type="submit"]')
+    pg.wait_for_selector('.tr-item[data-i="10"]')
+    chk('próxima página: o foco vai para a primeira frase dela', pg.evaluate("document.activeElement.matches('.tr-item[data-i=\"10\"]')"))
+    pg.click('#tr-reiniciar')
+    pg.wait_for_selector('#tr-reinicio-dlg[open]')
+    chk('recomeçar com respostas pergunta antes', 'Recomeçar do zero?' in pg.inner_text('#tr-reinicio-dlg'))
+    pg.keyboard.press('Escape')
+    guardadas = pg.evaluate("JSON.parse(sessionStorage.getItem('arcarse-teste-rapido')).respostas.filter((v) => v > 0).length")
+    chk('recomeçar: Esc fecha a pergunta e as respostas continuam', not pg.query_selector('#tr-reinicio-dlg[open]') and guardadas == 10, guardadas)
+    pg.click('#tr-reiniciar')
+    pg.click('#tr-reinicio-sim')
+    pg.wait_for_selector('#tr-comecar')
+    chk('recomeçar: confirmar apaga as respostas e volta às instruções', pg.evaluate("sessionStorage.getItem('arcarse-teste-rapido')") is None)
     chk('sem erros de script no rápido', not pg.errs, pg.errs)
 
     # completo: "Prefiro não dizer" nos dois = norma geral; idade e sexo do rápido já vêm marcados

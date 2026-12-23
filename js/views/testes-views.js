@@ -165,7 +165,19 @@ function trPerfilHTML(s) {
   </fieldset>`;
 }
 
-function trInicio(s) {
+/**
+ * Depois de uma troca de tela pedida pela pessoa (Começar, Próxima, Voltar, ver o resultado, recomeçar), leva o foco
+ * para o começo do conteúdo novo: quem navega pelo teclado ou com leitor de tela continua dali, em vez de ficar
+ * num botão que não existe mais. Não rola a página: a rolagem é decidida por quem chamou.
+ */
+function trFocar(seletor) {
+  const el = document.querySelector('#main ' + seletor);
+  if (!el) return;
+  el.setAttribute('tabindex', '-1');
+  el.focus({ preventScroll: true });
+}
+
+function trInicio(s, focar) {
   trPainelColocar('');
   trFaixaSumir();
   const n = TR.itens.length;
@@ -184,6 +196,7 @@ function trInicio(s) {
       <div class="acts">${voltarHTML(trHref(), 'Testes')}<button class="btn acts-dir" id="tr-comecar" type="button">${s.item >= 0 ? 'Continuar' : 'Começar'}</button></div>
     </article>`,
   );
+  if (focar) trFocar('h1');
   $('#tr-comecar').onclick = () => {
     const idade = $('#tr-idade').value,
       sexo = document.querySelector('input[name="tr-sexo"]:checked');
@@ -202,12 +215,12 @@ function trInicio(s) {
       s.inicio = Date.now();
     }
     trSalvar(s);
-    trPagina(s);
+    trPagina(s, true);
     window.scrollTo(0, 0);
   };
 }
 
-function trPagina(s) {
+function trPagina(s, focar) {
   const total = TR.itens.length,
     porTela = trPorTela(),
     uma = porTela === 1, // celular: uma frase por tela
@@ -224,7 +237,7 @@ function trPagina(s) {
     .map((it, j) => {
       const i = de + j;
       return `<fieldset class="tr-item" data-i="${i}">
-        <legend><span class="tr-num">${i + 1}.</span> <span class="tr-txt">${esc(it.txt)}</span></legend>
+        <legend><span class="tr-num">${i + 1}<span class="tr-so-leitor"> de ${total}</span>.</span> <span class="tr-txt">${esc(it.txt)}</span></legend>
         <div class="tr-opcoes">${BIG5_ESCALA.map(
           (rot, v) =>
             `<label class="tr-op"><input type="radio" name="tr${i}" value="${v + 1}"${s.respostas[i] === v + 1 ? ' checked' : ''}><span>${esc(rot)}</span></label>`,
@@ -257,6 +270,7 @@ function trPagina(s) {
   trPainelColocar(anal ? trPainelAoVivoHTML(s.respostas) : '');
   trAnaliseInterruptorLigar(() => trPagina(s));
   trFaixaAtualizar();
+  if (focar) trFocar('.tr-item'); // a primeira frase da tela: o leitor de tela anuncia "11 de 50" e a frase
   const form = $('#tr-form');
   let avanco = 0;
   if (anal) trAnaliseEditarLigar(form); // "Editar tradução" em cada frase
@@ -308,20 +322,20 @@ function trPagina(s) {
       if (vazia >= 0) {
         s.item = vazia;
         trSalvar(s);
-        trPagina(s);
+        trPagina(s, true);
         trRolarParaFrase();
         return;
       }
       s.fim = true;
       s.segundos = s.inicio ? Math.round((Date.now() - s.inicio) / 1000) : 0;
       trSalvar(s);
-      trResultado(s);
+      trResultado(s, true);
       window.scrollTo(0, 0);
       return;
     }
     s.item = ate;
     trSalvar(s);
-    trPagina(s);
+    trPagina(s, true);
     trRolarParaFrase();
   };
   // Voltar: tela anterior de perguntas; na primeira, volta às instruções (as respostas continuam guardadas)
@@ -331,14 +345,24 @@ function trPagina(s) {
       s.item = -1;
       trSalvar(s);
       s.item = 0; // nas instruções, o botão vira "Continuar" e mantém idade e sexo
-      return trInicio(s);
+      return trInicio(s, true);
     }
     s.item = de - porTela;
     trSalvar(s);
-    trPagina(s);
+    trPagina(s, true);
     trRolarParaFrase();
   };
-  $('#tr-reiniciar').onclick = trReiniciar;
+  // Recomeçar: pergunta antes de apagar, a não ser que ainda não haja nenhuma resposta
+  $('#tr-reiniciar').onclick = () => {
+    clearTimeout(avanco);
+    if (!s.respostas.some((v) => v > 0)) return trReiniciar();
+    trPerguntarReinicio({
+      titulo: 'Recomeçar do zero?',
+      texto: 'As respostas que você já deu serão apagadas e o teste volta para o início.',
+      nao: 'Continuar o teste',
+      sim: 'Recomeçar',
+    });
+  };
 }
 
 /**
@@ -404,8 +428,37 @@ function trReiniciar() {
   try {
     sessionStorage.removeItem(TR.sessao);
   } catch (e) {}
-  testeAbrir();
+  trInicio(trCarregar(), true);
   window.scrollTo(0, 0);
+}
+
+/**
+ * Pergunta antes de apagar as respostas (no meio do teste) ou o resultado (em "Refazer o teste"): um clique por
+ * engano não pode custar o teste inteiro. Só chama trReiniciar se a pessoa confirmar; Esc e o botão da esquerda
+ * fecham sem mexer em nada.
+ */
+function trPerguntarReinicio({ titulo, texto, nao, sim }) {
+  let dlg = $('#tr-reinicio-dlg');
+  if (!dlg) {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `<dialog id="tr-reinicio-dlg" aria-labelledby="tr-reinicio-tit"><h2 id="tr-reinicio-tit"></h2>
+        <p class="hint" id="tr-reinicio-txt"></p>
+        <div class="acts"><button class="btn alt" type="button" id="tr-reinicio-nao"></button><button class="btn del acts-dir" type="button" id="tr-reinicio-sim"></button></div>
+      </dialog>`,
+    );
+    dlg = $('#tr-reinicio-dlg');
+  }
+  $('#tr-reinicio-tit').textContent = titulo;
+  $('#tr-reinicio-txt').textContent = texto;
+  $('#tr-reinicio-nao').textContent = nao;
+  $('#tr-reinicio-sim').textContent = sim;
+  $('#tr-reinicio-nao').onclick = () => dlg.close();
+  $('#tr-reinicio-sim').onclick = () => {
+    dlg.close();
+    trReiniciar();
+  };
+  if (!dlg.open) dlg.showModal();
 }
 
 /** Pontos de cada escala: { id: { soma, n, total, min, max } }, só das escalas com todas as frases respondidas. */
@@ -433,7 +486,7 @@ function trPercentilTexto(p, g) {
 }
 
 /** Resultado. As normas do completo vêm de um arquivo à parte: espera chegar antes de desenhar. */
-async function trResultado(s) {
+async function trResultado(s, focar) {
   trPainelColocar('');
   trFaixaSumir();
   if (!TRN) {
@@ -449,7 +502,7 @@ async function trResultado(s) {
           <p>Não foi possível carregar a base de comparação agora. Suas respostas estão guardadas: tente de novo em instantes.</p>
           <div class="acts">${voltarHTML(trHref(), 'Testes')}<button class="btn acts-dir" type="button" id="tr-tentar">Tentar de novo</button></div></article>`,
       );
-      $('#tr-tentar').onclick = () => trResultado(s);
+      $('#tr-tentar').onclick = () => trResultado(s, true);
       return;
     }
     if (location.hash !== aqui) return;
@@ -517,6 +570,13 @@ async function trResultado(s) {
       </div>
     </article>`,
   );
-  $('#tr-refazer').onclick = trReiniciar;
+  if (focar) trFocar('h1');
+  $('#tr-refazer').onclick = () =>
+    trPerguntarReinicio({
+      titulo: 'Refazer o teste?',
+      texto: 'Este resultado será apagado e o teste começa de novo.',
+      nao: 'Ficar no resultado',
+      sim: 'Refazer',
+    });
   trAnaliseInterruptorLigar(() => trResultado(s));
 }

@@ -18,6 +18,8 @@ export function headMeta({ title, description, canonical, type = 'website', imag
     noindex ? '<meta name="robots" content="noindex" />' : '',
     meta('http-equiv', 'content-language', site.config.language),
     canonical ? `<link rel="canonical" href="${esc(canonical)}" />` : '',
+    // feed dos artigos (feed.xml, gerado em build.mjs): leitores de RSS acham o endereço a partir de qualquer página
+    `<link rel="alternate" type="application/rss+xml" title="${esc(site.config.siteName)}" href="${esc(site.base)}/feed.xml" />`,
     ...(canonical && !noindex ? hreflangs(canonical, site.config.language).map(([lang, href]) => `<link rel="alternate" hreflang="${esc(lang)}" href="${esc(href)}" />`) : []),
     meta('property', 'og:site_name', site.config.siteName),
     meta('property', 'og:locale', site.config.locale),
@@ -121,11 +123,7 @@ export function pageShell({ site, root, title, head, main, adminHref, bodyAttrs 
     <link rel="icon" type="image/png" href="${root}assets/favicon.png" />
     <link rel="apple-touch-icon" href="${root}assets/apple-touch-icon.png" />
     <meta name="theme-color" content="#1e3b3a" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600&family=Fraunces:opsz,wght@9..144,600&family=DM+Sans:wght@500&family=Literata:opsz,wght@7..72,400;7..72,700&display=swap"
-      rel="stylesheet"
-    />
+    <link rel="stylesheet" href="${root}css/fontes.css" />
     <link rel="stylesheet" href="${root}css/variables.css" />
     <link rel="stylesheet" href="${root}css/base.css" />
     <link rel="stylesheet" href="${root}css/layout.css" />
